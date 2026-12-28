@@ -1,0 +1,293 @@
+<!doctype html>
+<!-- src/build.py가 만든 파일이다. 고칠 때는 src/를 고치고 다시 만든다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>수요·공급의 이동과 균형</title><meta name="description" content="원유시장의 수요와 공급을 이동시키기 전에 결과를 버튼으로 예측하고, 그래프로 확인하는 경제학원론 제4장 시각화 자료입니다.">
+<style>
+/* Interactive Lab UI v1.0 — standalone responsive starter */
+:root{color-scheme:light;--bg:#f2f5f5;--card:#fff;--ink:#153b45;--muted:#52666d;--line:#d2dcdc;--accent:#087d80;--secondary:#b76849;font:13px/1.45 system-ui,"Malgun Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lab-header{background:#153b45;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex-wrap:wrap}.lab-header h1{font-size:19px;margin:0}.lab-actions{display:flex;gap:6px;flex-wrap:wrap}.lab-actions button{background:#28515a;color:#fff;border:1px solid #78969d;border-radius:4px;padding:5px 9px}
+.lab{max-width:1600px;margin:auto;padding:8px 12px}.lab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.lab-kpis>div,.lab-panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}.lab-kpis output{display:block;font-size:21px;font-weight:700;color:var(--accent)}.lab-grid{display:grid;grid-template-columns:240px minmax(0,1fr) 280px;gap:8px;align-items:start}.lab-panel h2{font-size:15px;margin:0 0 8px}.lab-panel p{margin:5px 0}.lab-input{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:5px;align-items:center;margin-bottom:9px}.lab-input label{grid-column:1/-1}.lab-input input{width:100%;min-width:0;accent-color:var(--accent)}.lab-panel svg,.lab-panel canvas{display:block;max-width:100%;height:auto;margin:auto}.lab-chart svg{width:100%;max-height:calc(100vh - 195px);min-height:150px}.lab-chart-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lab-panel table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.lab-panel td,.lab-panel th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.lab-panel td:first-child,.lab-panel th:first-child{text-align:left}.lab-note{color:var(--muted);font-size:12px}.lab-details{margin-top:8px}.lab-large{font-size:15px}.lab-large .lab-panel h2{font-size:17px}
+@media(min-width:1000px){html:not(.embed):not(.detail) .lab-panel{max-height:calc(100dvh - 145px);overflow:auto}html:not(.detail) .lab-details:not([open]){display:block}}
+html.detail .lab-grid{grid-template-columns:240px minmax(0,1fr)}html.detail .lab-results{grid-column:2}html.detail .lab-chart svg{max-height:none}
+@media(max-width:999px){.lab-grid,html.detail .lab-grid{grid-template-columns:minmax(0,1fr)}html.detail .lab-results{grid-column:auto}.lab-chart svg{max-height:420px}.lab-panel{max-height:none;overflow:visible}}
+@media(max-width:599px){.lab-chart-pair{grid-template-columns:1fr}.lab-header h1{font-size:16px}.lab{padding:6px}.lab-input{grid-template-columns:minmax(0,1fr) 80px}}
+html.embed .lab-panel{max-height:none;overflow:visible}html.embed .lab-chart svg{max-height:440px}
+@media print{.lab-actions,.lab-controls{display:none}.lab-grid,html.detail .lab-grid{display:block}.lab-panel{break-inside:avoid;max-height:none!important;overflow:visible!important}}
+
+/* Embedded tablet: preserve readable charts and controls without stacking all panels. */
+@media screen and (min-width:680px) and (max-width:999px){
+  html.embed .lab-header{padding:6px 10px}
+  html.embed .lab-header h1{font-size:17px}
+  html.embed .lab{padding:8px 10px}
+  html.embed:not(.detail) .lab-grid{grid-template-columns:220px minmax(0,1fr)}
+  html.embed:not(.detail) .lab-results{grid-column:1/-1}
+  html.embed:not(.detail) .lab-chart svg{max-height:385px}
+  html.embed.detail .lab-grid{grid-template-columns:minmax(0,1fr)}
+  html.embed.detail .lab-chart svg{max-height:none}
+}
+/* 예측–확인 화면. 공통 lab-ui.css 뒤에 온다. */
+:root{--blue:#1f619c;--rust:#b5521b;--green:#087d80;--violet:#5142a0;--grid:#e3eaea;--wash:#eaf6f5}
+body{word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.pl{display:grid;grid-template-columns:270px minmax(0,1fr) 430px;grid-template-areas:"ctrl mid side";gap:8px;max-width:1680px;margin:auto;padding:8px 12px}
+#ctrl{grid-area:ctrl}#mid{grid-area:mid}#side{grid-area:side}
+#ctrl,#mid,#side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.pl .lab-panel{padding:11px 13px;max-height:none!important;overflow:visible!important}
+.pl .lab-panel h2{margin:0 0 7px}
+.pl .grow{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pl button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:6px 9px;line-height:1.3}
+.pl button:hover:not(:disabled){border-color:var(--accent)}
+.pl button:disabled{cursor:default}
+.pl button.main{background:#0a6e70;border-color:#0a6e70;color:#fff;font-weight:700;padding:8px 14px}
+.pl button.main:disabled{background:#dfe7e7;border-color:#dfe7e7;color:#6b7c81}
+.ch{position:relative;flex:1 1 0;min-height:0}
+.ch svg{position:absolute;inset:0;max-width:none;margin:0;overflow:visible}
+.ct{font-weight:700;margin:0 0 3px}.ct span{font-weight:400;color:var(--muted)}
+.ch text{fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.ch text.tick,.ch text.ax{fill:var(--muted)}.ch text.m{font-family:"Times New Roman",Times,serif;font-style:italic;font-weight:700}
+.sl{margin-bottom:9px;--k:var(--accent)}
+.sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
+.sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
+.sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
+.sl input:disabled{opacity:.62}
+.sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
+.views{display:flex;gap:5px;margin-bottom:7px}.views button{flex:1;font-weight:700}
+.mn{display:flex;gap:5px;align-items:center;margin-bottom:8px}.mn button{min-width:31px;padding:5px}
+.mn button[aria-current=true]{border-color:#153b45;box-shadow:inset 0 0 0 1px #153b45;font-weight:700}.mn button.done{background:var(--wash);color:#086568}
+.mn span{margin-left:auto;color:var(--muted)}
+.sit{background:var(--wash);border-radius:6px;padding:9px 11px;margin:0 0 9px!important;line-height:1.6}
+.q{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.q p{margin:0!important;font-weight:700;line-height:1.35}.q.wide{display:block}.q.wide p{margin-bottom:4px!important}
+.seg{display:flex;gap:4px}.seg button{flex:1 1 0;padding:7px 2px}
+.seg button[aria-pressed=true]{border-color:#b5521b;background:#fdf1e9;font-weight:700;box-shadow:inset 0 0 0 1px #b5521b}
+.seg button.ok{border-color:#087d80;background:#e4f4f2;color:#075e60;font-weight:700;box-shadow:inset 0 0 0 1px #087d80}
+.seg button.no{border-color:#b5521b;background:#fff;color:#8c3f14;text-decoration:line-through;box-shadow:none}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.evs button{text-align:left}.evs button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);font-weight:700}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.fb{border-left:3px solid var(--secondary);padding:2px 0 2px 9px;margin:7px 0!important;line-height:1.55}
+.why{line-height:1.6;margin:8px 0 0!important}
+.pl table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pl td,.pl th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right}
+.pl td:first-child,.pl th:first-child{text-align:left}.pl th{color:var(--muted);font-weight:600}
+.now{font-weight:700}.up{color:#a34613;font-weight:700}.dn{color:var(--blue);font-weight:700}.eq{color:var(--muted)}
+.read{margin:9px 0 0;padding-left:17px;line-height:1.6}.read li{margin-bottom:3px}
+.lab-details summary{cursor:pointer;font-weight:700;color:#086568;padding:3px 0}
+.calc{line-height:1.65}.calc td,.calc th{padding:3px}.calc tr.best td{background:var(--wash);font-weight:700}
+.wait{color:var(--muted);line-height:1.6;margin:0!important}
+.tal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0 0 6px}.tal b{font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;overflow:auto;max-height:130px}.m-free #logbox,.m-quiz #rd{display:none}.log li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}.log b{white-space:nowrap;letter-spacing:1px}
+#explain{display:none}html.detail #explain{display:block;max-width:1656px;margin:0 auto 20px;padding:16px 20px;line-height:1.8}
+#explain h2{font-size:1.15rem;margin:0 0 6px}#explain h3{margin:12px 0 2px;font-size:1.03rem}#explain p{margin:0 0 5px;max-width:92ch}
+@media(min-width:1000px){.pl{height:calc(100dvh - 50px);min-height:640px}html.detail .pl,html.embed .pl{height:760px}#side,#ctrl{overflow:auto}#ctrl>*{flex:none}#logbox{flex:0 1 auto!important;min-height:112px;overflow:auto!important}}
+@media(min-width:1000px) and (max-height:820px){.pl .lab-panel{padding:8px 12px}.pl .lab-panel h2{margin-bottom:4px}.sit{padding:7px 10px;margin-bottom:7px!important;line-height:1.5}.q{margin-bottom:4px}.seg button{padding:5px 2px}.why,.fb,.read{line-height:1.45}.fb{margin:5px 0!important}.row{margin-top:6px}.modes,.mn{margin-bottom:6px}.pl td,.pl th{padding:3px}.sl{margin-bottom:6px}#pad{height:150px!important}}
+@media(min-width:1000px) and (max-width:1250px){.pl{grid-template-columns:232px minmax(0,1fr) 340px}.q{grid-template-columns:86px minmax(0,1fr)}}
+@media(max-width:999px){.pl{grid-template-columns:minmax(0,1fr) 258px;grid-template-areas:"mid mid" "side ctrl"}.pl .grow{flex:none}.ch{flex:none;height:350px}.duo .ch{height:300px}.m-free .pl{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side"}}
+@media(max-width:679px){.pl,.m-free .pl{display:flex;flex-direction:column;padding:6px}#mid{order:1}#side{order:2}#ctrl{order:3}.m-free #ctrl{order:2}.m-free #side{order:3}.m-own #ctrl{order:2}.m-own #side{order:3}
+ .ch{height:310px}.pl button{min-height:40px}.sl input[type=range]{height:30px}.sl input[type=number]{font-size:16px;min-height:38px}.q{grid-template-columns:92px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#pad{height:178px;cursor:crosshair;touch-action:none;position:relative}#pad svg{display:block;max-width:none;margin:0}@media(max-width:999px){.ch{height:390px}}@media(max-width:679px){.ch{height:320px}}
+</style></head><body>
+<header class="lab-header"><h1>수요·공급의 이동과 균형</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main><div class="pl">
+<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div id="sl"></div><p class="lab-note" id="lock"></p><div class="row"><button id="adj" data-free>균형까지 조정</button></div></section><section class="lab-panel" id="padbox"><h2>이동 지도</h2><div id="pad"></div><p class="lab-note">가로는 수요, 세로는 공급의 이동이다. 긴 점선은 가격이, 짧은 점선은 거래량이 변하지 않는 조합이다.</p></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
+<div id="mid"><section class="lab-panel grow"><h2>원유시장의 균형</h2><div class="ch" id="c1"></div></section></div>
+<div id="side"><section class="lab-panel"><div class="modes" role="group" aria-label="활동 선택"><button data-mode="quiz" aria-pressed="true">강의 문제</button><button data-mode="own" aria-pressed="false">내 조건으로 예측</button><button data-mode="free" aria-pressed="false">자유 조정</button></div><div id="pred"></div></section>
+<section class="lab-panel"><h2>결과</h2><p class="wait" id="wait">예측을 고르고 확인하면 그래프가 움직이고 결과가 나타난다.</p><div id="res" hidden><table><thead><tr><th></th><th>처음</th><th>변화 후</th><th>변화</th></tr></thead><tbody id="rt"></tbody></table><ul class="read" id="rd"></ul><details class="lab-details"><summary>계산으로 확인</summary><div class="calc" id="calc"></div></details></div></section></div>
+</div><section id="explain" class="lab-panel"><h2>계산 방법과 가정</h2><p>곡선은 강의안의 원유시장 그래프와 노트의 수치를 지나도록 그렸다. 50달러에서 수요량과 공급량은 35억 배럴로 같고, 70달러에서는 25억과 43억, 35달러에서는 46억과 28억 배럴이다. 사이의 값은 단조 3차 보간으로 구한다.</p><p>곡선의 이동은 모든 가격에서 수량이 같은 폭으로 변하는 것으로 가정한다. 사건별 이동 폭은 방향을 보이기 위한 가정이며 실제 추정값이 아니다.</p><h3>수요의 변화와 수요량의 변화</h3><p>소득, 기호, 관련 재화의 가격, 구매자의 수, 미래에 대한 기대가 변하면 수요곡선이 이동한다. 원유 가격이 변하면 수요곡선 위에서 움직인다. 공급도 마찬가지로, 투입재 가격, 기술, 판매자의 수, 기대가 변할 때 공급곡선이 이동한다.</p></section></main>
+<script>
+/* UI only; model is supplied by the individual page. */
+(()=>{const root=document.documentElement,bar=document.querySelector('.lab-actions');let last=0;
+if(parent!==window)root.classList.add('embed');
+function report(force=false){if(parent===window)return;const h=Math.ceil(document.body.getBoundingClientRect().height);if(force||Math.abs(h-last)>2){last=h;parent.postMessage({type:'econviz-height',h},'*');}}
+bar?.addEventListener('click',e=>{const b=e.target.closest('button[data-ui]');if(!b)return;switch(b.dataset.ui){case 'detail':{const on=root.classList.toggle('detail');b.textContent=on?'한 화면 보기':'상세 보기';b.setAttribute('aria-pressed',String(on));document.querySelectorAll('.lab-details').forEach(d=>{if(on){d.dataset.wasOpen=String(d.open);d.open=true;}else{d.open=d.dataset.wasOpen==='true';delete d.dataset.wasOpen;}});break;}case 'large':{const on=root.classList.toggle('lab-large');b.setAttribute('aria-pressed',String(on));break;}case 'reset':document.dispatchEvent(new Event('lab-reset'));break;case 'full':if(document.fullscreenElement)document.exitFullscreen?.();else root.requestFullscreen?.().catch(()=>{});break;}requestAnimationFrame(()=>report());});
+if(window.ResizeObserver)new ResizeObserver(()=>report()).observe(document.body);
+window.addEventListener('resize',()=>report());window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='econviz-ping')report(true);});document.fonts?.ready.then(()=>report());report(true);
+window.bindLabNumber=(range,number,render)=>{const a=document.getElementById(range),b=document.getElementById(number);function sync(source){let v=Number(source.value);if(!Number.isFinite(v)||source.value===''){b.value=a.value;return;}v=Math.max(+a.min,Math.min(+a.max,v));a.value=String(v);b.value=a.value;render();}a.addEventListener('input',()=>sync(a));b.addEventListener('change',()=>sync(b));return ()=>sync(a);};
+})();
+</script>
+<script>
+/* 예측–확인 공통 모듈: 그래프, 조건 입력, 세 가지 활동, 예측 기록. 경제모형은 각 주제의 LESSON이 제공한다. */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 단조 3차 보간(PCHIP). 양 끝의 기울기는 끝 구간의 평균 기울기를 쓴다. */
+function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
+  for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i];}
+  m[0]=d[0];m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++)if(d[i-1]*d[i]<=0)m[i]=0;else{const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];m[i]=(a+b)/(a/d[i-1]+b/d[i]);}
+  return x=>{if(x<=xs[0])return ys[0]+m[0]*(x-xs[0]);if(x>=xs[n-1])return ys[n-1]+m[n-1]*(x-xs[n-1]);
+    let i=0;while(x>xs[i+1])i++;const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
+function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
+const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+let gid=0;
+function Plot(id,o){
+  const el=$(id),W=el.clientWidth,H=el.clientHeight,fs=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1),T=o.top??fs*2.1,L=fs*(o.lw??2.9),B=fs*2.9,R=o.right!=null?o.right*fs/13:fs*1.2;
+  if(!W||!H)return null;
+  const [x0,x1]=o.x,[y0,y1]=o.y,X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-B-T),cid='g'+(++gid),k=fs/14;
+  let s=`<defs><clipPath id="${cid}"><rect x="${L}" y="${T-2}" width="${W-L-R}" height="${H-B-T+2}"/></clipPath></defs>`,top='';
+  const xt=(W<430&&o.xt2)||o.xt,pts=p=>p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  for(let v=x0;v<=x1+1e-9;v+=xt)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--grid)"/><text class="tick" x="${X(v)}" y="${H-B+fs*1.2}" font-size="${fs*.93}" text-anchor="middle">${(o.xf||nf)(v)}</text>`;
+  for(let v=y0;v<=y1+1e-9;v+=o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="tick" x="${L-6}" y="${Y(v)+fs*.33}" font-size="${fs*.93}" text-anchor="end">${(o.yf||nf)(v)}</text>`;
+  s+=`<path d="M${L} ${T-3}V${H-B}H${W-R}" fill="none" stroke="#52666d" stroke-width="1.3"/><text class="ax" x="2" y="${fs*.95}" font-size="${fs*.95}">${o.yl}</text><text class="ax" x="${W-R}" y="${H-3}" font-size="${fs*.95}" text-anchor="end">${o.xl}</text>`;
+  const sub=t=>String(t).replace(/_(\w+|\*)/g,(m,a)=>`<tspan dy="${fs*.28}" font-size="${fs*.75}">${a}</tspan><tspan dy="${-fs*.28}">\u200b</tspan>`);
+  const g={X,Y,W,H,L,R,T,B,fs,
+    line(p,c,w=2.4,x=''){s+=`<path clip-path="url(#${cid})" d="${pts(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;return g},
+    fn(f,a,b,c,w,x,n=90){const p=[];for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;p.push([u,f(u)]);}return g.line(p,c,w,x)},
+    area(p,c,op=.16){s+=`<path clip-path="url(#${cid})" d="${pts(p)}Z" fill="${c}" fill-opacity="${op}"/>`;return g},
+    drop(x,y,c='#8b9aa0'){s+=`<path d="M${L} ${Y(y)}H${X(x)}V${H-B}" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 3"/>`;return g},
+    dot(x,y,c,r=5,h=false){top+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="1.6"/>`;return g},
+    text(x,y,t,c,a='start',dx=0,dy=0,cl='',z=1){top+=`<text class="${cl}" x="${X(x)+dx*k}" y="${Y(y)+dy*k}" font-size="${fs*z}" text-anchor="${a}" style="${c?'fill:'+c:''}">${sub(t)}</text>`;return g},
+    raw(t){top+=t;return g},
+    span(xa,xb,y,c,t,below){const a=X(Math.min(xa,xb)),b=X(Math.max(xa,xb)),yy=Y(y),q=below?1:-1;if(b-a<3)return g;top+=`<path d="M${a} ${yy+q*4}v${q*5}H${b}v${-q*5}" fill="none" stroke="${c}" stroke-width="1.6"/><text x="${(a+b)/2}" y="${yy+q*(below?fs*1.75:fs*1.05)}" font-size="${fs}" text-anchor="middle" style="fill:${c};font-weight:700">${t}</text>`;return g},
+    arrow(xa,ya,xb,yb,c){const a=X(xa),b=Y(ya),e=X(xb),f=Y(yb),l=Math.hypot(e-a,f-b);if(l<13)return g;const u=(e-a)/l,v=(f-b)/l,z=8;top+=`<path d="M${a} ${b}L${e-u*z} ${f-v*z}" stroke="${c}" stroke-width="2.4"/><path d="M${e} ${f}L${e-u*z-v*z*.6} ${f-v*z+u*z*.6}L${e-u*z+v*z*.6} ${f-v*z-u*z*.6}Z" fill="${c}"/>`;return g},
+    done(label){el.innerHTML=`<svg role="img" aria-label="${esc(label)}" width="${W}" height="${H}">${s}${top}</svg>`}};
+  return g;}
+
+/* S: 그래프에 보이는 상태, T: '내 조건으로 예측'에서 정해 둔 조건(확인 전에는 그래프에 나타나지 않는다) */
+let S={},T={},anim=0,log=[];
+const App={mode:'quiz',q:0,picks:{},checked:false,done:new Set()};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const hiding=()=>App.mode!=='free'&&!App.checked;
+const sliders=()=>LESSON.sliders.filter(c=>(c.view==null||c.view===S.view)&&(!c.only||c.only===App.mode));
+const plain=o=>{const r={};for(const k in o)r[k]=o[k];return r;};
+function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.keys(t).filter(k=>typeof t[k]==='number'&&k!=='view');
+  if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
+  if(calm.matches||!ms){Object.assign(S,t);render();return;}
+  const from={...S},t0=performance.now();
+  const step=n=>{const u=Math.min(1,(n-t0)/ms),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);}
+const mark=(a,b,dg)=>{const r=v=>+v.toFixed(dg),d=r(b)-r(a);return Math.abs(d)<1e-9?'eq':d>0?'up':'dn';};
+const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${nf(Math.abs(+b.toFixed(dg)-+a.toFixed(dg)),dg)}${u}</span>`;};
+const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
+const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
+
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><small><span>${c.lo}</span><span>${c.u}</span><span>${c.hi}</span></small></div>`).join('');
+  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+v.toFixed(4);cancelAnimationFrame(anim);
+      if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
+      else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
+    $('r-'+c.k).addEventListener('input',e=>set(+e.target.value));
+    $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
+const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
+function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);r.value=src[c.k];if(force||document.activeElement!==n)n.value=+src[c.k].toFixed(c.dg||0);r.disabled=n.disabled=lock;}
+  $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
+
+const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
+function setMode(m){cancelAnimationFrame(anim);const keep=App.mode==='own'&&!App.checked?null:S;App.mode=m;App.picks={};App.checked=false;
+  document.body.className='m-'+m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);
+  if(m==='quiz'){openQ(App.q);return;}
+  if(m==='own'){const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});T={...S,...LESSON.first?.(S.view)};}
+  else if(!keep)Object.assign(S,LESSON.base,S.view?{view:S.view}:{});
+  buildControls();drawP();render();}
+function openQ(i){App.q=i;App.picks={};App.checked=false;cancelAnimationFrame(anim);Object.assign(S,LESSON.base,LESSON.quiz[i].from||{});buildControls();drawP();render();}
+function again(draw=true){App.picks={};App.checked=false;const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});if(draw){drawP();render();}}
+function check(){const A=asks();App.checked=true;const ok=A.map((a,j)=>App.picks[j]===a.a);
+  log.unshift({t:App.mode==='quiz'?'강의 문제 '+(App.q+1):LESSON.cond(T,S.view),v:A.map(a=>a.n||a.q),ok});
+  if(App.mode==='quiz')App.done.add(App.q);App.shown=A;drawP();drawLog();goTo({...S,...plain(App.mode==='quiz'?LESSON.quiz[App.q].set:LESSON.target?LESSON.target(T,S.view):T)},1100);}
+function drawP(){const m=App.mode,box=$('pred');if(m==='free'){box.innerHTML='<p class="wait">예측 없이 조건을 바꾸며 결과를 바로 본다. 먼저 결과를 짐작해 보려면 위에서 다른 활동을 고른다.</p>'+(LESSON.free||'');return;}
+  const q=LESSON.quiz[App.q],A=App.checked?App.shown:asks(),n=Object.keys(App.picks).length;
+  box.innerHTML=(m==='quiz'?`<div class="mn">${LESSON.quiz.map((_,i)=>`<button data-q="${i}" aria-current="${i===App.q}" class="${App.done.has(i)?'done':''}" aria-label="강의 문제 ${i+1}">${i+1}</button>`).join('')}<span>${App.done.size}/${LESSON.quiz.length} 확인</span></div><p class="sit">${q.t}</p>`
+     :`<p class="sit"><b>내가 정한 조건:</b> ${LESSON.cond(T,S.view)}. ${LESSON.ownText(S.view)}</p>`)+
+   A.map((a,j)=>{const os=a.o||['up','eq','dn',...(q.unsure&&m==='quiz'?['?']:[])];return `<div class="q ${os.length>3?'wide':''}"><p id="q${j}">${a.q}</p><div class="seg" role="group" aria-labelledby="q${j}">${os.map(o=>{const p=App.picks[j]===o,c=App.checked?(o===a.a?'ok':p?'no':''):'';return `<button data-j="${j}" data-o="${esc(o)}" aria-pressed="${p}" class="${c}" ${App.checked?'disabled':''}>${label(a,o)}${App.checked&&o===a.a?' ✓':''}</button>`}).join('')}</div></div>`}).join('')+
+   (App.checked?`<p class="why" aria-live="polite"><b>예측 ${A.length}개 중 ${A.filter((a,j)=>App.picks[j]===a.a).length}개가 결과와 일치한다.</b> ${m==='quiz'?q.why:''}</p>`+
+      A.map((a,j)=>App.picks[j]!==a.a&&a.fb?.[App.picks[j]]?`<p class="fb"><b>${a.n||a.q}:</b> ${a.fb[App.picks[j]]}</p>`:'').join('')+
+      `<div class="row">${m==='quiz'?(q.cases||[]).map((c,k)=>`<button data-case="${k}">${c[0]}</button>`).join('')+(App.q<LESSON.quiz.length-1?`<button class="main" data-q="${App.q+1}">다음 문제</button>`:'<button class="main" data-mode="own">내 조건으로 예측하기</button>'):`<button class="main" data-again>조건을 바꿔 다시 예측</button><button data-draw>조건 뽑기</button>`}<button data-cont>자유 조정으로 이어 보기</button></div>`
+    :`<div class="row"><button class="main" id="chk" ${n<A.length?'disabled':''}>그래프로 확인하기</button>${m==='own'?'<button data-draw>조건 뽑기</button>':''}${n<A.length?`<span class="eq">${A.length-n}개를 더 고른다</span>`:''}</div>`);}
+function drawLog(){const by={};for(const r of log)r.v.forEach((v,i)=>{(by[v]??=[0,0])[1]++;if(r.ok[i])by[v][0]++;});
+  $('log').innerHTML=log.length?`<div class="tal">${Object.entries(by).map(([k,[a,b]])=>`<span>${esc(k)}</span><b>${a}/${b}</b>`).join('')}</div><ul class="log">${log.slice(0,12).map(r=>`<li><span>${esc(r.t)}</span><b aria-label="${r.ok.map(o=>o?'일치':'불일치').join(', ')}">${r.ok.map(o=>o?'○':'×').join('')}</b></li>`).join('')}</ul>`:'<p class="wait">예측을 확인하면 항목별 일치 횟수가 쌓인다. 이 화면에만 남고 제출되지 않는다.</p>';}
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(!b)return;const d=b.dataset;
+  if(d.mode)setMode(d.mode);else if(d.q!=null)openQ(+d.q);
+  else if(d.j!=null){App.picks[d.j]=d.o;drawP();document.querySelector(`[data-j="${d.j}"][data-o="${CSS.escape(d.o)}"]`)?.focus();}
+  else if(b.id==='chk')check();
+  else if(d.case!=null)goTo({...S,...plain(LESSON.quiz[App.q].cases[+d.case][1])},900);
+  else if(d.cont!=null)setMode('free');else if(d.again!=null)again();
+  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+(c.min+c.step*Math.floor(Math.random()*(n+1))).toFixed(4);LESSON.snap?.(T,c.k);}drawP();render();}
+  else if(d.view!=null){cancelAnimationFrame(anim);Object.assign(S,LESSON.base,{view:+d.view});setMode(App.mode);}
+  else if(d.ev!=null)goTo({...S,...plain(LESSON.events[+d.ev][1])});
+  else LESSON.click?.(b);});
+document.addEventListener('lab-reset',()=>{log=[];App.done.clear();App.q=0;S={...LESSON.base};LESSON.onReset?.();setMode('quiz');drawLog();});
+function render(){LESSON.draw(S);renderControls();$('res').hidden=hiding();$('wait').hidden=!hiding();
+  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>Math.abs(S[k]-t[k])<1e-6));});
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===S.view));
+  document.querySelectorAll('[data-free]').forEach(b=>b.hidden=App.mode!=='free');}
+const rows=r=>$('rt').innerHTML=r.map(([n,a,b,c])=>`<tr><td>${n}</td><td>${a}</td><td class="now">${b}</td><td>${c}</td></tr>`).join('');
+const read=l=>$('rd').innerHTML=l.filter(Boolean).map(t=>`<li>${t}</li>`).join('');
+/* 주소 끝에 ?mode=own 또는 ?mode=free를 붙이면 그 활동으로 바로 열린다. */
+function start(){S={...LESSON.base};const m=new URLSearchParams(location.search).get('mode');setMode(['own','free'].includes(m)?m:'quiz');drawLog();new ResizeObserver(()=>{if(S.view||LESSON)render();}).observe($('mid'));
+  document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(render));document.querySelector('[data-ui=detail]').addEventListener('click',()=>requestAnimationFrame(render));}
+/* 검수용: 실제 화면이 쓰는 상태와 계산 함수를 그대로 내보낸다. */
+window.labTest={get S(){return{...S}},get App(){return App},get T(){return{...T}},get log(){return log},setFree(o){if(App.mode!=='free')setMode('free');Object.assign(S,o);render();}};
+/* ───── 주제별 모형과 문제 ───── */
+/* 원유시장. 강의안 그래프와 노트의 수치를 지나는 곡선: 가격(달러/배럴) → 수량(억 배럴) */
+const qD=pchip([10,20,30,35,50,70,90,110],[78,63,51,46,35,25,17,11]);
+const qS=pchip([5,17,35,50,70,85,110],[5,15,28,35,43,47,52]);
+const eq=(d,s)=>bisect(p=>qD(p)+d-qS(p)-s,8,110);
+const P1=50,Q1=35,sg=v=>(v>0?'+':'')+nf(v);
+const FP={up:'가격을 올리는 힘은 초과수요이다. 이 사건은 기존 가격에서 초과공급을 만든다.',dn:'가격을 내리는 힘은 초과공급이다. 이 사건은 기존 가격에서 초과수요를 만든다.',eq:'기존 가격에서 수요량과 공급량이 달라지므로 가격은 그대로 있을 수 없다.'};
+const LESSON={
+ base:{d:0,s:0,pp:50},first:()=>({d:5,s:-3}),
+ sliders:[{k:'d',t:'수요곡선의 이동 폭',u:'억 배럴',c:'var(--blue)',min:-12,max:12,step:1,lo:'− 감소',hi:'증가 +'},
+  {k:'s',t:'공급곡선의 이동 폭',u:'억 배럴',c:'var(--rust)',min:-12,max:12,step:1,lo:'− 감소',hi:'증가 +'},
+  {k:'pp',t:'현재의 시장가격',u:'달러',c:'var(--violet)',min:25,max:85,step:1,lo:'하락',hi:'상승',only:'free'}],
+ events:[['산유국의 생산 중단',{d:0,s:-8,pp:50}],['감염병 확산, 이동 급감',{d:-8,s:0,pp:50}],['프래킹 + 환경 우려',{d:-5,s:8,pp:50}],['신규 유전 가동',{d:0,s:8,pp:50}],['경기 회복, 이동 급증',{d:8,s:0,pp:50}],['감산 + 경기 회복',{d:6,s:-6,pp:50}]],
+ get free(){return '<h2 style="margin:12px 0 0">사건 고르기</h2><div class="evs">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}${i<3?' (강의)':''}</button>`).join('')+'</div>';},
+ cond:T=>`수요 ${sg(T.d)}, 공급 ${sg(T.s)}억 배럴`,
+ ownText:()=>'새로운 균형은 처음 균형(50달러, 35억 배럴)과 비교해 어떻게 달라지는가?',
+ own(T){const p=eq(T.d,T.s),q=qD(p)+T.d,gap=T.d-T.s,m=mark(P1,p,1),w=T.d*T.s;
+  const fp=gap?`기존 가격 50달러에서 ${gap>0?'초과수요':'초과공급'} ${nf(Math.abs(gap))}억 배럴이 생기므로 가격이 ${gap>0?'오른다':'내려간다'}.`:'두 곡선이 같은 폭으로 이동해 기존 가격에서 수요량과 공급량이 여전히 같다.';
+  const fq=w>0?`두 이동이 모두 거래량을 ${T.d>0?'늘린다':'줄인다'}.`:w<0?'수요와 공급의 이동이 거래량을 서로 반대 방향으로 움직인다. 어느 힘이 큰지는 계산으로 확인한다.':'한 곡선만 이동하면 거래량은 그 이동과 같은 방향으로 변한다.';
+  return[{n:'균형가격',q:'균형가격은?',k:'p',a:m,fb:{up:fp,eq:fp,dn:fp}},{n:'균형거래량',q:'균형거래량은?',a:mark(Q1,q,1),fb:{up:fq,eq:fq,dn:fq}}];},
+ quiz:[
+  {t:'강의에서는 산유국의 생산 중단으로 공급이 <b>감소</b>한 경우를 보았다. 반대로 대규모 신규 유전이 가동되어 공급이 <b>증가</b>한다.',set:{d:0,s:8},
+   ask:[{n:'균형가격',q:'균형가격은?',k:'p',a:'dn',fb:{up:FP.up,eq:FP.eq}},{n:'균형거래량',q:'균형거래량은?',a:'up',fb:{dn:'가격이 내려가면 수요량이 늘어난다. 새로운 균형은 수요곡선을 따라 오른쪽 아래에 있다.',eq:'공급곡선이 이동하면 교점도 수요곡선을 따라 이동한다.'}},
+    {n:'곡선의 이동',q:'수요곡선은?',o:['오른쪽 이동','이동 없음','왼쪽 이동'],a:'이동 없음',fb:{'오른쪽 이동':'수요량이 늘어난 것이지 수요가 늘어난 것이 아니다. 수요곡선 위의 움직임(movement)과 수요곡선의 이동(shift)을 구별한다.','왼쪽 이동':'가격의 변화는 수요곡선을 이동시키지 않는다.'}}],
+   why:'기존 가격 50달러에서 초과공급이 생겨 가격이 하락하고, 수요량은 수요곡선을 따라 늘어난다.'},
+  {t:'강의에서는 감염병으로 수요가 <b>감소</b>한 경우를 보았다. 반대로 경기가 회복되어 원유 수요가 <b>증가</b>한다.',set:{d:8,s:0},
+   ask:[{n:'균형가격',q:'균형가격은?',k:'p',a:'up',fb:{dn:FP.dn,eq:FP.eq}},{n:'균형거래량',q:'균형거래량은?',a:'up',fb:{dn:'가격 상승이 수요량을 일부 줄이지만, 처음 균형보다는 공급곡선을 따라 거래량이 늘어난다.',eq:'공급곡선이 우상향하므로 가격이 오르면 거래량도 늘어난다.'}},
+    {n:'곡선의 이동',q:'공급곡선은?',o:['오른쪽 이동','이동 없음','왼쪽 이동'],a:'이동 없음',fb:{'오른쪽 이동':'가격이 올라 공급량이 늘어난 것이다. 공급곡선은 그대로이다.','왼쪽 이동':'수요의 변화는 공급곡선을 이동시키지 않는다.'}}],
+   why:'기존 가격에서 초과수요가 생겨 가격이 오르고, 공급량은 공급곡선을 따라 늘어난다.'},
+  {t:'경기 회복으로 수요가 <b>증가</b>하는 동시에 산유국이 감산하여 공급이 <b>감소</b>한다. 두 곡선의 이동 폭은 알려져 있지 않다.',unsure:1,set:{d:6,s:-6},
+   ask:[{n:'균형가격',q:'균형가격은?',k:'p',a:'up',fb:{'?':'수요 증가도, 공급 감소도 가격을 올린다. 이동 폭을 몰라도 방향은 확실하다.',dn:FP.dn,eq:'두 변화가 모두 가격을 올리므로 서로 상쇄되지 않는다.'}},{n:'균형거래량',q:'균형거래량은?',a:'?',fb:{up:'수요 이동이 더 클 때만 맞다. 공급 이동이 더 큰 경우를 눌러 비교한다.',dn:'공급 이동이 더 클 때만 맞다. 수요 이동이 더 큰 경우를 눌러 비교한다.',eq:'두 힘이 정확히 상쇄될 때만 맞다.'}}],
+   why:'두 변화 모두 가격을 올리므로 가격 상승은 확실하다. 거래량은 이동 폭의 상대적 크기에 달려 있다. 아래에서 두 경우를 비교한다.',cases:[['수요 이동이 더 클 때',{d:11,s:-3}],['공급 이동이 더 클 때',{d:3,s:-11}]]},
+  {t:'전기차 보급으로 원유 수요가 <b>감소</b>하고, 채산성이 나빠진 유전이 문을 닫아 공급도 <b>감소</b>한다. 이동 폭은 알려져 있지 않다.',unsure:1,set:{d:-7,s:-7},
+   ask:[{n:'균형가격',q:'균형가격은?',k:'p',a:'?',fb:{up:'공급 이동이 더 클 때만 맞다.',dn:'수요 이동이 더 클 때만 맞다.',eq:'두 이동 폭이 같을 때만 맞다. 문제에는 이동 폭이 주어지지 않았다.'}},{n:'균형거래량',q:'균형거래량은?',a:'dn',fb:{'?':'수요 감소도, 공급 감소도 거래량을 줄인다. 이동 폭을 몰라도 방향은 확실하다.',up:'두 변화가 모두 거래량을 줄인다.',eq:'두 변화가 모두 거래량을 줄이므로 상쇄되지 않는다.'}}],
+   why:'두 변화 모두 거래량을 줄이므로 거래량 감소는 확실하다. 가격은 더 크게 이동한 쪽이 방향을 정한다.',cases:[['수요 이동이 더 클 때',{d:-11,s:-3}],['공급 이동이 더 클 때',{d:-3,s:-11}]]},
+  {t:'수요와 공급에 모두 변화가 있은 뒤 원유 가격은 올랐는데 <b>거래량은 전과 같았다</b>. 어떤 이동이 있었는가?',set:{d:8,get s(){return bisect(s=>qD(eq(8,s))+8-Q1,-12,0);}},
+   ask:[{n:'곡선의 이동',q:'수요곡선은?',o:['오른쪽 이동','이동 없음','왼쪽 이동'],a:'오른쪽 이동',fb:{'왼쪽 이동':'수요가 감소하면 거래량이 줄고 가격은 내려가는 힘을 받는다.','이동 없음':'수요가 그대로이면 가격이 오를 때 거래량이 줄어야 한다.'}},{n:'곡선의 이동',q:'공급곡선은?',o:['오른쪽 이동','이동 없음','왼쪽 이동'],a:'왼쪽 이동',fb:{'오른쪽 이동':'공급이 증가하면 거래량이 늘고 가격은 내려가는 힘을 받는다.','이동 없음':'공급이 그대로이면 가격이 오를 때 거래량이 늘어야 한다.'}}],
+   why:'수요 증가가 늘린 거래량을 공급 감소가 상쇄해야 가격만 오른다. 관찰한 가격과 거래량에서 거꾸로 충격을 추론한 것이다.'}],
+ draw(S){const {d,s}=S,P2=eq(d,s),Q2=qD(P2)+d,mv=Math.abs(d)+Math.abs(s)>.05,g=Plot('c1',{x:[0,70],y:[0,100],xt:10,yt:20,yl:'가격(달러/배럴)',xl:'수량(억 배럴)'});
+  $('padbox').hidden=hiding();if(!hiding())pad(S);
+  if(g){const curve=(f,sh,a,b,c,w,x)=>{const p=[];for(let i=0;i<=80;i++){const v=a+(b-a)*i/80,q=f(v)+sh;if(q>=0)p.push([q,v]);}g.line(p,c,w,x);};
+  g.drop(Q1,P1);if(mv)g.drop(Q2,P2,'var(--green)');
+  if(Math.abs(d)>.05)curve(qD,0,12,96,'var(--blue)',1.8,'stroke-opacity=".45" stroke-dasharray="7 5"');
+  if(Math.abs(s)>.05)curve(qS,0,10,96,'var(--rust)',1.8,'stroke-opacity=".45" stroke-dasharray="7 5"');
+  curve(qD,d,12,96,'var(--blue)',3);curve(qS,s,10,96,'var(--rust)',3);
+  if(Math.abs(d)>1.2)g.arrow(qD(23),23,qD(23)+d,23,'var(--blue)');if(Math.abs(s)>1.2)g.arrow(qS(88),88,qS(88)+s,88,'var(--rust)');
+  const pl=Math.max(14,bisect(p=>qD(p)+d-64,5,90));g.text(qD(pl)+d,pl,Math.abs(d)>.05?'D_2':'D_1','var(--blue)','start',5,-9,'m',1.25).text(qS(96)+s,96,Math.abs(s)>.05?'S_2':'S_1','var(--rust)','start',7,4,'m',1.25);
+  const pp=S.pp,xd=qD(pp)+d,xs=qS(pp)+s,gap=xd-xs;
+  if(Math.abs(pp-P1)>.4&&Math.abs(gap)>.6)g.line([[0,pp],[Math.max(xd,xs),pp]],'var(--violet)',1.4,'stroke-dasharray="3 4"');
+  if(Math.abs(gap)>.6)g.dot(xd,pp,'var(--violet)',4).dot(xs,pp,'var(--violet)',4).span(xd,xs,pp,'var(--violet)',(gap>0?'초과수요 ':'초과공급 ')+nf(Math.abs(gap)),gap>0);
+  g.dot(Q1,P1,'#40545b',5,mv).text(Q1,P1,'E_1','#40545b',!mv?'middle':gap>.6?'middle':Q2<Q1?'start':'end',!mv||gap>.6?0:Q2<Q1?9:-9,!mv||gap>.6?-13:gap<-.6?18:5,'m',1.15);
+  if(mv)g.dot(Q2,P2,'var(--green)',6.5).text(Q2,P2,'E_2','var(--green)','middle',0,-14,'m',1.2);
+  g.raw(`<text x="${g.L+4}" y="${g.Y(P1)-5}" font-size="${g.fs}">P₁ = ${nf(P1)}</text>`);
+  if(mv&&Math.abs(P2-P1)>4.5)g.raw(`<text x="${g.L+4}" y="${g.Y(P2)-5}" font-size="${g.fs}" style="fill:var(--green);font-weight:700">P₂ = ${nf(P2,1)}</text>`);
+  g.done(hiding()?'원유시장의 처음 균형. 50달러, 35억 배럴':`원유시장. 균형가격 ${nf(P2,1)}달러, 균형거래량 ${nf(Q2,1)}억 배럴`);}
+  const pp=S.pp,gap=qD(pp)+d-qS(pp)-s;$('adj').disabled=Math.abs(pp-P2)<.3;
+  rows([['균형가격(달러)',nf(P1),nf(P2,1),delta(P1,P2,1)],['균형거래량(억 배럴)',nf(Q1),nf(Q2,1),delta(Q1,Q2,1)]]);
+  const now=`<b>시장가격 ${nf(pp,Math.abs(pp%1)>.05?1:0)}달러:</b> ${Math.abs(gap)<.25?'수요량과 공급량이 같아 가격이 더 움직이지 않는다.':`${gap>0?'초과수요':'초과공급'} ${nf(Math.abs(gap),1)}억 배럴이 생겨 가격이 ${gap>0?'오른다':'내려간다'}.`}`;
+  read(App.mode==='quiz'?[now]:!mv?[now,'<b>출발점:</b> 강의에서 구한 균형이다.']:[now,Math.abs(d)<.05?'<b>수요량의 변화:</b> 수요곡선은 그대로이고, 가격 변화에 따라 곡선 위에서 움직인다.':Math.abs(s)<.05?'<b>공급량의 변화:</b> 공급곡선은 그대로이고, 가격 변화에 따라 곡선 위에서 움직인다.':d*s>0?`<b>확실한 것:</b> 두 이동이 모두 거래량을 ${d>0?'늘린다':'줄인다'}. 가격의 방향은 이동 폭의 차이가 정한다.`:`<b>확실한 것:</b> 두 이동이 모두 가격을 ${d>0?'올린다':'내린다'}. 거래량의 방향은 이동 폭의 상대적 크기가 정한다.`]);
+  $('calc').innerHTML=`<p>균형은 ‘이동한 수요량 = 이동한 공급량’을 만족하는 가격이다.</p><table><tr><th>가격(달러)</th><th>수요량</th><th>공급량</th><th>차이</th></tr>${[P1-15,P1,P1+20].filter(p=>Math.abs(p-P2)>.05).concat(P2).sort((a,b)=>a-b).map(p=>{const a=qD(p)+d,b=qS(p)+s;return `<tr class="${p===P2?'best':''}"><td>${nf(p,1)}</td><td>${nf(a,1)}</td><td>${nf(b,1)}</td><td>${nf(a-b,1)}</td></tr>`}).join('')}</table>`;
+ },
+ click(b){if(b.id==='adj')goTo({...S,pp:eq(S.d,S.s)},1200);}
+};
+let flat=null;
+function pad(S){const el=$('pad'),W=el.clientWidth,H=el.clientHeight,m=5,X=v=>m+(v+12)/24*(W-2*m),Y=v=>H-m-(v+12)/24*(H-2*m);if(!W)return;
+  if(!flat){flat=[];for(let d=-12;d<=12;d++)flat.push([d,bisect(s=>{const p=eq(d,s);return qD(p)+d-Q1;},-30,30)]);}
+  const f=parseFloat(getComputedStyle(document.documentElement).fontSize)*.93,z=flat.filter(a=>Math.abs(a[1])<=12.6),t=(x,y,a,b)=>`<text x="${X(x)}" y="${Y(y)}" font-size="${f}" text-anchor="middle">${a}</text>`+(b?`<text x="${X(x)}" y="${Y(y)+f*1.25}" font-size="${f}" text-anchor="middle">${b}</text>`:'');
+  el.innerHTML=`<svg width="${W}" height="${H}" aria-hidden="true"><rect x="${m}" y="${m}" width="${W-2*m}" height="${H-2*m}" fill="#f4f8f8" stroke="var(--line)"/><path d="M${X(0)} ${m}V${H-m}M${m} ${Y(0)}H${W-m}" stroke="var(--line)"/><path d="M${X(-12)} ${Y(-12)}L${X(12)} ${Y(12)}" stroke="var(--rust)" stroke-width="1.8" stroke-dasharray="5 4"/><path d="M${z.map(a=>X(a[0])+' '+Y(a[1])).join('L')}" stroke="var(--blue)" stroke-width="1.8" stroke-dasharray="2 4" fill="none"/>`+
+   t(0,9.6,'가격 ▼ 거래량 ▲')+t(0,-11,'가격 ▲ 거래량 ▼')+t(7.6,1.2,'가격 ▲','거래량 ▲')+t(-7.6,1.2,'가격 ▼','거래량 ▼')+`<circle cx="${X(S.d)}" cy="${Y(S.s)}" r="7" fill="var(--green)" stroke="#fff" stroke-width="2"/></svg>`;}
+{const el=$('pad');let on=false;const mv=e=>{const r=el.getBoundingClientRect(),c=v=>Math.max(-12,Math.min(12,Math.round(v)));cancelAnimationFrame(anim);S.d=c((e.clientX-r.left)/r.width*25-12.5);S.s=c(12.5-(e.clientY-r.top)/r.height*25);render();};
+ el.addEventListener('pointerdown',e=>{if(App.mode!=='free')return;on=true;el.setPointerCapture(e.pointerId);mv(e);});el.addEventListener('pointermove',e=>on&&mv(e));for(const t of['pointerup','pointercancel'])el.addEventListener(t,()=>on=false);}
+Object.assign(window.labTest,{eq,qD,qS});
+start();
+</script></body></html>

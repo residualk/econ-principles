@@ -1,0 +1,40 @@
+name: Interactive Lab browser QA
+on:
+  push:
+    branches: ['feature/**']
+  workflow_dispatch:
+concurrency:
+  group: lab-qa-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify generated files match sources
+        run: |
+          python src/build.py --check
+          python src/build_posts.py --check
+      - name: Install browser
+        run: |
+          sudo apt-get install -y fonts-noto-cjk
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Verify models, predictions and layouts
+        run: python qa/verify_labs.py --shots qa-results
+      - name: Verify Tistory posts
+        if: ${{ !cancelled() }}
+        run: python qa/verify_posts.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-qa
+          path: qa-results/
+          if-no-files-found: warn
+          retention-days: 14
