@@ -276,12 +276,12 @@ const LESSON={
  events:[['교정적 세금 (강의)',{view:1,x:100,t:100,pol:'tax'}],['교정적 보조금 (강의)',{view:2,x:100,t:100}],['세금이 외부비용의 절반',{view:1,x:100,t:50,pol:'tax'}],['보조금이 너무 적음',{view:2,x:100,t:30}],['세금이 외부비용의 두 배',{view:1,x:100,t:200,pol:'tax'}],['보조금이 너무 많음',{view:2,x:100,t:180}],['외부비용이 없는데 과세',{view:1,x:0,t:100,pol:'tax'}],['감축 보조금 (강의 심화)',{view:1,x:100,t:100,pol:'sub'}]],
  get free(){return '<h2 style="margin:12px 0 0">사례 고르기</h2><div class="evs">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}</button>`).join('')+'</div>';},
  cond:(T,v)=>`${v===1?'전기시장':'교육시장'}, ${U[v].one}당 ${U[v].ext} ${pr(v,T.x)}, ${T.t?polN(v,T.pol)+' '+pr(v,T.t):'정책 없음'}`,
- ownText:()=>'거래량은 사회적 최적과 비교해 어떠하고, 사중손실과 소비자가 내는 가격은 정책이 없을 때와 비교해 어떠한가?',
+ ownText:()=>'거래량은 사회적 최적과, 나머지는 정책이 없을 때와 비교한다.',
  own(T,v){const a=ext(v,T.x,0,T.pol),b=ext(v,T.x,T.t,T.pol),n=polN(v,T.pol),d=Math.abs(T.x-T.t),E=U[v].ext;
   const f1=d<1?`${T.t?`${n}이 ${E}과 같아`:`${E}이 없으므로`} 거래량이 사회적 최적과 일치한다.`:T.t<T.x?`${T.t?`${n}이 ${E}보다 작아`:'정책이 없어'} ${v===1?'여전히 너무 많이':'여전히 너무 적게'} 거래된다.`:`${n}이 ${E}보다 커서 ${v===1?'지나치게 줄어든다':'지나치게 늘어난다'}.`;
   const f2=`사중손실은 ${n}과 ${E}의 차이가 클수록 커진다. 그 차이가 ${pr(v,T.x)}에서 ${pr(v,d)}으로 ${Math.abs(d-T.x)<1?'그대로이다':d<T.x?'줄었다':'커졌다'}.`.replace(/차이가 (.+?)에서 \1으로 그대로이다/,'차이가 $1으로 그대로이다');
   const f3=T.t?(v===1?(T.pol==='sub'?'생산을 줄이면 보조금을 받으므로 생산자는 생산량을 줄이고, 그만큼 가격이 오른다.':'세금이 한계비용에 더해져 생산량이 줄고 소비자가 내는 가격이 오른다.'):'보조금을 받으면 소비자가 실제로 내는 가격이 내려가고 교육을 더 많이 받는다.'):'정책이 없으므로 가격이 변하지 않는다.';
-  return[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:gap(b,v),fb:{'적다':f1,'같다':f1,'많다':f1}},{n:'사중손실',q:'사중손실은?',a:mark(a.dwl,b.dwl,0),fb:{up:f2,eq:f2,dn:f2}},{n:'소비자가 내는 가격',q:'소비자가 내는 가격은?',k:'p',a:mark(a.P,b.P,1),fb:{up:f3,eq:f3,dn:f3}}];},
+  return[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:gap(b,v),fb:{'적다':f1,'같다':f1,'많다':f1}},{n:'사중손실',q:'사중손실은?',a:mark(a.dwl,b.dwl,0),fb:{up:f2,eq:f2,dn:f2}},{n:'소비자가 내는 가격',q:'소비자 가격은?',k:'p',a:mark(a.P,b.P,1),fb:{up:f3,eq:f3,dn:f3}}];},
  quiz:[
   {t:'강의에서 본 전기시장이다. 1kWh를 생산할 때마다 100원의 외부비용이 생긴다. 정부가 외부비용과 <b>똑같은 100원</b>의 세금을 부과하면 오염이 모두 사라질까?',set:{t:100},
    ask:[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:'같다',fb:{'적다':'세금이 외부비용보다 클 때의 결과이다.','많다':'세금이 외부비용보다 작을 때의 결과이다. 여기서는 생산자가 외부비용을 모두 고려하게 된다.'}},{n:'외부비용 총액',q:'외부비용 총액은?',o:['0이 된다','줄지만 남는다','변화 없음'],a:'줄지만 남는다',fb:{'0이 된다':'사회적 최적에서도 300억 kWh를 생산한다. 전기에서 얻는 편익이 오염의 피해보다 큰 만큼은 생산하는 것이 낫다.','변화 없음':'생산량이 400억에서 300억 kWh로 줄어 오염도 줄어든다.'}}],
@@ -315,7 +315,7 @@ const LESSON={
    const nar=$('c1').clientWidth<480,near=on&&x>.5&&(Math.abs(x-t)<45||(nar&&t<x)),px=Math.abs(d)/700*($('c1').clientWidth-55),
     lo1=(f,s,c,k)=>{const y=Math.min(400,f(520));g.text(2*(y-f(0)),y,s,c,'start',8,15,k,k?1.1:1);},lo2=(f,s,c,k)=>g.text(660,f(660),s,c,'end',-8,15,k,k?1.1:1);
    if(v===1){const n1='MC + '+(pol==='sub'?'보조금':'세금');const qc=nar?90:630;g.text(qc,MC(qc),'MC','var(--rust)','start',8,14,'m',1.1);dn(mb,'MB','var(--blue)',610);if(x>.5)(near&&t>x?lo1(so,'MSC','var(--violet)','m'):up(so,'MSC','var(--violet)',470));if(on)(near&&t<=x?lo1(pl,n1,'var(--rust)',''):up(pl,n1,'var(--rust)',455,''));}
-   else{g.text(690,MC(690),'MC','var(--rust)','end',-6,-14,'m',1.1);g.text(70,mb(70),'MB','var(--blue)','end',-4,14,'m',1.1);if(x>.5)(near&&t>x?lo2(so,'MSB','var(--violet)','m'):dn(so,'MSB','var(--violet)',600));if(on)(near&&t<=x?lo2(pl,'MB + 보조금','var(--blue)',''):dn(pl,'MB + 보조금','var(--blue)',nar?Math.max(40,2*(t-110)):560,''));}
+   else{g.text(690,MC(690),'MC','var(--rust)','end',-6,-14,'m',1.1);g.text(70,mb(70),'MB','var(--blue)','end',-4,14,'m',1.1);if(x>.5)(near&&t>x?lo2(so,'MSB','var(--violet)','m'):dn(so,'MSB','var(--violet)',600));if(on)(near&&t<=x?lo2(pl,'MB + 보조금','var(--blue)',''):dn(pl,'MB + 보조금','var(--blue)',nar||t>x?Math.max(40,2*(t-110)):560,''));}
    if(!same){const hi=so(b.Q),lw=v===1?mb(b.Q):MC(b.Q),ym=(hi+lw)/2;if(px>=76)g.text(b.Qo+d*.64,b.Po*.36+ym*.64,'사중손실','#40338a','middle',0,5);else if(px>=20)g.text(b.Q,ym,'사중손실','#40338a',d>0?'start':'end',d>0?7:-7,5);}
    g.dot(b.Qo,b.Po,'var(--green)',6);if(!same)g.dot(b.Q,b.P,'#153b45',5.5);
    g.text(b.Qo,b.Po,same?'최적 달성':'최적','#075e60',!same&&d>0?'end':'start',!same&&d>0?-10:10,5);
