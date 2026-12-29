@@ -1,0 +1,318 @@
+<!doctype html>
+<!-- src/build.py가 만든 파일이다. 고칠 때는 src/를 고치고 다시 만든다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>가격·소득 변화와 소비자 선택</title><meta name="description" content="청바지와 스웨터의 가격과 소득이 변할 때 최적 묶음을 버튼으로 예측하고, 예산선과 수요곡선으로 확인하는 경제학원론 제5장 시각화 자료입니다.">
+<style>
+/* Interactive Lab UI v1.0 — standalone responsive starter */
+:root{color-scheme:light;--bg:#f2f5f5;--card:#fff;--ink:#153b45;--muted:#52666d;--line:#d2dcdc;--accent:#087d80;--secondary:#b76849;font:13px/1.45 system-ui,"Malgun Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lab-header{background:#153b45;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex-wrap:wrap}.lab-header h1{font-size:19px;margin:0}.lab-actions{display:flex;gap:6px;flex-wrap:wrap}.lab-actions button{background:#28515a;color:#fff;border:1px solid #78969d;border-radius:4px;padding:5px 9px}
+.lab{max-width:1600px;margin:auto;padding:8px 12px}.lab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.lab-kpis>div,.lab-panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}.lab-kpis output{display:block;font-size:21px;font-weight:700;color:var(--accent)}.lab-grid{display:grid;grid-template-columns:240px minmax(0,1fr) 280px;gap:8px;align-items:start}.lab-panel h2{font-size:15px;margin:0 0 8px}.lab-panel p{margin:5px 0}.lab-input{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:5px;align-items:center;margin-bottom:9px}.lab-input label{grid-column:1/-1}.lab-input input{width:100%;min-width:0;accent-color:var(--accent)}.lab-panel svg,.lab-panel canvas{display:block;max-width:100%;height:auto;margin:auto}.lab-chart svg{width:100%;max-height:calc(100vh - 195px);min-height:150px}.lab-chart-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lab-panel table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.lab-panel td,.lab-panel th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.lab-panel td:first-child,.lab-panel th:first-child{text-align:left}.lab-note{color:var(--muted);font-size:12px}.lab-details{margin-top:8px}.lab-large{font-size:15px}.lab-large .lab-panel h2{font-size:17px}
+@media(min-width:1000px){html:not(.embed):not(.detail) .lab-panel{max-height:calc(100dvh - 145px);overflow:auto}html:not(.detail) .lab-details:not([open]){display:block}}
+html.detail .lab-grid{grid-template-columns:240px minmax(0,1fr)}html.detail .lab-results{grid-column:2}html.detail .lab-chart svg{max-height:none}
+@media(max-width:999px){.lab-grid,html.detail .lab-grid{grid-template-columns:minmax(0,1fr)}html.detail .lab-results{grid-column:auto}.lab-chart svg{max-height:420px}.lab-panel{max-height:none;overflow:visible}}
+@media(max-width:599px){.lab-chart-pair{grid-template-columns:1fr}.lab-header h1{font-size:16px}.lab{padding:6px}.lab-input{grid-template-columns:minmax(0,1fr) 80px}}
+html.embed .lab-panel{max-height:none;overflow:visible}html.embed .lab-chart svg{max-height:440px}
+@media print{.lab-actions,.lab-controls{display:none}.lab-grid,html.detail .lab-grid{display:block}.lab-panel{break-inside:avoid;max-height:none!important;overflow:visible!important}}
+
+/* Embedded tablet: preserve readable charts and controls without stacking all panels. */
+@media screen and (min-width:680px) and (max-width:999px){
+  html.embed .lab-header{padding:6px 10px}
+  html.embed .lab-header h1{font-size:17px}
+  html.embed .lab{padding:8px 10px}
+  html.embed:not(.detail) .lab-grid{grid-template-columns:220px minmax(0,1fr)}
+  html.embed:not(.detail) .lab-results{grid-column:1/-1}
+  html.embed:not(.detail) .lab-chart svg{max-height:385px}
+  html.embed.detail .lab-grid{grid-template-columns:minmax(0,1fr)}
+  html.embed.detail .lab-chart svg{max-height:none}
+}
+/* 예측–확인 화면. 공통 lab-ui.css 뒤에 온다. */
+:root{--blue:#1f619c;--rust:#b5521b;--green:#087d80;--violet:#5142a0;--grid:#e3eaea;--wash:#eaf6f5}
+body{word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.pl{display:grid;grid-template-columns:270px minmax(0,1fr) 430px;grid-template-areas:"ctrl mid side";gap:8px;max-width:1680px;margin:auto;padding:8px 12px}
+#ctrl{grid-area:ctrl}#mid{grid-area:mid}#side{grid-area:side}
+#ctrl,#mid,#side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.pl .lab-panel{padding:11px 13px;max-height:none!important;overflow:visible!important}
+.pl .lab-panel h2{margin:0 0 7px}
+.pl .grow{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pl button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:6px 9px;line-height:1.3}
+.pl button:hover:not(:disabled){border-color:var(--accent)}
+.pl button:disabled{cursor:default}
+.pl button.main{background:#0a6e70;border-color:#0a6e70;color:#fff;font-weight:700;padding:8px 14px}
+.pl button.main:disabled{background:#dfe7e7;border-color:#dfe7e7;color:#6b7c81}
+.ch{position:relative;flex:1 1 0;min-height:0}
+.ch svg{position:absolute;inset:0;max-width:none;margin:0;overflow:visible}
+.ct{font-weight:700;margin:0 0 3px}.ct span{font-weight:400;color:var(--muted)}
+.ch text{fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.ch text.tick,.ch text.ax{fill:var(--muted)}.ch text.m{font-family:"Times New Roman",Times,serif;font-style:italic;font-weight:700}
+.sl{margin-bottom:9px;--k:var(--accent)}
+.sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
+.sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
+.sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
+.sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
+.views{display:flex;gap:5px;margin-bottom:7px}.views button{flex:1;font-weight:700}
+.mn{display:flex;gap:5px;align-items:center;margin-bottom:8px}.mn button{min-width:31px;padding:5px}
+.mn button[aria-current=true]{border-color:#153b45;box-shadow:inset 0 0 0 1px #153b45;font-weight:700}.mn button.done{background:var(--wash);color:#086568}
+.mn{flex-wrap:wrap}.mn span{margin-left:auto;color:var(--muted)}.pl .mn button.main{padding:5px 11px}
+.sf{display:grid;grid-template-columns:52px minmax(0,1fr);gap:7px 9px;align-items:center}.sf label{font-weight:700}.sf input{border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;color:var(--ink);background:#fff;font-size:max(1em,14px)}#stx{width:100%;border:1px solid var(--line);border-radius:5px;font:12px/1.45 ui-monospace,Consolas,monospace;padding:6px}
+.sit{background:var(--wash);border-radius:6px;padding:9px 11px;margin:0 0 9px!important;line-height:1.6}
+.q{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.q p{margin:0!important;font-weight:700;line-height:1.35}.q.wide{display:block}.q.wide p{margin-bottom:4px!important}
+.seg{display:flex;gap:4px}.seg button{flex:1 1 0;padding:7px 2px}
+.seg button[aria-pressed=true]{border-color:#b5521b;background:#fdf1e9;font-weight:700;box-shadow:inset 0 0 0 1px #b5521b}
+.seg button.ok{border-color:#087d80;background:#e4f4f2;color:#075e60;font-weight:700;box-shadow:inset 0 0 0 1px #087d80}
+.seg button.no{border-color:#b5521b;background:#fff;color:#8c3f14;text-decoration:line-through;box-shadow:none}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.evs button{text-align:left}.evs button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);font-weight:700}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.fb{border-left:3px solid var(--secondary);padding:2px 0 2px 9px;margin:7px 0!important;line-height:1.55}
+.why{line-height:1.6;margin:8px 0 0!important}
+.pl table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pl td,.pl th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right}
+.pl td:first-child,.pl th:first-child{text-align:left}.pl th{color:var(--muted);font-weight:600}
+.now{font-weight:700}.up{color:#a34613;font-weight:700}.dn{color:var(--blue);font-weight:700}.eq{color:var(--muted)}
+.read{margin:9px 0 0;padding-left:17px;line-height:1.6}.read li{margin-bottom:3px}
+.lab-details summary{cursor:pointer;font-weight:700;color:#086568;padding:3px 0}
+.calc{line-height:1.65}.calc td,.calc th{padding:3px}.calc tr.best td{background:var(--wash);font-weight:700}
+.wait{color:var(--muted);line-height:1.6;margin:0!important}
+.tal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0 0 6px}.tal b{font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;overflow:auto;max-height:130px}.m-free #logbox,.m-quiz #rd{display:none}.log li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}.log b{white-space:nowrap;letter-spacing:1px}
+#explain{display:none}html.detail #explain{display:block;max-width:1656px;margin:0 auto 20px;padding:16px 20px;line-height:1.8}
+#explain h2{font-size:1.15rem;margin:0 0 6px}#explain h3{margin:12px 0 2px;font-size:1.03rem}#explain p{margin:0 0 5px;max-width:92ch}
+@media(min-width:1000px){.pl{height:calc(100dvh - 50px);min-height:640px}html.detail .pl,html.embed .pl{height:760px}#side,#ctrl{overflow:auto}#ctrl>*{flex:none}#logbox{flex:0 1 auto!important;min-height:112px;overflow:auto!important}}
+@media(min-width:1000px) and (max-height:820px){.pl .lab-panel{padding:8px 12px}.pl .lab-panel h2{margin-bottom:4px}.sit{padding:7px 10px;margin-bottom:7px!important;line-height:1.5}.q{margin-bottom:4px}.seg button{padding:5px 2px}.why,.fb,.read{line-height:1.45}.fb{margin:5px 0!important}.row{margin-top:6px}.modes,.mn{margin-bottom:6px}.pl td,.pl th{padding:3px}.sl{margin-bottom:6px}#pad{height:150px!important}}
+@media(min-width:1000px) and (max-width:1250px){.pl{grid-template-columns:232px minmax(0,1fr) 340px}.q{grid-template-columns:86px minmax(0,1fr)}}
+@media(max-width:999px){.pl{grid-template-columns:minmax(0,1fr) 258px;grid-template-areas:"mid mid" "side ctrl"}.pl .grow{flex:none}.ch{flex:none;height:350px}.duo .ch{height:300px}.m-free .pl{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side"}}
+@media(max-width:679px){.pl,.m-free .pl{display:flex;flex-direction:column;padding:6px}#mid{order:1}#side{order:2}#ctrl{order:3}.m-free #ctrl{order:2}.m-free #side{order:3}.m-own #ctrl{order:2}.m-own #side{order:3}
+ .ch{height:310px}.pl button{min-height:40px}.sl input[type=range]{height:30px}.sl input[type=number]{font-size:16px;min-height:38px}.q{grid-template-columns:92px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1 1 0;min-height:0}.duo>div{display:flex;flex-direction:column;min-width:0;min-height:0}#mb{border-collapse:separate;border-spacing:3px 2px}#mb td,#mb th{text-align:center;border:0;padding:5px 0}#mb td:first-child,#mb th:first-child{text-align:left;width:66px;font-weight:700}#mb td:not(:first-child){background:#f0f4f4;border-radius:4px;color:var(--muted)}#mb td.buy{color:#fff;font-weight:700}#mb td.buy.j{background:#1f619c}#mb td.buy.s{background:#a5480f}@media(max-width:999px){.duo{flex:none}}@media(max-width:679px){.duo{grid-template-columns:1fr}.duo .ch{height:250px}#mb{border-spacing:2px;font-size:12px}#mb td:first-child,#mb th:first-child{width:44px}}
+</style></head><body>
+<header class="lab-header"><h1>가격·소득 변화와 소비자 선택</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main><div class="pl">
+<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div id="sl"></div><p class="lab-note" id="lock"></p><p class="lab-note">금액은 학습용 가상 수치이다.</p><div class="row"><button id="all" data-free>수요곡선 전체 그리기</button></div></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
+<div id="mid"><section class="lab-panel grow"><div class="duo"><div><p class="ct">예산선과 최적 묶음 <span id="spend"></span></p><div class="ch" id="c1"></div></div><div><p class="ct">청바지의 수요곡선</p><div class="ch" id="c2"></div></div></div></section><section class="lab-panel"><h2>만원당 한계편익</h2><table id="mb"></table><p class="lab-note">만원당 한계편익이 큰 단위부터 구매한다. 색칠한 칸이 그래프에 보이는 최적 묶음에서 구매한 단위이다.</p></section></div>
+<div id="side"><section class="lab-panel"><div class="modes" role="group" aria-label="활동 선택"><button data-mode="quiz" aria-pressed="true">강의 문제</button><button data-mode="own" aria-pressed="false">내 조건으로 예측</button><button data-mode="free" aria-pressed="false">자유 조정</button></div><div id="pred"></div></section>
+<section class="lab-panel"><h2>결과</h2><p class="wait" id="wait">예측을 고르고 확인하면 그래프가 움직이고 결과가 나타난다.</p><div id="res" hidden><table><thead><tr><th></th><th>처음</th><th>변화 후</th><th>변화</th></tr></thead><tbody id="rt"></tbody></table><ul class="read" id="rd"></ul><details class="lab-details"><summary>계산으로 확인</summary><div class="calc" id="calc"></div></details></div></section></div>
+</div><section id="explain" class="lab-panel"><h2>계산 방법과 가정</h2><p>강의안의 총편익 표를 그대로 쓴다. 다만 스웨터 6벌의 총편익은 한계편익 50에 맞춰 435로 계산한다. 청바지와 스웨터를 0벌부터 8벌까지 조합해, 예산 안에서 총편익이 가장 큰 묶음을 찾는다.</p><h3>금액 단위</h3><p>강의안의 1달러를 1,000원으로 바꾸어 적었다. 환율로 환산한 값이나 실제 시장가격이 아니다. 그래프와 표는 만원 단위로 적으므로 강의안의 50달러는 5만원이 된다. 한계편익은 만원당으로 계산하므로 강의안의 달러당 4는 만원당 40이다. 숫자의 비율이 그대로여서 선택의 결과는 강의안과 같다.</p><h3>원당 한계편익 균등화</h3><p>재화를 무한히 나눌 수 있으면 최적 묶음에서 두 재화의 만원당 한계편익이 같다. 여기서는 한 벌 단위로만 살 수 있으므로 두 값이 정확히 같아지지 않는 경우가 있다. 청바지와 스웨터가 모두 2만 5천 원일 때가 그렇다.</p><h3>가격과 예산의 간격</h3><p>한 벌 단위로만 살 수 있으므로 가격은 2.5만원, 예산은 5만원씩 바꾼다. 간격이 더 좁으면 예산이 남거나, 가격이 오를 때 수요량이 늘어나는 경우가 섞인다. 지금의 간격에서도 가격과 소득의 조합에 따라 수요량이 이론과 다르게 움직일 수 있다. 예를 들어 청바지가 7.5만원일 때 예산을 25만원에서 30만원으로 늘리면 스웨터는 7벌에서 6벌로 줄어든다. 스웨터가 열등재여서가 아니라 한 벌 단위로 묶음을 바꾸기 때문이다.</p><p>스웨터 가격은 청바지 수요곡선이 이동하는 모습을 보기 위한 조건이므로 2.5만원과 5만원만 비교한다.</p><h3>표의 한도</h3><p>표가 8벌까지이므로 그 이상은 구매하지 않는 것으로 처리한다.</p></section></main>
+<script>
+/* UI only; model is supplied by the individual page. */
+(()=>{const root=document.documentElement,bar=document.querySelector('.lab-actions');let last=0;
+if(parent!==window)root.classList.add('embed');
+function report(force=false){if(parent===window)return;const h=Math.ceil(document.body.getBoundingClientRect().height);if(force||Math.abs(h-last)>2){last=h;parent.postMessage({type:'econviz-height',h},'*');}}
+bar?.addEventListener('click',e=>{const b=e.target.closest('button[data-ui]');if(!b)return;switch(b.dataset.ui){case 'detail':{const on=root.classList.toggle('detail');b.textContent=on?'한 화면 보기':'상세 보기';b.setAttribute('aria-pressed',String(on));document.querySelectorAll('.lab-details').forEach(d=>{if(on){d.dataset.wasOpen=String(d.open);d.open=true;}else{d.open=d.dataset.wasOpen==='true';delete d.dataset.wasOpen;}});break;}case 'large':{const on=root.classList.toggle('lab-large');b.setAttribute('aria-pressed',String(on));break;}case 'reset':document.dispatchEvent(new Event('lab-reset'));break;case 'full':if(document.fullscreenElement)document.exitFullscreen?.();else root.requestFullscreen?.().catch(()=>{});break;}requestAnimationFrame(()=>report());});
+if(window.ResizeObserver)new ResizeObserver(()=>report()).observe(document.body);
+window.addEventListener('resize',()=>report());window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='econviz-ping')report(true);});document.fonts?.ready.then(()=>report());report(true);
+window.bindLabNumber=(range,number,render)=>{const a=document.getElementById(range),b=document.getElementById(number);function sync(source){let v=Number(source.value);if(!Number.isFinite(v)||source.value===''){b.value=a.value;return;}v=Math.max(+a.min,Math.min(+a.max,v));a.value=String(v);b.value=a.value;render();}a.addEventListener('input',()=>sync(a));b.addEventListener('change',()=>sync(b));return ()=>sync(a);};
+})();
+</script>
+<script>
+const LAB={"slug": "consumer-choice", "ch": "제5장", "title": "가격·소득 변화와 소비자 선택"};
+/* 결과 파일의 확인코드. 학생 화면과 확인 페이지가 함께 쓴다. 브라우저에서 계산하므로 실수나 단순 수정만 걸러낸다. */
+const RESULT={salt:'econ-principles/1',
+  hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(const c of new TextEncoder().encode(s)){a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+    const h=((a>>>0).toString(32)+(b>>>0).toString(32)).toUpperCase().padStart(10,'0').slice(0,10);return h.slice(0,5)+'-'+h.slice(5);},
+  sign(o){const {code,...r}=o;return RESULT.hash(RESULT.salt+JSON.stringify(r));},
+  /* 글 안의 결과 자료를 모두 찾는다. 읽을 수 없으면 빈 배열이다. */
+  parse(t){const out=[];for(const m of t.matchAll(/\{"v":1,"lab":.*?"code":"[0-9A-Z-]+"\}/g)){try{const o=JSON.parse(m[0]);if(typeof o.id==='string'&&typeof o.name==='string'&&Array.isArray(o.r))out.push(o);}catch{}}return out;}};
+/* 예측–확인 공통 모듈: 그래프, 조건 입력, 세 가지 활동, 예측 기록. 경제모형은 각 주제의 LESSON이 제공한다. */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 단조 3차 보간(PCHIP). 양 끝의 기울기는 끝 구간의 평균 기울기를 쓴다. */
+function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
+  for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i];}
+  m[0]=d[0];m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++)if(d[i-1]*d[i]<=0)m[i]=0;else{const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];m[i]=(a+b)/(a/d[i-1]+b/d[i]);}
+  return x=>{if(x<=xs[0])return ys[0]+m[0]*(x-xs[0]);if(x>=xs[n-1])return ys[n-1]+m[n-1]*(x-xs[n-1]);
+    let i=0;while(x>xs[i+1])i++;const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
+function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
+const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+/* 모형 안의 금액 1은 천원이다. won: 문장용 금액(7만 2천 원), man: 그래프·표용 만원 단위(7.2), pw: 가격(10원 단위 반올림) */
+const man=v=>{const w=Math.round(v)/10;return nf(w,w%1?1:0);};
+const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
+const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
+let gid=0;
+function Plot(id,o){
+  const el=$(id),W=el.clientWidth,H=el.clientHeight,fs=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1),T=o.top??fs*2.1,L=fs*(o.lw??2.9),B=fs*2.9,R=o.right!=null?o.right*fs/13:fs*1.2;
+  if(!W||!H)return null;
+  const [x0,x1]=o.x,[y0,y1]=o.y,X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-B-T),cid='g'+(++gid),k=fs/14;
+  let s=`<defs><clipPath id="${cid}"><rect x="${L}" y="${T-2}" width="${W-L-R}" height="${H-B-T+2}"/></clipPath></defs>`,top='';
+  const xt=(W<430&&o.xt2)||o.xt,pts=p=>p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  for(let v=x0;v<=x1+1e-9;v+=xt)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--grid)"/><text class="tick" x="${X(v)}" y="${H-B+fs*1.2}" font-size="${fs*.93}" text-anchor="middle">${(o.xf||nf)(v)}</text>`;
+  for(let v=y0;v<=y1+1e-9;v+=o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="tick" x="${L-6}" y="${Y(v)+fs*.33}" font-size="${fs*.93}" text-anchor="end">${(o.yf||nf)(v)}</text>`;
+  s+=`<path d="M${L} ${T-3}V${H-B}H${W-R}" fill="none" stroke="#52666d" stroke-width="1.3"/><text class="ax" x="2" y="${fs*.95}" font-size="${fs*.95}">${o.yl}</text><text class="ax" x="${W-R}" y="${H-3}" font-size="${fs*.95}" text-anchor="end">${o.xl}</text>`;
+  const sub=t=>String(t).replace(/_(\w+|\*)/g,(m,a)=>`<tspan dy="${fs*.28}" font-size="${fs*.75}">${a}</tspan><tspan dy="${-fs*.28}">\u200b</tspan>`);
+  const g={X,Y,W,H,L,R,T,B,fs,
+    line(p,c,w=2.4,x=''){s+=`<path clip-path="url(#${cid})" d="${pts(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;return g},
+    fn(f,a,b,c,w,x,n=90){const p=[];for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;p.push([u,f(u)]);}return g.line(p,c,w,x)},
+    area(p,c,op=.16){s+=`<path clip-path="url(#${cid})" d="${pts(p)}Z" fill="${c}" fill-opacity="${op}"/>`;return g},
+    drop(x,y,c='#8b9aa0'){s+=`<path d="M${L} ${Y(y)}H${X(x)}V${H-B}" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 3"/>`;return g},
+    dot(x,y,c,r=5,h=false){top+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="1.6"/>`;return g},
+    text(x,y,t,c,a='start',dx=0,dy=0,cl='',z=1){top+=`<text class="${cl}" x="${X(x)+dx*k}" y="${Y(y)+dy*k}" font-size="${fs*z}" text-anchor="${a}" style="${c?'fill:'+c:''}">${sub(t)}</text>`;return g},
+    raw(t){top+=t;return g},
+    span(xa,xb,y,c,t,below){const a=X(Math.min(xa,xb)),b=X(Math.max(xa,xb)),yy=Y(y),q=below?1:-1;if(b-a<3)return g;top+=`<path d="M${a} ${yy+q*4}v${q*5}H${b}v${-q*5}" fill="none" stroke="${c}" stroke-width="1.6"/><text x="${(a+b)/2}" y="${yy+q*(below?fs*1.75:fs*1.05)}" font-size="${fs}" text-anchor="middle" style="fill:${c};font-weight:700">${t}</text>`;return g},
+    arrow(xa,ya,xb,yb,c){const a=X(xa),b=Y(ya),e=X(xb),f=Y(yb),l=Math.hypot(e-a,f-b);if(l<13)return g;const u=(e-a)/l,v=(f-b)/l,z=8;top+=`<path d="M${a} ${b}L${e-u*z} ${f-v*z}" stroke="${c}" stroke-width="2.4"/><path d="M${e} ${f}L${e-u*z-v*z*.6} ${f-v*z+u*z*.6}L${e-u*z+v*z*.6} ${f-v*z-u*z*.6}Z" fill="${c}"/>`;return g},
+    done(label){el.innerHTML=`<svg role="img" aria-label="${esc(label)}" width="${W}" height="${H}">${s}${top}</svg>`}};
+  return g;}
+
+/* S: 그래프에 보이는 상태, T: '내 조건으로 예측'에서 정해 둔 조건(확인 전에는 그래프에 나타나지 않는다) */
+let S={},T={},anim=0,log=[];
+const App={mode:'quiz',q:0,picks:{},checked:false,done:new Set()};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const hiding=()=>App.mode!=='free'&&!App.checked;
+const sliders=()=>LESSON.sliders.filter(c=>(c.view==null||c.view===S.view)&&(!c.only||c.only===App.mode));
+const plain=o=>{const r={};for(const k in o)r[k]=o[k];return r;};
+function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.keys(t).filter(k=>typeof t[k]==='number'&&k!=='view');
+  if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
+  if(calm.matches||!ms){Object.assign(S,t);render();return;}
+  const from={...S},t0=performance.now();
+  const step=n=>{const u=Math.min(1,(n-t0)/ms),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);}
+const mark=(a,b,dg)=>{const r=v=>+v.toFixed(dg),d=r(b)-r(a);return Math.abs(d)<1e-9?'eq':d>0?'up':'dn';};
+const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${nf(Math.abs(+b.toFixed(dg)-+a.toFixed(dg)),dg)}${u}</span>`;};
+const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
+const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
+
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.step%1?1:0)}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
+  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
+      if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
+      else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
+    $('r-'+c.k).addEventListener('input',e=>set(+e.target.value));
+    $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
+const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
+function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.r?Math.round(v/c.r)*c.r:+v.toFixed(c.dg||0);r.value=+v.toFixed(4);if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
+  $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
+
+const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
+function setMode(m){Sub.open=false;cancelAnimationFrame(anim);const keep=App.mode==='own'&&!App.checked?null:S;App.mode=m;App.picks={};App.checked=false;
+  document.body.className='m-'+m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);
+  if(m==='quiz'){openQ(App.q);return;}
+  if(m==='own'){const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});T={...S,...LESSON.first?.(S.view)};}
+  else if(!keep)Object.assign(S,LESSON.base,S.view?{view:S.view}:{});
+  buildControls();drawP();render();}
+function openQ(i){Sub.open=false;App.q=i;App.picks={};App.checked=false;cancelAnimationFrame(anim);Object.assign(S,LESSON.base,LESSON.quiz[i].from||{});buildControls();drawP();render();}
+function again(draw=true){App.picks={};App.checked=false;const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});if(draw){drawP();render();}}
+function check(){const A=asks();App.checked=true;const ok=A.map((a,j)=>App.picks[j]===a.a);
+  log.unshift({t:App.mode==='quiz'?'강의 문제 '+(App.q+1):LESSON.cond(T,S.view),v:A.map(a=>a.n||a.q),ok});
+  if(App.mode==='quiz'){App.done.add(App.q);Sub.record(App.q,A);}App.shown=A;drawP();drawLog();goTo({...S,...plain(App.mode==='quiz'?LESSON.quiz[App.q].set:LESSON.target?LESSON.target(T,S.view):T)},1100);}
+/* 틀린 항목의 설명. 이유가 같은 항목은 한 번만 적는다. */
+function fbs(A){const m=new Map();A.forEach((a,j)=>{const t=App.picks[j]!==a.a&&a.fb?.[App.picks[j]];if(t)m.set(t,[...(m.get(t)||[]),a.n||a.q]);});return[...m];}
+function drawP(){if(Sub.open&&App.mode==='quiz'){drawSubmit();return;}const m=App.mode,box=$('pred');if(m==='free'){box.innerHTML='<p class="wait">예측 없이 조건을 바꾸며 결과를 바로 본다. 먼저 결과를 짐작해 보려면 위에서 다른 활동을 고른다.</p>'+(LESSON.free||'');return;}
+  const q=LESSON.quiz[App.q],A=App.checked?App.shown:asks(),n=Object.keys(App.picks).length;
+  box.innerHTML=(m==='quiz'?`<div class="mn">${LESSON.quiz.map((_,i)=>`<button data-q="${i}" aria-current="${i===App.q}" class="${App.done.has(i)?'done':''}" aria-label="강의 문제 ${i+1}">${i+1}</button>`).join('')}<span>${App.done.size}/${LESSON.quiz.length} 확인</span><button data-submit class="${App.done.size===LESSON.quiz.length?'main':''}">결과 제출</button></div><p class="sit">${q.t}</p>`
+     :`<p class="sit"><b>내가 정한 조건:</b> ${LESSON.cond(T,S.view)}. ${LESSON.ownText(S.view)}</p>`)+
+   A.map((a,j)=>{const os=a.o||['up','eq','dn',...(q.unsure&&m==='quiz'?['?']:[])];return `<div class="q ${os.length>3?'wide':''}"><p id="q${j}">${a.q}</p><div class="seg" role="group" aria-labelledby="q${j}">${os.map(o=>{const p=App.picks[j]===o,c=App.checked?(o===a.a?'ok':p?'no':''):'';return `<button data-j="${j}" data-o="${esc(o)}" aria-pressed="${p}" class="${c}" ${App.checked?'disabled':''}>${label(a,o)}${App.checked&&o===a.a?' ✓':''}</button>`}).join('')}</div></div>`}).join('')+
+   (App.checked?`<p class="why" aria-live="polite"><b>예측 ${A.length}개 중 ${A.filter((a,j)=>App.picks[j]===a.a).length}개가 결과와 일치한다.</b> ${m==='quiz'?q.why:''}</p>`+
+      fbs(A).map(([t,n])=>`<p class="fb"><b>${n.join(', ')}:</b> ${t}</p>`).join('')+
+      `<div class="row">${m==='quiz'?(q.cases||[]).map((c,k)=>`<button data-case="${k}">${c[0]}</button>`).join('')+(App.q<LESSON.quiz.length-1?`<button class="main" data-q="${App.q+1}">다음 문제</button>`:'<button class="main" data-mode="own">내 조건으로 예측하기</button>'):`<button class="main" data-again>조건을 바꿔 다시 예측</button><button data-draw>조건 뽑기</button>`}<button data-cont>자유 조정으로 이어 보기</button></div>`
+    :`<div class="row"><button class="main" id="chk" ${n<A.length?'disabled':''}>그래프로 확인하기</button>${m==='own'?'<button data-draw>조건 뽑기</button>':''}${n<A.length?`<span class="eq">${A.length-n}개를 더 고른다</span>`:''}</div>`);}
+function drawLog(){const by={};for(const r of log)r.v.forEach((v,i)=>{(by[v]??=[0,0])[1]++;if(r.ok[i])by[v][0]++;});
+  $('log').innerHTML=log.length?`<div class="tal">${Object.entries(by).map(([k,[a,b]])=>`<span>${esc(k)}</span><b>${a}/${b}</b>`).join('')}</div><ul class="log">${log.slice(0,12).map(r=>`<li><span>${esc(r.t)}</span><b aria-label="${r.ok.map(o=>o?'일치':'불일치').join(', ')}">${r.ok.map(o=>o?'○':'×').join('')}</b></li>`).join('')}</ul>`:'<p class="wait">예측을 확인하면 항목별 일치 횟수가 쌓인다. 이 화면에만 남고 제출되지 않는다.</p>';}
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(!b)return;const d=b.dataset;
+  if(d.mode)setMode(d.mode);else if(d.q!=null)openQ(+d.q);
+  else if(d.j!=null){App.picks[d.j]=d.o;drawP();document.querySelector(`[data-j="${d.j}"][data-o="${CSS.escape(d.o)}"]`)?.focus();}
+  else if(b.id==='chk')check();
+  else if(d.case!=null)goTo({...S,...plain(LESSON.quiz[App.q].cases[+d.case][1])},900);
+  else if(d.cont!=null)setMode('free');else if(d.again!=null)again();
+  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+((c.min+c.step*Math.floor(Math.random()*(n+1)))/(c.m||1)).toFixed(4);LESSON.snap?.(T,c.k);}drawP();render();}
+  else if(d.view!=null){cancelAnimationFrame(anim);Object.assign(S,LESSON.base,{view:+d.view});setMode(App.mode);}
+  else if(d.ev!=null)goTo({...S,...plain(LESSON.events[+d.ev][1])});
+  else LESSON.click?.(b);});
+document.addEventListener('lab-reset',()=>{log=[];App.done.clear();Sub.reset();App.q=0;S={...LESSON.base};LESSON.onReset?.();setMode('quiz');drawLog();});
+function render(){LESSON.draw(S);renderControls();$('res').hidden=hiding();$('rd').hidden=App.mode==='own'&&App.checked&&fbs(App.shown).length>0;$('wait').hidden=!hiding();
+  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>Math.abs(S[k]-t[k])<1e-6));});
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===S.view));
+  document.querySelectorAll('[data-free]').forEach(b=>b.hidden=App.mode!=='free');}
+const rows=r=>$('rt').innerHTML=r.map(([n,a,b,c])=>`<tr><td>${n}</td><td>${a}</td><td class="now">${b}</td><td>${c}</td></tr>`).join('');
+const read=l=>$('rd').innerHTML=l.filter(Boolean).map(t=>`<li>${t}</li>`).join('');
+/* 주소 끝에 ?mode=own 또는 ?mode=free를 붙이면 그 활동으로 바로 열린다. */
+function start(){S={...LESSON.base};const m=new URLSearchParams(location.search).get('mode');setMode(['own','free'].includes(m)?m:'quiz');drawLog();new ResizeObserver(()=>{if(S.view||LESSON)render();}).observe($('mid'));
+  document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(render));document.querySelector('[data-ui=detail]').addEventListener('click',()=>requestAnimationFrame(render));}
+/* 검수용: 실제 화면이 쓰는 상태와 계산 함수를 그대로 내보낸다. */
+window.labTest={get S(){return{...S}},get App(){return App},get T(){return{...T}},get log(){return log},setFree(o){if(App.mode!=='free')setMode('free');Object.assign(S,o);render();}};
+/* 강의 문제 결과 파일. 첫 예측만 기록하며, 학번과 이름은 학생이 저장하는 파일에만 들어간다(서버로 보내지 않는다). */
+const newRun=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const Sub={open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null,
+  reset(){Object.assign(Sub,{open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null});},
+  record(q,A){Sub.tries[q]=(Sub.tries[q]||0)+1;Sub.made=null;if(!Sub.first[q])Sub.first[q]={at:Date.now(),v:A.map((a,j)=>[a.q,label(a,App.picks[j]),label(a,a.a),App.picks[j]===a.a?1:0])};},
+  left(){return LESSON.quiz.map((_,i)=>i).filter(i=>!Sub.first[i]);}};
+const when=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+function makeResult(id,name){const at=Sub.first.map(f=>f.at),o={v:1,lab:LAB.slug,ch:LAB.ch,t:LAB.title,id,name,run:Sub.run,s:Math.min(...at),e:Math.max(...at),r:Sub.first.map((f,i)=>({n:Sub.tries[i],v:f.v}))};
+  o.code=RESULT.sign(o);const all=o.r.flatMap(r=>r.v),ok=all.filter(v=>v[3]).length,td=s=>String(s).replace(/\|/g,'／');
+  const md=`# 강의 문제 결과: ${o.ch} ${o.t}\n\n- 학번: ${id}\n- 이름: ${name}\n- 강의 문제: ${o.r.length}/${LESSON.quiz.length} 완료\n- 첫 예측 일치: ${ok}/${all.length}\n- 예측한 시간: ${when(o.s)} ~ ${when(o.e)}\n- 확인코드: ${o.code}\n\n| 문제 | 항목 | 첫 예측 | 결과 | 일치 |\n|---|---|---|---|---|\n${o.r.flatMap((r,i)=>r.v.map(v=>`| ${i+1} | ${td(v[0])} | ${td(v[1])} | ${td(v[2])} | ${v[3]?'○':'×'} |`)).join('\n')}\n\n아래는 확인용 자료이다. 고치지 말고 그대로 제출한다.\n\n\`\`\`\n${JSON.stringify(o)}\n\`\`\`\n`;
+  return{md,file:`경제학원론_${o.ch}_${id}_${name.replace(/\s+/g,'')}.md`,ok,n:all.length};}
+function drawSubmit(){const L=Sub.left(),m=Sub.made;
+  $('pred').innerHTML=`<h2 style="margin:4px 0 6px">결과 제출</h2>`+(L.length?`<p class="sit">아직 확인하지 않은 문제가 있다. 모두 예측하고 확인하면 결과 파일을 만들 수 있다.</p><div class="row">${L.map(i=>`<button data-q="${i}">${i+1}번 문제로</button>`).join('')}</div>`
+   :`<form id="sf" autocomplete="off"><div class="sf"><label for="sid">학번</label><input id="sid" maxlength="20" inputmode="numeric" value="${esc(Sub.id)}" required><label for="snm">이름</label><input id="snm" maxlength="30" value="${esc(Sub.name)}" required></div><p class="fb" id="serr" role="alert" hidden></p><p class="lab-note">학번과 이름은 지금 저장하는 파일에만 들어가고 다른 곳으로 전송되지 않는다. 틀린 예측이 있어도 참여로 인정된다.</p><div class="row"><button class="main" type="submit">결과 파일 저장(.md)</button><button type="button" data-back>문제로 돌아가기</button></div></form>`+
+    (m?`<div aria-live="polite"><p class="why"><b>${esc(m.file)}</b> 파일을 만들었다. 이 파일을 과제 제출란에 올린다.</p><details class="lab-details"><summary>파일이 저장되지 않을 때</summary><p class="lab-note">아래 내용을 복사해 제출란에 붙여 넣는다.</p><textarea id="stx" readonly rows="5" aria-label="결과 파일 내용">${esc(m.md)}</textarea><div class="row"><button type="button" data-copy>내용 복사</button><span id="scp" role="status"></span></div></details></div>`:''));}
+document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();
+  const id=$('sid').value.normalize('NFC').trim(),nm=$('snm').value.normalize('NFC').trim().replace(/\s+/g,' '),bad=!/^[0-9A-Za-z-]{4,20}$/.test(id)?'학번을 숫자로 정확히 입력한다.':!/^[\p{L}][\p{L} .·'-]*$/u.test(nm)?'이름을 글자로 입력한다.':'';
+  Sub.id=id;Sub.name=nm;if(bad){$('serr').textContent=bad;$('serr').hidden=false;return;}
+  Sub.made=makeResult(id,nm);const a=document.createElement('a'),u=URL.createObjectURL(new Blob([Sub.made.md],{type:'text/markdown;charset=utf-8'}));a.href=u;a.download=Sub.made.file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);drawSubmit();});
+document.addEventListener('click',async e=>{const b=e.target.closest('main button');if(!b)return;
+  if(b.dataset.submit!=null){Sub.open=true;drawP();($('sid')||$('pred').querySelector('button'))?.focus();}
+  else if(b.dataset.back!=null){Sub.open=false;drawP();}
+  else if(b.dataset.copy!=null){const t=$('stx');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true;}catch{t.focus();t.select();try{ok=document.execCommand('copy');}catch{}}$('scp').textContent=ok?'복사했다.':'내용을 길게 눌러 직접 복사한다.';}});
+/* ───── 주제별 모형과 문제 ───── */
+/* 모형의 금액 단위는 천원이고(강의안의 1달러를 1,000원으로 적었다), 화면의 그래프와 표는 만원 단위이다. 조건의 m은 표시 배율이다. 강의안의 총편익 표. 스웨터 6벌의 총편익은 한계편익 50에 맞춰 435로 계산한다. */
+const TB={j:[0,160,310,410,490,520,530,533,535],s:[0,100,185,260,325,385,435,480,520]};
+const MB={j:TB.j.map((v,i)=>i?v-TB.j[i-1]:0),s:TB.s.map((v,i)=>i?v-TB.s[i-1]:0)};
+function best(pj,ps,m){let b=null;for(let j=0;j<9;j++)for(let s=0;s<9;s++){const c=pj*j+ps*s;if(c<=m){const u=TB.j[j]+TB.s[s];if(!b||u>b.u||(u===b.u&&c<b.c))b={j,s,c,u};}}return b;}
+const A0=best(50,25,300),PR=[25,50,75,100,125,150],PS=[25,50],MS=[200,250,300,350,400];
+let seen={};
+const near=(v,a)=>a.reduce((x,y)=>Math.abs(y-v)<Math.abs(x-v)?y:x);
+const LESSON={
+ base:{pj:50,ps:25,m:300},first:()=>({pj:75,ps:25,m:350}),onReset(){seen={};},
+ sliders:[{k:'pj',t:'청바지 가격',h:'가격별 수요량을 이어 수요곡선을 그린다.',u:'만원',m:.1,dg:1,c:'var(--blue)',min:2.5,max:15,step:2.5,lo:'2.5',hi:'15'},
+  {k:'ps',t:'스웨터 가격',h:'청바지 수요에 영향을 주는 다른 재화의 가격이다.',u:'만원',m:.1,dg:1,c:'var(--rust)',min:2.5,max:5,step:2.5,lo:'2.5',hi:'5'},
+  {k:'m',t:'예산(소득)',h:'두 재화를 사는 데 쓸 수 있는 금액이다.',u:'만원',m:.1,dg:1,c:'var(--green)',min:20,max:40,step:5,lo:'20',hi:'40'}],
+ events:[],
+ cond:T=>`청바지 ${won(T.pj)}, 스웨터 ${won(T.ps)}, 소득 ${won(T.m)}`,
+ ownText:()=>'최적 묶음은 강의 사례(청바지 3벌, 스웨터 6벌)와 비교해 어떻게 달라지는가?',
+ own(T){const b=best(T.pj,T.ps,T.m),mk=(a,c)=>a===c?'eq':c>a?'up':'dn',f=`새 최적 묶음은 청바지 ${b.j}벌, 스웨터 ${b.s}벌이다.`;
+  const why=(p0,p1,o,q)=>{const a=[];if(p1>p0)a.push('가격 상승은 수요량을 줄인다');if(p1<p0)a.push('가격 하락은 수요량을 늘린다');if(T.m!==300)a.push(`소득 ${T.m>300?'증가':'감소'}는 수요량을 ${T.m>300?'늘린다':'줄인다'}`);if(o)a.push(`다른 재화의 가격 ${o>0?'상승':'하락'}은 상대가격을 바꾸어 이 재화의 수요량에도 영향을 준다`);return (a.length?a.join('. ')+'.':'가격과 소득이 처음과 같다.')+` 새 수요량은 ${q}벌이다.`;};
+  const fj=why(50,T.pj,T.ps-25,b.j),fs=why(25,T.ps,T.pj-50,b.s),fu=`총편익은 845에서 ${b.u}로 변한다. ${f}`;
+  return[{n:'청바지 수요량',q:'청바지 수요량은?',a:mk(A0.j,b.j),fb:{up:fj,eq:fj,dn:fj}},{n:'스웨터 수요량',q:'스웨터 수요량은?',a:mk(A0.s,b.s),fb:{up:fs,eq:fs,dn:fs}},{n:'총편익',q:'총편익은?',a:mk(A0.u,b.u),fb:{up:fu,eq:fu,dn:fu}}];},
+ quiz:[
+  {t:'강의에서는 청바지 가격이 5만 원에서 2만 5천 원으로 <b>하락</b>한 예산선을 보았다. 반대로 10만 원으로 <b>상승</b>한다. 스웨터 가격과 소득은 그대로이다.',set:{pj:100},
+   ask:[{n:'예산선',q:'예산선은?',o:['안쪽 회전','평행 이동','바깥 회전'],a:'안쪽 회전',fb:{'평행 이동':'평행 이동은 상대가격이 그대로이고 소득만 변할 때 나타난다.','바깥 회전':'바깥쪽 회전은 강의에서 본 가격 하락의 경우이다.'}},{n:'청바지 수요량',q:'청바지 수요량은?',a:'dn',fb:{up:'가격이 오르면 청바지의 만원당 한계편익이 작아진다.',eq:'만원당 한계편익이 절반이 되어 같은 양을 유지할 수 없다.'}},{n:'스웨터 수요량',q:'스웨터 수요량은?',a:'up',fb:{dn:'청바지 지출이 15만 원에서 10만 원으로 줄어 스웨터를 살 예산이 늘어난다.',eq:'청바지를 덜 사면서 남는 예산이 스웨터로 옮겨 간다.'}}],
+   why:'청바지 절편이 6벌에서 3벌로 줄고 스웨터 절편은 그대로이다. 청바지의 만원당 한계편익이 절반이 되므로 지출이 스웨터로 옮겨 간다.'},
+  {t:'스웨터 가격이 2만 5천 원에서 5만 원으로 <b>상승</b>한다. 청바지 가격과 소득은 그대로이다.',set:{ps:50},
+   ask:[{n:'기회비용',q:'청바지 1벌의 기회비용은?',a:'dn',fb:{up:'기회비용은 포기하는 스웨터의 양이다. 스웨터가 비싸지면 포기하는 스웨터는 2벌에서 1벌로 줄어든다.',eq:'청바지 가격은 그대로이지만 상대가격이 변했다.'}},{n:'스웨터 수요량',q:'스웨터 수요량은?',a:'dn',fb:{up:'가격이 오른 재화의 만원당 한계편익은 작아진다.',eq:'가격이 두 배가 되면 처음 묶음은 45만 원이 필요해 살 수 없다.'}},{n:'청바지 수요량',q:'청바지 수요량은?',a:'up',fb:{dn:'실질적인 구매력은 줄지만, 이 표에서는 상대적으로 싸진 청바지로 옮겨 가는 힘이 더 크다.',eq:'상대가격이 변해 두 재화 사이의 선택이 달라진다.'}}],
+   why:'청바지가 상대적으로 싸져 수요가 늘었으므로 이 소비자에게 두 재화는 대체재이다. 오른쪽 그래프에서는 청바지 수요곡선 자체가 이동한다.'},
+  {t:'강의에서는 소득이 30만 원에서 40만 원으로 <b>증가</b>한 예산선을 보았다. 반대로 20만 원으로 <b>감소</b>한다.',set:{m:200},
+   ask:[{n:'예산선',q:'예산선은?',o:['안쪽 회전','평행 이동','바깥 회전'],a:'평행 이동',fb:{'안쪽 회전':'회전은 한 재화의 가격이 변할 때 나타난다. 소득만 변하면 기울기가 그대로이다.','바깥 회전':'소득이 줄면 살 수 있는 묶음이 줄어든다.'}},{n:'청바지 수요량',q:'청바지 수요량은?',a:'dn',fb:{up:'소득이 줄 때 수요량이 늘어나면 열등재이다. 이 사례에서는 그렇지 않다.',eq:'처음 묶음을 사는 데 30만 원이 필요하다.'}},{n:'스웨터 수요량',q:'스웨터 수요량은?',a:'dn',fb:{up:'소득이 줄 때 수요량이 늘어나면 열등재이다. 이 사례에서는 그렇지 않다.',eq:'처음 묶음을 사는 데 30만 원이 필요하다.'}}],
+   why:'상대가격이 그대로이므로 기울기는 변하지 않고 예산선이 안쪽으로 평행 이동한다. 소득이 줄 때 수요량이 함께 줄었으므로 두 재화는 모두 정상재이다.'},
+  {t:'소득이 40만 원으로 <b>증가</b>하는 동시에 청바지 가격도 7만 5천 원으로 <b>상승</b>한다.',set:{m:400,pj:75},
+   ask:[{n:'청바지 수요량',q:'청바지 수요량은?',a:'eq',fb:{up:'소득 증가만 보면 맞지만 가격 상승이 이를 상쇄한다.',dn:'가격 상승만 보면 맞지만 소득 증가가 이를 상쇄한다.'}},{n:'스웨터 수요량',q:'스웨터 수요량은?',a:'up',fb:{dn:'스웨터 가격은 그대로이고 소득이 늘었다.',eq:'청바지 지출이 22만 5천 원으로 늘지만 스웨터에 쓸 예산도 15만 원에서 17만 5천 원으로 늘어난다.'}},{n:'총편익',q:'총편익은?',a:'up',fb:{dn:'처음 묶음은 37만 5천 원이면 살 수 있다. 소득이 40만 원이므로 적어도 처음만큼의 편익은 얻는다.',eq:'남는 2만 5천 원으로 스웨터 1벌을 더 살 수 있다.'}}],
+   why:'소득 증가와 가격 상승이 이 표에서는 정확히 상쇄되어 청바지는 3벌로 같다. 수요량이 변하지 않았다고 해서 아무 일도 없었던 것은 아니다.'}],
+ draw(S){const {pj,ps,m}=S,at={pj:near(pj,PR),ps:near(ps,PS),m:near(m,MS)},rest=Math.abs(pj-at.pj)+Math.abs(ps-at.ps)+Math.abs(m-at.m)<1e-6,b=best(at.pj,at.ps,at.m),same=at.pj===50&&at.ps===25&&at.m===300;
+  const g=Plot('c1',{x:[0,12],y:[0,16],xt:2,yt:4,yl:'스웨터(벌)',xl:'청바지(벌)'});
+  if(g){g.area([[0,0],[0,m/ps],[m/pj,0]],'var(--green)',.09);if(!same)g.line([[0,12],[6,0]],'#52666d',1.8,'stroke-dasharray="7 5"');g.line([[0,m/ps],[m/pj,0]],'var(--green)',3);
+   if(!same)g.dot(A0.j,A0.s,'#52666d',5.5,true).text(A0.j,A0.s,'A','#52666d','start',9,-6,'m',1.2);
+   if(rest)g.dot(b.j,b.s,'var(--green)',7).text(b.j,b.s,same?'A':'B','var(--green)','start',10,-8,'m',1.3);
+   g.done(`예산선. 최적 묶음 청바지 ${b.j}벌, 스웨터 ${b.s}벌`);}
+  const key=at.ps+'|'+at.m;if(rest&&!hiding())(seen[key]??=new Set()).add(at.pj);
+  const h=Plot('c2',{x:[0,8],y:[0,160],xt:1,yt:25,yf:man,yl:'청바지 가격(만원)',xl:'청바지 수요량(벌)'}),L=PR.slice(0,4).map(p=>[best(p,25,300).j,p]),lec=key==='25|300',cur=PR.filter(p=>seen[key]?.has(p)).map(p=>[best(p,at.ps,at.m).j,p]);
+  /* 예측하는 동안에는 처음 점만 보인다. 수요곡선을 미리 보이면 답이 드러난다. */
+  if(h&&hiding()){h.drop(A0.j,50,'#52666d').dot(A0.j,50,'#52666d',6).done('청바지 수요. 처음 가격 5만 원에서 3벌');}
+  else if(h){h.line(L,'#52666d',1.8,'stroke-dasharray="7 5"');L.forEach(a=>h.dot(a[0],a[1],'#52666d',4.5,true));h.text(4,25,'강의의 수요곡선','#52666d','middle',0,21,'',.95);
+   if(!lec)h.line(cur,'var(--blue)',2.8);cur.forEach(a=>h.dot(a[0],a[1],'var(--blue)',a[1]===at.pj?7:5));if(rest&&!hiding())h.drop(b.j,at.pj,'var(--blue)');h.done(`청바지 수요곡선. 가격 ${won(at.pj)}에서 ${b.j}벌`);}
+  const cell=(k,p,n)=>MB[k].slice(1).map((v,i)=>`<td class="${rest&&i<n?'buy '+k:''}">${nf(v/p*10,+(v/p*10).toFixed(1)%1?1:0)}</td>`).join('');
+  $('mb').innerHTML=`<tr><th>구매 순서</th>${[1,2,3,4,5,6,7,8].map(i=>`<th>${i}벌</th>`).join('')}</tr><tr><td>청바지</td>${cell('j',at.pj,b.j)}</tr><tr><td>스웨터</td>${cell('s',at.ps,b.s)}</tr>`;
+  $('spend').textContent=hiding()?'':`지출 ${won(b.c)}, 남은 예산 ${won(at.m-b.c)}`;
+  rows([['청바지(벌)',A0.j,b.j,delta(A0.j,b.j,0)],['스웨터(벌)',A0.s,b.s,delta(A0.s,b.s,0)],['총편익',nf(A0.u),nf(b.u),delta(A0.u,b.u,0)],['청바지 1벌의 기회비용(스웨터)',2,nf(at.pj/at.ps,at.pj/at.ps%1?1:0),delta(2,at.pj/at.ps,at.pj/at.ps%1?1:0)]]);
+  const only=at.ps===25&&at.m===300,e=only&&at.pj!==50&&b.j!==A0.j?Math.abs(((b.j-A0.j)/((b.j+A0.j)/2))/((at.pj-50)/((at.pj+50)/2))):null;
+  read(same?['<b>출발점:</b> 강의에서 구한 최적 묶음이다. 청바지 3벌째와 스웨터 6벌째의 만원당 한계편익이 20으로 같다.']:[
+   at.pj!==50||at.ps!==25?`<b>예산선:</b> ${at.m!==300?'기울기와 절편이 함께 변한다.':at.ps===25||at.pj===50?`${at.ps===25?'스웨터':'청바지'} 절편은 그대로이고 ${at.ps>25||at.pj>50?'안쪽':'바깥쪽'}으로 회전한다.`:'두 절편과 기울기가 모두 변한다.'}`:`<b>예산선:</b> 상대가격이 그대로여서 ${at.m>300?'바깥쪽':'안쪽'}으로 평행 이동한다.`,
+   e!=null?`<b>호탄력성:</b> 5만 원과 ${won(at.pj)} 사이에서 ${nf(e,2)}로 수요가 ${e>1.0001?'탄력적이다':e<.9999?'비탄력적이다':'단위탄력적이다'}. 청바지 지출은 15만 원에서 ${won(at.pj*b.j)}으로 변한다.`:!only?'<b>수요곡선:</b> 청바지 가격 외의 조건이 변했으므로 수요곡선 자체가 이동한다.':'<b>수요량:</b> 한 벌 단위로만 살 수 있어 수요량이 변하지 않았다.']);
+  $('calc').innerHTML=`<p>청바지 수량마다 남은 예산으로 살 수 있는 스웨터를 모두 사고(표의 한도 8벌) 총편익을 비교한다.</p><table><tr><th>청바지</th><th>스웨터</th><th>지출(만원)</th><th>총편익</th></tr>${[...Array(9).keys()].filter(j=>j*at.pj<=at.m).map(j=>{const s=Math.min(8,Math.floor((at.m-j*at.pj)/at.ps));return `<tr class="${j===b.j?'best':''}"><td>${j}벌</td><td>${s}벌</td><td>${man(j*at.pj+s*at.ps)}</td><td>${nf(TB.j[j]+TB.s[s])}</td></tr>`}).join('')}</table>`;
+ },
+ click(b){if(b.id==='all'){seen[near(S.ps,PS)+'|'+near(S.m,MS)]=new Set(PR);render();}}
+};
+Object.assign(window.labTest,{best});
+start();
+</script></body></html>

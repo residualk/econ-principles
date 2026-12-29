@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- src/build.py가 만든 파일이다. src/check-shell.html을 고친다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>강의 문제 제출 확인 · 경제학원론</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f2f5f5;color:#153b45;font:15px/1.6 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#153b45;color:#fff;padding:14px 22px}h1{font-size:20px;margin:0}header p{margin:2px 0 0;color:#cfe0e2;font-size:14px}
+main{max-width:1240px;margin:auto;padding:16px 18px 50px}section{background:#fff;border:1px solid #d2dcdc;border-radius:7px;padding:15px 18px;margin-bottom:14px}h2{font-size:17px;margin:0 0 8px}
+.in{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}label.t{display:block;font-weight:700;margin-bottom:4px}
+#drop{border:2px dashed #87a5a6;border-radius:7px;padding:20px 14px;text-align:center;background:#f7faf9}#drop.on{background:#e4f4f2;border-color:#087d80}
+button,.pick{font:inherit;border:1px solid #b9c9ca;background:#fff;color:#153b45;border-radius:5px;padding:7px 13px;cursor:pointer;display:inline-block}button:hover,.pick:hover{border-color:#087d80}.main{background:#0a6e70;border-color:#0a6e70;color:#fff;font-weight:700}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick:focus-within,button:focus-visible,textarea:focus-visible{outline:2px solid #087d80;outline-offset:2px}
+textarea{width:100%;font:13px/1.5 ui-monospace,Consolas,monospace;border:1px solid #c5d2d2;border-radius:5px;padding:8px;color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px}.n{color:#52666d;font-size:14px;margin:6px 0 0}.sum{font-size:16px;margin:0 0 10px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:6px 9px;border-bottom:1px solid #dfe7e7;text-align:left;vertical-align:top}th{color:#52666d;font-weight:600;white-space:nowrap}td.c,th.c{text-align:center}#t1 td:not(:last-child):not(:nth-child(2)),#t2 td:first-child,#t2 td:nth-child(5){white-space:nowrap}
+.ok{color:#075e60;font-weight:700}.warn{color:#97400f;font-weight:700}.no{color:#7c8d92}.bar{display:block;height:9px;background:#e6eceb;border-radius:3px;min-width:110px;margin-top:7px}.bar i{display:block;height:100%;background:#b76849;border-radius:3px}
+@media(max-width:800px){.in{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>강의 문제 제출 확인</h1><p>학생이 낸 결과 파일을 넣으면 참여 여부와 첫 예측 결과를 정리한다. 파일은 이 컴퓨터 안에서만 처리되고 다른 곳으로 전송되지 않는다.</p></header>
+<main><section class="in"><div><label class="t">1. 결과 파일 넣기</label><div id="drop"><p style="margin:0 0 8px">.md 파일 여러 개나 과제 전체를 내려받은 .zip 파일을 여기에 끌어다 놓는다.</p><label class="pick main">파일 고르기<input type="file" id="files" multiple accept=".md,.txt,.zip"></label> <label class="pick">폴더 고르기<input type="file" id="dir" webkitdirectory multiple></label></div>
+<details style="margin-top:9px"><summary>파일 대신 글로 낸 결과 붙여 넣기</summary><textarea id="paste" rows="4" aria-label="붙여 넣은 결과"></textarea><div class="row"><button id="addp">추가</button></div></details></div>
+<div><label class="t" for="roster">2. 수강생 명단(선택)</label><textarea id="roster" rows="6" placeholder="2027010001	홍길동&#10;2027010002	김경상"></textarea><p class="n">엑셀에서 학번과 이름 두 열을 복사해 붙여 넣으면 제출하지 않은 학생도 표시한다.</p></div></section>
+<div id="out" hidden><section><h2>참여 확인</h2><p class="sum" id="sum"></p><div class="scroll"><table id="t1"></table></div><p class="n">○ 완료, △ 확인 필요, – 미제출. 괄호는 첫 예측이 결과와 일치한 항목 수이다.</p><div class="row"><button class="main" id="csv1">참여 현황 저장(엑셀용 CSV)</button><button id="clear">모두 지우기</button></div></section>
+<section id="bad" hidden><h2>읽지 못한 파일</h2><ul id="badl"></ul></section>
+<section><h2>첫 예측에서 많이 틀린 문항</h2><p class="n" style="margin:0 0 6px">확인코드가 맞는 제출만 집계한다. 틀린 비율이 높은 순서이다.</p><div class="scroll"><table id="t2"></table></div><p class="n" id="zero"></p><div class="row"><button id="csv2">문항별 결과 저장(엑셀용 CSV)</button></div></section></div></main>
+<script>
+/* 결과 파일의 확인코드. 학생 화면과 확인 페이지가 함께 쓴다. 브라우저에서 계산하므로 실수나 단순 수정만 걸러낸다. */
+const RESULT={salt:'econ-principles/1',
+  hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(const c of new TextEncoder().encode(s)){a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+    const h=((a>>>0).toString(32)+(b>>>0).toString(32)).toUpperCase().padStart(10,'0').slice(0,10);return h.slice(0,5)+'-'+h.slice(5);},
+  sign(o){const {code,...r}=o;return RESULT.hash(RESULT.salt+JSON.stringify(r));},
+  /* 글 안의 결과 자료를 모두 찾는다. 읽을 수 없으면 빈 배열이다. */
+  parse(t){const out=[];for(const m of t.matchAll(/\{"v":1,"lab":.*?"code":"[0-9A-Z-]+"\}/g)){try{const o=JSON.parse(m[0]);if(typeof o.id==='string'&&typeof o.name==='string'&&Array.isArray(o.r))out.push(o);}catch{}}return out;}};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let subs=[],bad=[],read=0,T1=[],T2=[];const seen=new Set();
+const when=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});};
+function add(text,src){read++;const a=RESULT.parse(text);if(!a.length){bad.push(src);return;}
+  for(const o of a){const k=JSON.stringify(o);if(seen.has(k))continue;seen.add(k);o.src=src;o.valid=RESULT.sign(JSON.parse(k))===o.code&&o.r.length>0&&o.r.every(r=>Array.isArray(r.v)&&r.v.length);subs.push(o);}}
+/* 과제 일괄 내려받기 ZIP: 압축 목록을 읽어 .md와 .txt만 푼다. */
+async function unzip(buf,src){const v=new DataView(buf),u=new Uint8Array(buf);let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+  let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);
+  for(let i=0;i<n&&v.getUint32(p,true)===0x02014b50;i++){const fl=v.getUint16(p+8,true),m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),us=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nb=u.subarray(p+46,p+46+nl);
+    const name=new TextDecoder(fl&0x800?'utf-8':'euc-kr').decode(nb);p+=46+nl+xl+cl;const kind=/\.(md|txt|zip)$/i.exec(name)?.[1].toLowerCase();if(!kind||us>30e6)continue;
+    const at=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),raw=u.slice(at,at+cs);let d;
+    try{d=m===0?raw.buffer:m===8?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer():null;}catch{}
+    if(!d)bad.push(name);else if(kind==='zip')await unzip(d,name).catch(()=>bad.push(name));else add(new TextDecoder().decode(d),name);}}
+async function take(list){for(const f of list){if(/\.zip$/i.test(f.name))await unzip(await f.arrayBuffer(),f.name).catch(()=>bad.push(f.name));else if(/\.(md|txt)$/i.test(f.name))add(await f.text(),f.name);}draw();}
+const roster=()=>$('roster').value.split(/\r?\n/).map(l=>l.trim().split(/[\t,; ]+/)).filter(a=>/^[0-9A-Za-z-]{4,20}$/.test(a[0])&&/\d/.test(a[0])).map(a=>[a[0],a.slice(1).join(' ')]);
+function draw(){$('out').hidden=!subs.length&&!bad.length;const labs=[...new Map(subs.map(o=>[o.lab,o.ch])).entries()].sort((a,b)=>(parseInt(String(a[1]).replace(/\D/g,''))||0)-(parseInt(String(b[1]).replace(/\D/g,''))||0));
+  const R=roster(),names=new Map(R),ids=[...new Set([...names.keys(),...subs.map(o=>o.id).sort()])],runs=new Map();for(const o of subs)if(o.valid)(runs.get(o.run)??runs.set(o.run,new Set()).get(o.run)).add(o.id);
+  const use=[];T1=ids.map(id=>{const mine=subs.filter(o=>o.id===id),notes=[],cells=labs.map(([lab,ch])=>{const a=mine.filter(o=>o.lab===lab).sort((x,y)=>(y.valid-x.valid)||(x.e-y.e));if(!a.length)return{s:'–',c:'no'};
+      const o=a[0],all=o.valid?o.r.flatMap(r=>r.v):[];if(a.length>1)notes.push(`${ch} ${a.length}건 제출(처음 것 사용)`);if(!o.valid){notes.push(`${ch} 내용이 바뀐 파일`);return{s:'△',c:'warn'};}
+      use.push(o);const other=[...runs.get(o.run)].filter(x=>x!==id);if(other.length)notes.push(`${ch} ${other.join(', ')} 학번과 같은 실행 기록`);return{s:other.length?'△':'○',c:other.length?'warn':'ok',k:`${all.filter(v=>v[3]).length}/${all.length}`,e:o.e};});
+    const nm=[...new Set(mine.map(o=>o.name))];if(R.length&&!names.has(id))notes.push('명단에 없는 학번');if(names.get(id)&&nm.length&&!nm.some(n=>n.replace(/\s/g,'')===names.get(id).replace(/\s/g,'')))notes.push(`파일의 이름은 ${nm.join(', ')}`);if(!names.has(id)&&nm.length>1)notes.push('이름이 서로 다름');
+    return{id,name:names.get(id)||nm[0]||'',cells,notes,last:Math.max(0,...cells.map(c=>c.e||0))};});
+  const done=T1.filter(r=>r.cells.length&&r.cells.every(c=>c.s!=='–')).length;
+  $('sum').innerHTML=`파일 ${read}개에서 결과 ${subs.length}건을 읽었다. `+labs.map(([l,ch],i)=>`<b>${esc(ch)}</b> 제출 ${T1.filter(r=>r.cells[i].s!=='–').length}명${R.length?` / 명단 ${R.length}명`:''}`).join(', ')+(labs.length>1?`, 모두 제출 ${done}명`:'')+'.';
+  $('t1').innerHTML=`<tr><th>학번</th><th>이름</th>${labs.map(l=>`<th class="c">${esc(l[1])}</th>`).join('')}<th>마지막 예측</th><th>비고</th></tr>`+T1.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td>${r.cells.map(c=>`<td class="c ${c.c}">${c.s}${c.k?` (${c.k})`:''}</td>`).join('')}<td>${r.last?when(r.last):''}</td><td>${esc(r.notes.join('. '))}</td></tr>`).join('');T1.labs=labs;
+  const M=new Map();for(const o of use)o.r.forEach((r,i)=>r.v.forEach((v,j)=>{const k=o.lab+'|'+i+'|'+j,m=M.get(k)??M.set(k,{ch:o.ch,lab:o.lab,q:i+1,item:v[0],a:v[2],n:0,x:0,w:new Map()}).get(k);m.n++;if(!v[3]){m.x++;m.w.set(v[1],(m.w.get(v[1])||0)+1);}}));
+  T2=[...M.values()].map(m=>({...m,p:m.x/m.n,top:[...m.w].sort((a,b)=>b[1]-a[1])[0]})).sort((a,b)=>b.p-a.p||b.n-a.n);
+  $('t2').innerHTML='<tr><th>문항</th><th>항목</th><th>결과</th><th>가장 많은 오답</th><th>틀린 비율</th><th></th></tr>'+T2.filter(m=>m.x).map(m=>`<tr><td>${esc(m.ch)} ${m.q}번</td><td>${esc(m.item)}</td><td>${esc(m.a)}</td><td>${m.top?`${esc(m.top[0])} (${m.top[1]}명)`:''}</td><td>${Math.round(m.p*100)}% (${m.x}/${m.n}명)</td><td><span class="bar"><i style="width:${m.p*100}%"></i></span></td></tr>`).join('');
+  const z=T2.filter(m=>!m.x).length;$('zero').textContent=z?`나머지 ${z}개 항목은 모두 첫 예측이 결과와 일치했다. 전체는 아래 파일로 저장해 볼 수 있다.`:'';
+  $('bad').hidden=!bad.length;$('badl').innerHTML=bad.map(b=>`<li>${esc(b)}</li>`).join('');}
+/* 엑셀에서 수식으로 읽히는 글자는 앞에 작은따옴표를 붙인다. */
+const cs=v=>{v=String(v);if(/^[=+\-@\t]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+function save(name,rows){const a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cs).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+$('csv1').onclick=()=>save('강의문제_참여현황.csv',[['학번','이름',...T1.labs.flatMap(l=>[l[1]+' 참여',l[1]+' 첫 예측 일치']),'비고'],...T1.map(r=>[r.id,r.name,...r.cells.flatMap(c=>[c.s==='○'?'완료':c.s==='△'?'확인 필요':'미제출',c.k?c.k.replace('/',' / '):'']),r.notes.join('. ')])]);
+$('csv2').onclick=()=>save('강의문제_문항별결과.csv',[['장','문제','항목','결과','응답 수','틀린 수','틀린 비율(%)','가장 많은 오답'],...T2.map(m=>[m.ch,m.q,m.item,m.a,m.n,m.x,Math.round(m.p*100),m.top?m.top[0]:''])]);
+$('files').onchange=$('dir').onchange=async e=>{await take([...e.target.files]);e.target.value='';};
+$('addp').onclick=()=>{if($('paste').value.trim()){add($('paste').value,'붙여 넣은 글');$('paste').value='';draw();}};$('roster').oninput=()=>{if(subs.length)draw();};
+$('clear').onclick=()=>{subs=[];bad=[];read=0;seen.clear();draw();};
+for(const t of['dragenter','dragover'])document.addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on');});for(const t of['dragleave','drop'])document.addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on');});
+document.addEventListener('drop',async e=>{const out=[],walk=async en=>{if(en.isFile)out.push(await new Promise((r,x)=>en.file(r,x)));else{const rd=en.createReader();for(;;){const b=await new Promise((r,x)=>rd.readEntries(r,x));if(!b.length)break;for(const c of b)await walk(c);}}};
+  const en=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),fs=[...e.dataTransfer.files];if(en.length)for(const x of en)await walk(x);await take(out.length?out:fs);});
+</script></body></html>

@@ -1,0 +1,134 @@
+"""예측–확인 실습 검수. 사용: python qa/verify_labs.py [--shots 폴더]
+화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
+import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
+from playwright.sync_api import sync_playwright
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm']
+ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
+def ok(c,m):
+    if not c:fail.append(m);print('FAIL',m)
+# ── 독립 모형 ──────────────────────────────────────
+def pchip(x,y):
+    n=len(x);h=[x[i+1]-x[i] for i in range(n-1)];d=[(y[i+1]-y[i])/h[i] for i in range(n-1)];m=[d[0]]+[0]*(n-2)+[d[-1]]
+    for i in range(1,n-1):
+        if d[i-1]*d[i]>0:
+            a,b=2*h[i]+h[i-1],h[i]+2*h[i-1];m[i]=(a+b)/(a/d[i-1]+b/d[i])
+    def f(v):
+        if v<=x[0]:return y[0]+m[0]*(v-x[0])
+        if v>=x[-1]:return y[-1]+m[-1]*(v-x[-1])
+        i=B.bisect_right(x,v)-1;t=(v-x[i])/h[i];u=1-t
+        return u*u*(1+2*t)*y[i]+t*u*u*h[i]*m[i]+t*t*(3-2*t)*y[i+1]-t*t*u*h[i]*m[i+1]
+    return f
+def root(f,a,b):
+    fa=f(a)
+    for _ in range(80):
+        c=(a+b)/2
+        if (f(c)>0)==(fa>0):a=c
+        else:b=c
+    return (a+b)/2
+D=pchip([10,20,30,35,50,70,90,110],[78,63,51,46,35,25,17,11]);SS=pchip([5,17,35,50,70,85,110],[5,15,28,35,43,47,52])
+def eq(d,s):
+    p=root(lambda p:D(p)+d-SS(p)-s,8,110);return p,D(p)+d
+Tj=[0,160,310,410,490,520,530,533,535];Ts=[0,100,185,260,325,385,435,480,520]
+def bundle(pj,ps,m):return max(((Tj[j]+Ts[s],-(pj*j+ps*s),j,s) for j in range(9) for s in range(9) if pj*j+ps*s<=m))
+OUT=[0,100,207,321,444,558,664,762,854,939,1019,1092,1161,1225,1284,1339,1390,1438,1483,1525,1564,1600,1633,1665,1695,1723,1749,1773,1795,1815,1833]
+raw=[72/(OUT[i+1]-OUT[i]) for i in range(30)];mid=[(OUT[i+1]+OUT[i])/2 for i in range(30)]
+mc=pchip(mid,[v if i<8 or i>28 else (raw[i-1]+2*v+raw[i+1])/4 for i,v in enumerate(raw)])
+CUM=[0.]
+for q in range(1,1801):CUM.append(CUM[-1]+mc(q-.5))   # 1개 단위 중점합: 화면의 심슨 적분과 다른 방법
+def firm(p,w,fc):
+    """이윤을 1개 단위로 전수 비교한다."""
+    k=w/72;q=max(range(1801),key=lambda q:p*q-k*CUM[q]-fc);return (q,p*q-k*CUM[q]-fc)
+sgn=lambda a,b,d:'eq' if round(b-a,9)==0 or f'{a:.{d}f}'==f'{b:.{d}f}' else 'up' if b>a else 'dn'
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(ROOT)));threading.Thread(target=srv.serve_forever,daemon=True).start()
+BASE=f'http://127.0.0.1:{srv.server_port}/'
+OVER="""()=>{const d=document.documentElement,bad=[];document.querySelectorAll('main button,main p,main td,main th,main label').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline')bad.push(e.textContent.slice(0,30))});
+ const txt=[...document.querySelectorAll('.ch svg text')].filter(t=>{if(!t.getClientRects().length)return false;const r=t.getBoundingClientRect(),b=t.ownerSVGElement.getBoundingClientRect();return r.right>b.right+3||r.left<b.left-3||r.top<b.top-4}).map(t=>t.textContent);
+ return{x:d.scrollWidth-innerWidth,y:d.scrollHeight-innerHeight,side:document.querySelector('#side').scrollHeight-document.querySelector('#side').clientHeight,ctrl:document.querySelector('#ctrl').scrollHeight-document.querySelector('#ctrl').clientHeight,bad,txt,nan:/NaN|undefined|Infinity/.test(document.querySelector('main').innerHTML)}}"""
+with sync_playwright() as p:
+    br=p.chromium.launch(args=['--no-sandbox'])
+    def page(w=1440,h=900,**k):
+        pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',**k);A.wide and pg.add_init_script("addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>body{letter-spacing:.06em}</style>'))");pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
+    # 1. 수치: 화면의 계산과 독립 계산
+    pg=page();pg.goto(BASE+'market-shift.html')
+    n=0
+    for d,s in itertools.product(range(-12,13),repeat=2):
+        r=pg.evaluate('([d,s])=>{const p=labTest.eq(d,s);return[p,labTest.qD(p)+d,LESSON.own({d,s}).map(a=>a.a)]}',[d,s]);P,Q=eq(d,s);n+=1
+        ok(abs(r[0]-P)<1e-6 and abs(r[1]-Q)<1e-6,f'균형 {d},{s}');ok(r[2]==[sgn(50,P,1),sgn(35,Q,1)],f'4장 정답 {d},{s} {r[2]} {P:.3f} {Q:.3f}')
+    print('4장 이동 조합',n);pg.goto(BASE+'consumer-choice.html');n=0
+    for pj,ps,m in itertools.product([25,50,75,100,125,150],[25,50],[200,250,300,350,400]):
+        r=pg.evaluate('([pj,ps,m])=>{const b=labTest.best(pj,ps,m);return[b.j,b.s,b.u,LESSON.own({pj,ps,m}).map(a=>a.a)]}',[pj,ps,m]);u,c,j,s=bundle(pj,ps,m);n+=1
+        ok(r[2]==u and r[:2]==[j,s],f'최적 묶음 {pj},{ps},{m}: {r} {j},{s},{u}');ok(r[3]==[sgn(3,j,0),sgn(6,s,0),sgn(845,u,0)],f'5장 정답 {pj},{ps},{m}')
+    # 만원당 한계편익 표를 독립 계산과 비교한다(가격 1 = 천원)
+    for pj,ps in itertools.product([25,50,75,100,125,150],[25,50]):
+        pg.evaluate('o=>labTest.setFree(o)',dict(pj=pj,ps=ps,m=300));got=[[float(x) for x in r] for r in pg.evaluate("[...document.querySelectorAll('#mb tr')].slice(1).map(r=>[...r.cells].slice(1).map(c=>c.textContent))")]
+        want=[[(T[i]-T[i-1])/(pr/10) for i in range(1,9)] for T,pr in ((Tj,pj),(Ts,ps))];ok(all(abs(a-b)<=.0501 for g,w in zip(got,want) for a,b in zip(g,w)),f'만원당 한계편익 {pj},{ps} {got}')
+    print('5장 가격·소득 조합',n);pg.goto(BASE+'price-and-firm.html');n=0;LRP=pg.evaluate('labTest.LRP')
+    atc=min((CUM[q]+200)/q for q in range(1,1800));ok(abs(atc-LRP)<2e-4,f'최저 평균총비용 {atc} {LRP}')
+    for i,w,fc in itertools.product(range(27),range(54,109,6),range(100,401,50)):
+        P=.5+.05*i;P=LRP if abs(P-LRP)<.012 else P
+        r=pg.evaluate('([p,w,fc])=>{const b=labTest.prof(p,w,fc);return[b.q,b.pi,LESSON.own({p,w,fc},1).map(a=>a.a)]}',[P,w,fc]);q,pi=firm(P,w,fc);n+=1
+        near=q<600 and abs(P-w/72*min(CUM[z]/z for z in range(400,700)))<.0015   # 조업중단 경계
+        if near:note.append(f'경계 {P:.2f},{w},{fc}');continue
+        ok(abs(r[0]-q)<=1.6 and abs(r[1]-pi)<.35,f'기업 {P:.2f},{w},{fc}: {r[:2]} {q},{pi:.2f}')
+        want='0' if abs(pi)<.5 else '양(+)' if pi>0 else '음(−)'
+        if abs(abs(pi)-.5)>.35:ok(r[2][1]==want and r[2][2]==('계속 생산' if q else '조업중단'),f'6장 정답 {P:.2f},{w},{fc} {r[2]} {pi:.2f}')
+        ok(r[2][0]==('eq' if abs(q-973)<=1 else 'up' if q>973 else 'dn'),f'6장 생산량 방향 {P:.2f},{w},{fc} {r[2][0]} {q}')
+    print('6장 기업 조합',n,'경계 제외',len(note))
+    # 조업중단 안내: 최저 평균가변비용에서 생산할 때의 손실을 독립 계산과 비교한다
+    for P,w,fc in [(.55,72,200),(.6,72,200),(.5,108,400)]:
+        pg.evaluate('o=>labTest.setFree({view:1,...o})',dict(p=P,w=w,fc=fc));q=min(range(300,1000),key=lambda q:CUM[q]/q);L=round(fc+w/72*CUM[q]-P*q);t=pg.inner_text('#bars p')
+        m=__import__('re').search(r'손실이 (?:(\d+)만 ?)?(?:(\d)천 )?원',t);v=int(m[1] or 0)*10+int(m[2] or 0) if m else -99
+        ok(abs(v-L)<=1 and v>fc,f'조업중단 안내 {P},{w},{fc}: {v} / {L} (천원, 반올림 1 허용)')
+    for i in range(19):
+        x=round(-.3+.05*i,2);r=pg.evaluate('x=>{const n=labTest.lrN(x),m=labTest.market(x,n),s=labTest.market(x,100);return[n,m.P,m.q,s.P,LESSON.own({x},2).map(a=>a.a)]}',x)
+        ok(abs(r[1]-LRP)<1e-5 and (r[0]>100)==(x>0) or x==0,f'장기 {x} {r}');ok(x==0 or (r[3]>LRP)==(x>0),f'단기 가격 {x}')
+        ok(r[4]==['eq' if x==0 else 'up' if x>0 else 'dn','eq','eq'],f'장기 정답 {x}')
+    pg.close()
+    # 2. 강의 문제: 정답을 고르면 모두 일치하고, 실제 그래프 상태의 방향과도 맞는가. 모든 오답에 설명이 있는가
+    for slug in SLUGS:
+        for w,h in [(1366,768),(1440,900),(1000,850),(760,850),(390,844)]:
+            pg=page(w,h);pg.goto(BASE+slug+'.html');pg.wait_for_timeout(150);nq=pg.evaluate('LESSON.quiz.length')
+            def look(tag):
+                pg.wait_for_timeout(60);o=pg.evaluate(OVER);ok(not o['nan'],f'{slug} {w} {tag} NaN');ok(o['x']<=2,f'{slug} {w} {tag} 가로 넘침 {o["x"]}');ok(not o['bad'],f'{slug} {w} {tag} 글자 넘침 {o["bad"]}');ok(not o['txt'],f'{slug} {w} {tag} 그래프 글자 잘림 {o["txt"]}')
+                if w>=1366 and tag.endswith('x') and max(o['side'],o['ctrl'])>2:note.append(f'{slug} {w}x{h} {tag} 오른쪽 패널 안에서 {o["side"]}px 스크롤')
+                elif w>=1366:ok(o['y']<=2 and o['side']<=2 and o['ctrl']<=2,f'{slug} {w}x{h} {tag} 한 화면 초과 {o["y"]},{o["side"]},{o["ctrl"]}')
+                if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/{slug}-{w}-{tag}.png',full_page=w<1000)
+            for q in range(nq):
+                for wrong in (0,1):
+                    if q or wrong:pg.click(f'.mn [data-q="{q}"]')
+                    asks=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>[a.a,a.o||["up","eq","dn",...(LESSON.quiz[q].unsure?["?"]:[])],Object.keys(a.fb||{})])',q)
+                    ok(pg.locator('#res').is_hidden(),f'{slug} 문제{q+1} 예측 전 결과 노출')
+                    for j,(a,o,fb) in enumerate(asks):
+                        ok(set(o)-{a}==set(fb),f'{slug} 문제{q+1}-{j+1} 오답 설명 {set(o)-{a}} {fb}')
+                        pg.click(f'[data-j="{j}"][data-o="{next(v for v in o if v!=a) if wrong else a}"]')
+                    pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or ('달러' not in pt and '천원' not in pt),f'{slug} 문제{q+1} 단위 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
+                    ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
+            pg.click('.modes [data-mode="own"]')
+            for v in ([1,2] if slug=='price-and-firm' else [0]):
+                if v:pg.click(f'[data-view="{v}"]')
+                before=pg.evaluate('JSON.stringify(labTest.S)');k=pg.evaluate('sliders()[0].k');el=pg.locator(f'#n-{k}');el.fill(str(pg.evaluate('sliders()[0].min')));el.press('Tab')
+                ok(pg.evaluate('JSON.stringify(labTest.S)')==before,f'{slug} 예측 전 그래프가 움직임');ok(pg.input_value(f'#r-{k}')==str(pg.evaluate('sliders()[0].min')),f'{slug} 숫자–슬라이더 연동')
+                look(f'own{v}a')
+                for j in range(pg.locator('#pred .seg').count()):pg.locator(f'[data-j="{j}"]').first.click()
+                pg.click('#chk');look(f'own{v}b');ok(pg.evaluate('JSON.stringify(labTest.S)')!=before,f'{slug} 확인 후 그래프가 그대로');pg.click('#pred [data-draw]');look(f'own{v}c')
+            pg.click('.modes [data-mode="free"]')
+            for v in ([1,2] if slug=='price-and-firm' else [0]):
+                if v:pg.click(f'[data-view="{v}"]')
+                ks=pg.evaluate('sliders().map(c=>[c.k,c.min/(c.m||1),c.max/(c.m||1)])')
+                for i,combo in enumerate(itertools.product(*[(a,b) for _,a,b in ks])):
+                    pg.evaluate('o=>labTest.setFree(o)',dict(zip([k[0] for k in ks],combo)));look(f'free{v}{i}')
+            for u in ['large','detail']:pg.click(f'[data-ui={u}]');pg.wait_for_timeout(80);ok(pg.evaluate(OVER)['x']<=2,f'{slug} {w} {u} 가로 넘침')
+            if A.shots:pg.screenshot(path=f'{A.shots}/{slug}-{w}-detail.png',full_page=True)
+            ok(pg.locator('#explain').is_visible(),f'{slug} 상세 설명');pg.click('[data-ui=reset]');ok(pg.evaluate('labTest.log.length===0&&labTest.App.mode==="quiz"&&JSON.stringify(labTest.S)===JSON.stringify(LESSON.base)'),f'{slug} 초기화')
+            ok(not pg.err,f'{slug} {w} {pg.err}');pg.close()
+        # 3. iframe 높이 전달과 ping 응답
+        for w in (760,390,1100):
+            pg=page(w,900);pg.goto(BASE+'README.md');pg.set_content(f'<body style="margin:0"><iframe id=f src="{BASE}{slug}.html" style="width:100%;height:850px;border:0"></iframe><script>window.m=[];addEventListener("message",e=>m.push(e.data))</script>');pg.wait_for_timeout(500)
+            a=pg.evaluate('m.length');ok(a>0 and pg.evaluate('m.at(-1).type==="econviz-height"&&m.at(-1).h>300'),f'{slug} 높이 메시지')
+            pg.evaluate('m.length=0;f.contentWindow.postMessage({type:"econviz-ping"},"*")');pg.wait_for_timeout(150);ok(pg.evaluate('m.length')>0,f'{slug} ping 응답')
+            hh=pg.evaluate('m.at(-1)?.h');pg.evaluate('h=>f.style.height=h+"px"',hh);pg.wait_for_timeout(300);ok(abs(pg.evaluate('m.at(-1).h')-hh)<=3,f'{slug} iframe 높이가 계속 커짐');note.append(f'{slug} iframe {w}px 높이 {hh}');pg.close()
+    br.close()
+print('\n'.join([x for x in note if '경계' not in x]));print(json.dumps({'실패':len(fail)},ensure_ascii=False))
+raise SystemExit(1 if fail else 0)
