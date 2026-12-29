@@ -2,7 +2,7 @@
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm']
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm','tax-incidence']
 ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
@@ -85,6 +85,24 @@ with sync_playwright() as p:
         x=round(-.3+.05*i,2);r=pg.evaluate('x=>{const n=labTest.lrN(x),m=labTest.market(x,n),s=labTest.market(x,100);return[n,m.P,m.q,s.P,LESSON.own({x},2).map(a=>a.a)]}',x)
         ok(abs(r[1]-LRP)<1e-5 and (r[0]>100)==(x>0) or x==0,f'장기 {x} {r}');ok(x==0 or (r[3]>LRP)==(x>0),f'단기 가격 {x}')
         ok(r[4]==['eq' if x==0 else 'up' if x>0 else 'dn','eq','eq'],f'장기 정답 {x}')
+    # 10장: 세금 쐐기를 이분법으로 풀고 잉여를 직접 적분해, 화면의 공식과 비교한다
+    pg.goto(BASE+'tax-incidence.html');n=0;dem=lambda p,e:4*(1-e*(p-2)/2);sup=lambda p,e:4*(1+e*(p-2)/2);simp=lambda f,a,b:(b-a)/6*(f(a)+4*f((a+b)/2)+f(b))
+    def solve_tax(t,e,s):
+        pc=root(lambda p:dem(p,e)-sup(p-t,s),2,2+t+1e-9) if t else 2;q=dem(pc,e);pp=pc-t
+        cs=simp(lambda p:dem(p,e),2,pc)*1000;ps=simp(lambda p:sup(p,s),pp,2)*1000;rev=t*q*1000;return pc,pp,q,rev,cs+ps-rev,cs,ps
+    base=solve_tax(1,1,1);ok([round(v,6) for v in base]==[2.5,1.5,3,3000,500,1750,1750],f'강의안 10장 숫자 {base}')
+    for ti,ei,si in itertools.product(range(0,21),range(1,11),range(1,11)):
+        t,e,s=round(ti*.1,1),round(ei*.2,1),round(si*.2,1);w=solve_tax(t,e,s);n+=1
+        for who in 'sd':
+            r=pg.evaluate('([t,ed,es,who])=>{const b=labTest.tax(t,ed,es);return[[b.Pc,b.Pp,b.Q,b.rev,b.dwl,b.dCS,b.dPS],LESSON.own({t,ed,es,who}).map(a=>a.a)]}',[t,e,s,who])
+            ok(all(abs(a-b)<1e-5 for a,b in zip(r[0],w)),f'조세 {t},{e},{s}: {r[0]} {w}')
+            want=['같다' if t==0 or e==s else '소비자' if w[0]-2>2-w[1] else '생산자',None,None]
+            ok(r[1][0]==want[0],f'10장 부담 {t},{e},{s} {r[1][0]} {want[0]}')
+            for j,(x,b) in enumerate(((w[4],500),(w[3],3000)),1):
+                if abs(abs(x-b)-.5)>1e-3:ok(r[1][j]==('eq' if abs(x-b)<.5 else 'up' if x>b else 'dn'),f'10장 정답 {j} {t},{e},{s} {r[1][j]} {x}')
+    print('10장 세금·탄력성 조합',n)
+    # 문제의 정답을 계산 결과로 다시 확인한다(감소 폭 문제)
+    h=solve_tax(.5,1,1);ok((500-h[4])/500>.5 and (3000-h[3])/3000<.5,'10장 2번 감소 폭');ok(abs(solve_tax(1,1.6,.4)[0]-2.2)<1e-6,'10장 5번 가격')
     pg.close()
     # 2. 강의 문제: 정답을 고르면 모두 일치하고, 실제 그래프 상태의 방향과도 맞는가. 모든 오답에 설명이 있는가
     for slug in SLUGS:
