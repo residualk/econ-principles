@@ -10,6 +10,7 @@ PPT 강의에서 다룬 기본 내용을 바탕으로, 학생이 반대 방향·
 | 4 | `market-shift.html` | 수요·공급의 이동과 균형 |
 | 5 | `consumer-choice.html` | 가격·소득 변화와 소비자 선택 |
 | 6 | `price-and-firm.html` | 시장가격과 기업의 선택 |
+| 7 | `invisible-hand.html` | 완전경쟁과 보이지 않는 손(중고시장, 두 공장) |
 | 8 | `comparative-advantage.html` | 비교우위와 교역조건 |
 | 8 | `world-price.html` | 국제가격과 교역 |
 | 9 | `externality.html` | 외부효과와 교정 정책 |
