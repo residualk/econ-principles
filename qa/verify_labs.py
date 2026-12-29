@@ -2,7 +2,7 @@
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm','tax-incidence','externality','comparative-advantage','world-price']
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['equilibrium','market-shift','consumer-choice','price-and-firm','tax-incidence','externality','comparative-advantage','world-price']
 ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
@@ -51,7 +51,98 @@ with sync_playwright() as p:
     def page(w=1440,h=900,**k):
         pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',**k);A.wide and pg.add_init_script("addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>body{letter-spacing:.06em}</style>'))");pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
     # 1. 수치: 화면의 계산과 독립 계산
-    pg=page();pg.goto(BASE+'market-shift.html')
+    pg=page()
+    # 1장 마트: 손님 한 명마다 다른 줄의 맨 뒤로 옮겨 보고, 옮긴 뒤의 시간을 다시 세어 비교한다(화면의 공식과 다른 방법)
+    pg.goto(BASE+'equilibrium.html');n=0
+    def done(lane,pos,t):return sum(t if lane==3 else 2 for _ in range(pos+1))
+    def movers(q,t):
+        out=[0]*4
+        for i in range(4):
+            for p in range(q[i]):
+                if any(done(j,q[j],t)<done(i,p,t) for j in range(4) if j!=i):out[i]+=1
+        return out
+    ok(movers([3,3,3,3],2)==[0]*4 and movers([1,4,2,5],2)==[0,2,0,3],'강의안 1장 그림의 균형과 불균형')
+    for t in range(1,5):
+        Q=[q for q in itertools.product(range(9),repeat=4) if sum(q)<=20 and (sum(q)%3==t%3 or max(q)-min(q)<3)]
+        R=pg.evaluate('([Q,t])=>Q.map(q=>{const [n1,n2,n3,n4]=q,b=labTest.queue(q,t),e=labTest.settle(q,t),o=LESSON.own({n1,n2,n3,n4,t},1);return[b.want.map(w=>w.filter(Boolean).length),e.n,o.map(a=>a.a),o.flatMap(a=>Object.values(a.fb)).join(" "),e.c]})',[Q,t])
+        for q,(w,e,a,f,c) in zip(Q,R):
+            m=movers(q,t);n+=1;ok(w==m,f'마트 옮길 손님 {q},{t}: {w} {m}');ok(sum(e)==sum(q) and not any(movers(e,t)) and c<100,f'마트 균형 {q},{t}: {e}')
+            j=[done(i,q[i],t) for i in range(4)];b=[i for i in range(4) if j[i]==min(j)];ok(a==['균형이 아니다' if any(m) else '균형이다',['없다','한 줄','두 줄 이상'][min(2,sum(map(bool,m)))],'같다' if len(b)>1 else f'{b[0]+1}번'],f'1장 마트 정답 {q},{t}: {a}');ok(not __import__('re').search(r'NaN|undefined|0번',f),f'1장 마트 설명 {q},{t} {f}')
+    print('1장 마트 배치',n);n=0
+    # 1장 고속도로: 균형은 이분법, 평균이 가장 짧은 배분은 1대씩 바꾸며 찾는다
+    for x,w,be in itertools.product([i*.5 for i in range(21)],(.5,1,1.5,2),(0,2.5,5)):
+        j1=lambda z:20+z*10/w;j2=lambda z:60+be*(10-z);av=lambda z:(z*j1(z)+(10-z)*j2(z))/10
+        e=root(lambda z:j1(z)-j2(z),0,10) if j1(10)>j2(10) else 10;best=min(range(10001),key=lambda i:av(i/1000))/1000
+        g=pg.evaluate('([x,w,be])=>{const r=labTest.road(x,w,be),o=LESSON.own({x,w,be},2);return[[r.xe,r.te,r.ae,r.t1,r.t2,r.a],r.xo,r.ao,o.map(a=>a.a),o.flatMap(a=>Object.values(a.fb)).join(" ")]}',[x,w,be]);n+=1
+        ok(all(abs(a-b)<1e-6 for a,b in zip(g[0],[e,j1(e),av(e),j1(x),j2(x),av(x)])),f'고속도로 {x},{w},{be}: {g[0]}');ok(abs(g[1]-best)<.0011 and abs(g[2]-av(best))<1e-3 and e>best,f'평균이 가장 짧은 배분 {w},{be}: {g[1]} {best}')
+        d=j1(x)-j2(x);ok(g[3]==['옮기지 않는다' if abs(d)<1e-6 else '중부2로' if d>0 else '중부1로',sgn(j1(x),j1(e),1),sgn(av(x),av(e),1)],f'1장 고속도로 정답 {x},{w},{be}: {g[3]}');ok(not __import__('re').search(r'NaN|undefined',g[4]),'1장 고속도로 설명')
+    print('1장 고속도로 조건',n);n=0
+    # 1장 청소: 룸메이트를 한 명씩 두고 편익·수고·주고받는 돈을 모두 더해, 한 명이 선택을 바꾼 결과를 비교한다
+    def pay(act,c,s):
+        n_=len(act);v=[float(sum(act))]*n_
+        for i in range(n_):
+            if act[i]:
+                v[i]-=c
+                for j in range(n_):v[j]-=s;v[i]+=s
+        return v
+    for m,k,ci,si in itertools.product(range(1,9),range(0,9),range(1,13),range(0,5)):
+        if k>m:continue
+        c,s=ci*.5,si*.25;act=[1]*k+[0]*(m-k);v=pay(act,c,s);dev=[]
+        for i in range(m):z=act[:];z[i]=1-z[i];dev.append(pay(z,c,s)[i]-v[i])
+        cur=act[:]
+        for _ in range(3):
+            for i in range(m):
+                z=cur[:];z[i]=1-z[i]
+                if pay(z,c,s)[i]>pay(cur,c,s)[i]+1e-9:cur=z
+        g=pg.evaluate('([k,n,c,s])=>{const r=labTest.room(k,n,c,s),o=LESSON.own({k,n,c,s},3);return[k?r.y:null,k<n?r.o:null,r.mv,r.ke,r.tot(k),o.map(a=>a.a),o.flatMap(a=>Object.values(a.fb)).join(" ")]}',[k,m,c,s]);n+=1
+        ok((k==0 or abs(g[0]-v[0])<1e-9) and (k==m or abs(g[1]-v[-1])<1e-9) and g[2]==sum(d>1e-9 for d in dev) and g[3]==sum(cur) and abs(g[4]-sum(v))<1e-9,f'청소 {k},{m},{c},{s}: {g[:5]} {v} {dev} {cur}')
+        one=pay([1]+[0]*(m-1),c,s)[0];al=sum(pay([1]*m,c,s));ok(g[5]==['eq' if abs(one)<1e-9 else 'up' if one>0 else 'dn','지금 그대로' if abs(one)<1e-9 else '모두' if one>0 else '없다','eq' if abs(al)<1e-9 else 'up' if al>0 else 'dn'],f'1장 청소 정답 {k},{m},{c},{s}: {g[5]}');ok(not __import__('re').search(r'NaN|undefined',g[6]),'1장 청소 설명')
+    print('1장 청소 조건',n)
+    # 1장 강의 문제: 확인한 뒤의 상태가 문제의 설명대로 균형인지(1번은 그대로 균형, 5번은 균형이 아님) 따로 계산한다
+    Z=pg.evaluate('LESSON.quiz.map(q=>({...LESSON.base,...q.set}))');ok([not any(movers([z[f'n{i}'] for i in range(1,5)],z['t'])) for z in Z[:2]]==[True,True],'1장 1·2번 균형');ok(pg.evaluate('labTest.settle([5,5,5,5],1).n')==[4,4,4,8] and pg.evaluate('labTest.settle([5,5,5,5],4).n')==[6,6,5,3],'1장 2번 옮긴 결과')
+    ok([abs(20+10*z['x']/z['w']-60)<1e-9 for z in Z[2:5]]==[True,True,False],'1장 3·4·5번 균형');ok([z['k'] for z in Z[5:]]==[0,5] and pay([1]*4+[0],3,0)[4]==4 and pay([1]*5,3,1)==[2]*5 and pay([1,0,0,0,0],3,.5)[0]==0,'1장 6·7번')
+    # 1장: 조건 전체에서 그림의 이름이 잘리거나 겹치지 않는지 확인한다
+    for w in (1366,390):
+        pg.set_viewport_size({'width':w,'height':768 if w>999 else 900});pg.click('text=자유 조정')
+        for v in (1,2,3):
+            pg.click(f'[data-view="{v}"]')
+            bad=pg.evaluate("""v=>{const R=[],out=[];if(v===1)for(const t of[1,2,4])for(const n of[[0,0,0,0],[8,8,4,0],[1,4,2,5],[0,0,0,8],[8,0,8,4],[5,5,5,5],[3,3,3,3],[4,4,4,8]])R.push({n1:n[0],n2:n[1],n3:n[2],n4:n[3],t});
+              if(v===2)for(let x=0;x<=10;x+=.5)for(const w of[.5,1,1.5,2])for(const be of[0,2.5,5])R.push({x,w,be});if(v===3)for(let n=1;n<=8;n++)for(let k=0;k<=n;k++)for(const c of[.5,3,6])for(const s of[0,.25,1])R.push({k,n,c,s});
+              for(const o of R){labTest.setFree(o);for(const g of document.querySelectorAll('#c1 svg,#c2 svg')){if(!g.getClientRects().length)continue;const B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text:not(.tick):not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
+               L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+3)out.push([JSON.stringify(o),n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([JSON.stringify(o),n,m]);});});}}return out;}""",v)
+            ok(not bad,f'1장 보기{v} {w} 이름 겹침·잘림 {len(bad)}: {bad[:12]}')
+    # 1장: 한 명씩 옮기기와 균형까지, 손님과 룸메이트 수의 한도
+    pg.set_viewport_size({'width':1366,'height':768});pg.click('[data-view="1"]');pg.evaluate("labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})")
+    for want in ([2,4,2,4],[3,3,2,4],[3,3,3,3]):pg.click('#mv1');pg.wait_for_timeout(60);ok(pg.evaluate('[S.n1,S.n2,S.n3,S.n4]')==want,f'한 명 옮기기 {want}')
+    ok(pg.is_disabled('#mv1') and '한 명도 없다' in pg.inner_text('#st'),'균형에서 단추 멈춤')
+    for k in ('n1','n2','n3'):pg.fill(f'#n-{k}','8');pg.press(f'#n-{k}','Tab')
+    ok(pg.evaluate('S.n1+S.n2+S.n3+S.n4')==20 and pg.locator('#zn').is_visible(),'손님 20명 한도');pg.click('[data-view="3"]');pg.fill('#n-n','2');pg.press('#n-n','Tab');ok(pg.evaluate('S.k')==2 and pg.input_value('#n-k')=='2','룸메이트 수의 한도');pg.click('#mvA');pg.wait_for_timeout(60);ok(pg.evaluate('S.k')==0,'청소 균형까지')
+    # 1장 우르르 몰리기: 회차마다 손님을 따로 세어, 이득이 있는 손님만 옮겼는지와 균형에서 멈추는지 확인한다
+    n=0
+    for t in range(1,5):
+        for q in ([1,4,2,5],[4,4,4,0],[0,0,0,8],[8,0,8,4],[2,4,3,4],[8,8,4,0],[1,0,0,1],[5,5,5,5]):
+            for R in pg.evaluate('([q,t])=>Array.from({length:12},()=>labTest.rush(q,t))',[q,t]):
+                cur=[list(range(sum(q[:i]),sum(q[:i+1]))) for i in range(4)];n+=1
+                for k,r in enumerate(R):
+                    c=[len(l) for l in cur];cost=lambda j:done(j,c[j],t);ok(r['from']==cur and r['n']==c and r['go'],f'몰리기 이어짐 {q},{t}')
+                    for m in r['go']:ok(cur[m['i']][m['p']]==m['z'] and cost(m['j'])<done(m['i'],m['p'],t) and cost(m['j'])==min(cost(j) for j in range(4) if j!=m['i']),f'몰리기 이유 {q},{t}');ok(r['to'][m['j']][m['np']]==m['z'] and m['bad']==(done(m['j'],m['np'],t)>=done(m['i'],m['p'],t)),f'헛걸음 {q},{t}')
+                    if k<2:ok(len(r['go'])==sum(movers(c,t)),f'처음 두 번은 모두 뜀 {q},{t}')
+                    cur=r['to']
+                ok(not any(movers([len(l) for l in cur],t)) and sorted(sum(cur,[]))==list(range(sum(q))) and len(R)<40,f'몰리기 끝이 균형 {q},{t} {len(R)}')
+    print('1장 우르르 몰리기',n)
+    pg.click('[data-view="1"]');pg.evaluate('labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})');pg.click('#mvR');ok(pg.evaluate('arr(S).join()')=='3,3,3,3' and pg.locator('#c2').is_visible() and '한 명씩' in pg.inner_text('#st') and pg.inner_text('#mvR')=='손님 흩어 놓기','움직임 줄이기: 결과만 표시');pg.click('#mvR');ok(pg.evaluate('!queue(arr(S),S.t).eq&&arr(S).reduce((a,b)=>a+b)')==12 and pg.locator('#c2').is_hidden(),'손님 흩어 놓기')
+    for w,h in ((1366,768),(390,844)):   # 실제로 움직이는 화면: 손님이 그림 밖으로 나가지 않고, 다른 조작을 하면 멈춘다
+        mp=br.new_page(viewport={'width':w,'height':h});me=[];mp.on('pageerror',lambda e:me.append(str(e)));mp.goto(BASE+'equilibrium.html?mode=free');mp.evaluate('labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})');mp.click('#mvR');out=0
+        for i in range(12):
+            mp.wait_for_timeout(180);g=mp.evaluate("(()=>{const B=document.querySelector('#c1').getBoundingClientRect(),P=[...document.querySelectorAll('#c1 svg>g')];return [P.length,P.filter(e=>{const r=e.getBoundingClientRect();return r.right>B.right+2||r.left<B.left-2||r.top<B.top-B.height*.06||r.bottom>B.bottom+B.height*.06}).length,document.documentElement.scrollWidth-innerWidth,!!LESSON.rush]})()");ok(g[0]==12 and not g[1] and g[2]<=2 and g[3],f'몰리기 화면 {w} {g}')
+        mp.click('#mvR');ok(mp.evaluate('!LESSON.rush&&arr(S).reduce((a,b)=>a+b)===12'),f'멈추기 {w}')
+        for how in ('mp.click(\'[data-view="2"]\')','mp.click(\'.modes [data-mode="quiz"]\')','mp.click("#mvA")','mp.click("[data-ui=reset]")','(mp.fill("#n-n1","2"),mp.press("#n-n1","Tab"))'):
+            mp.click('.modes [data-mode="free"]');mp.click('[data-view="1"]');mp.evaluate('labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})');mp.click('#mvR');mp.wait_for_timeout(700)
+            if 'mvA' in how:ok(mp.is_disabled('#mvA'),'몰리는 동안 다른 이동 단추 멈춤');continue
+            eval(how);ok(mp.evaluate('!LESSON.rush'),f'몰리기 중단 {how}');z=mp.evaluate('JSON.stringify(S)') if 'fill' in how else 0;mp.wait_for_timeout(300);ok(not z or z==mp.evaluate('JSON.stringify(S)'),'중단 뒤 그대로')
+        ok(not me,f'몰리기 오류 {me}');mp.close()
+    pg.click('[data-view="2"]');pg.evaluate('labTest.setFree({x:2,w:2,be:5})');pg.click('#mvA');pg.wait_for_timeout(60);ok(abs(pg.evaluate('S.x')-9)<1e-9 and pg.is_disabled('#mvA'),'고속도로 균형까지');pg.set_viewport_size({'width':1440,'height':900})
+    pg.goto(BASE+'market-shift.html')
     n=0
     for d,s in itertools.product(range(-12,13),repeat=2):
         r=pg.evaluate('([d,s])=>{const p=labTest.eq(d,s);return[p,labTest.qD(p)+d,LESSON.own({d,s}).map(a=>a.a)]}',[d,s]);P,Q=eq(d,s);n+=1
@@ -211,7 +302,7 @@ with sync_playwright() as p:
                     pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or ('달러' not in pt and '천원' not in pt),f'{slug} 문제{q+1} 단위 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
                     ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
-            for v in ([1,2] if slug in ('price-and-firm','externality') else [0]):
+            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3]}.get(slug,[0])):
                 if v:pg.click(f'[data-view="{v}"]')
                 before=pg.evaluate('JSON.stringify(labTest.S)');k=pg.evaluate('sliders()[0].k');el=pg.locator(f'#n-{k}');el.fill(str(pg.evaluate('sliders()[0].min')));el.press('Tab')
                 ok(pg.evaluate('JSON.stringify(labTest.S)')==before,f'{slug} 예측 전 그래프가 움직임');ok(pg.input_value(f'#r-{k}')==str(pg.evaluate('sliders()[0].min')),f'{slug} 숫자–슬라이더 연동')
@@ -219,7 +310,7 @@ with sync_playwright() as p:
                 for j in range(pg.locator('#pred .seg').count()):pg.locator(f'[data-j="{j}"]').first.click()
                 pg.click('#chk');look(f'own{v}b');ok(pg.evaluate('JSON.stringify(labTest.S)')!=before,f'{slug} 확인 후 그래프가 그대로');pg.click('#pred [data-draw]');look(f'own{v}c')
             pg.click('.modes [data-mode="free"]')
-            for v in ([1,2] if slug in ('price-and-firm','externality') else [0]):
+            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3]}.get(slug,[0])):
                 if v:pg.click(f'[data-view="{v}"]')
                 ks=pg.evaluate('sliders().map(c=>[c.k,c.min/(c.m||1),c.max/(c.m||1)])')
                 for i,combo in enumerate(itertools.product(*[(a,b) for _,a,b in ks])):
