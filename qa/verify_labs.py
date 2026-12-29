@@ -3,7 +3,7 @@
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm']
-ap=argparse.ArgumentParser();ap.add_argument('--shots');A=ap.parse_args();fail=[];note=[]
+ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
 # ── 독립 모형 ──────────────────────────────────────
@@ -49,7 +49,7 @@ OVER="""()=>{const d=document.documentElement,bad=[];document.querySelectorAll('
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--no-sandbox'])
     def page(w=1440,h=900,**k):
-        pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',**k);pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
+        pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',**k);A.wide and pg.add_init_script("addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>body{letter-spacing:.06em}</style>'))");pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
     # 1. 수치: 화면의 계산과 독립 계산
     pg=page();pg.goto(BASE+'market-shift.html')
     n=0
@@ -95,7 +95,7 @@ with sync_playwright() as p:
                         ok(set(o)-{a}==set(fb),f'{slug} 문제{q+1}-{j+1} 오답 설명 {set(o)-{a}} {fb}')
                         pg.click(f'[data-j="{j}"][data-o="{next(v for v in o if v!=a) if wrong else a}"]')
                     pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
-                    ok(want in t,f'{slug} 문제{q+1} {t[:30]}');ok(pg.locator('.fb').count()==(len(asks) if wrong else 0),f'{slug} 문제{q+1} 설명 수');look(f'q{q+1}{"x" if wrong else "o"}')
+                    ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
             for v in ([1,2] if slug=='price-and-firm' else [0]):
                 if v:pg.click(f'[data-view="{v}"]')
