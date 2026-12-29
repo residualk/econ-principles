@@ -19,6 +19,9 @@ with sync_playwright() as p:
             for w in (760,390):
                 q=br.new_page(viewport={'width':w,'height':900});er=[];q.on('pageerror',lambda e:er.append(str(e)));q.route('**/post',lambda r:r.fulfill(body='<!doctype html><meta charset=utf-8><body style="margin:0">'+local,content_type='text/html'));q.goto(B+'/post');q.locator('iframe').scroll_into_view_if_needed();q.wait_for_timeout(700)
                 fr=q.frames[1];hh=q.evaluate("document.querySelector('iframe').offsetHeight");body=fr.evaluate('document.body.getBoundingClientRect().height')
-                ok(abs(hh-body)<=4,f'{s}{mode} {w}px 높이 {hh} {body}');ok(fr.evaluate('labTest.App.mode')==(mode[6:] or 'quiz'),f'{s}{mode} 첫 활동');ok(not er,str(er));ok(q.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),f'{s} 게시물 가로 넘침');q.close()
+                ok(abs(hh-body)<=4,f'{s}{mode} {w}px 높이 {hh} {body}');ok(fr.evaluate('labTest.App.mode')==(mode[6:] or 'quiz'),f'{s}{mode} 첫 활동');ok(not er,str(er))
+                d=q.locator('details',has=q.locator('summary',has_text='조작 방법'));li=d.locator('li');ok(d.count()==1 and li.count()==len(POSTS[s]['guide']),f'{s} 조작 방법 항목 {li.count()}')
+                ok(not li.first.is_visible() and not q.locator('article details p').first.is_visible(),f'{s} 처음에는 접혀 있음');d.locator('summary').click();ok(all(li.nth(k).is_visible() for k in range(li.count())),f'{s} 누르면 펼쳐짐');d.locator('summary').click();ok(not li.first.is_visible(),f'{s} 다시 접힘')
+                ok(q.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),f'{s} 게시물 가로 넘침');q.close()
     br.close()
 print(json.dumps({'게시물 검사 실패':len(fail)},ensure_ascii=False));raise SystemExit(bool(fail))
