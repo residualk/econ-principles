@@ -143,12 +143,14 @@ with sync_playwright() as p:
     pg.close()
     # 2. 강의 문제: 정답을 고르면 모두 일치하고, 실제 그래프 상태의 방향과도 맞는가. 모든 오답에 설명이 있는가
     for slug in SLUGS:
-        for w,h in [(1366,768),(1440,900),(1000,850),(760,850),(390,844)]:
+        for w,h in [(1366,768),(1440,900),(1080,1760),(1024,1366),(1000,850),(760,850),(390,844)]:
             pg=page(w,h);pg.goto(BASE+slug+'.html');pg.wait_for_timeout(150);nq=pg.evaluate('LESSON.quiz.length')
             def look(tag):
                 pg.wait_for_timeout(60);o=pg.evaluate(OVER);ok(not o['nan'],f'{slug} {w} {tag} NaN');ok(o['x']<=2,f'{slug} {w} {tag} 가로 넘침 {o["x"]}');ok(not o['bad'],f'{slug} {w} {tag} 글자 넘침 {o["bad"]}');ok(not o['txt'],f'{slug} {w} {tag} 그래프 글자 잘림 {o["txt"]}')
                 if w>=1366 and tag.endswith('x') and max(o['side'],o['ctrl'])>2:note.append(f'{slug} {w}x{h} {tag} 오른쪽 패널 안에서 {o["side"]}px 스크롤')
                 elif w>=1366:ok(o['y']<=2 and o['side']<=2 and o['ctrl']<=2,f'{slug} {w}x{h} {tag} 한 화면 초과 {o["y"]},{o["side"]},{o["ctrl"]}')
+                if h>w>=1000:
+                    r=pg.evaluate('[...document.querySelectorAll("#mid .ch")].filter(e=>e.offsetParent).map(e=>e.clientHeight/e.clientWidth)');ok(r and max(r)<=1.25,f'{slug} {w}x{h} {tag} 세로 화면 그래프 비율 {r}');ok(w!=1080 or o['y']<=2,f'{slug} {w}x{h} {tag} 세로 화면 초과 {o["y"]}')
                 if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/{slug}-{w}-{tag}.png',full_page=w<1000)
             for q in range(nq):
                 for wrong in (0,1):
