@@ -6,6 +6,7 @@ PPT 강의에서 다룬 기본 내용을 바탕으로, 학생이 반대 방향·
 
 | 장 | 파일 | 주제 |
 |---|---|---|
+| 1 | `equilibrium.html` | 균형의 의미(마트, 고속도로, 청소) |
 | 4 | `market-shift.html` | 수요·공급의 이동과 균형 |
 | 5 | `consumer-choice.html` | 가격·소득 변화와 소비자 선택 |
 | 6 | `price-and-firm.html` | 시장가격과 기업의 선택 |
