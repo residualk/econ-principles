@@ -28,6 +28,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify models, predictions and layouts
         run: python qa/verify_labs.py --shots qa-results
+      - name: Verify submission files and checker
+        if: ${{ !cancelled() }}
+        run: python qa/verify_submit.py --shots qa-results
       - name: Verify Tistory posts
         if: ${{ !cancelled() }}
         run: python qa/verify_posts.py
