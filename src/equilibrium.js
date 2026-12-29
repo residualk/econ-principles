@@ -11,6 +11,22 @@ const queue=(n,t)=>{const u=TT(t),time=n.map((v,i)=>v*u[i]),join=n.map((v,i)=>(v
 /* 이득이 가장 큰 손님부터 한 명씩 옮긴다 */
 const hop=(n,t)=>{const q=queue(n,t);if(q.eq)return null;let i=0;q.time.forEach((v,k)=>{if(v-q.alt[k]>q.time[i]-q.alt[i]+1e-9)i=k;});let j=-1;q.join.forEach((v,k)=>{if(k!==i&&(j<0||v<q.join[j]))j=k;});return n.map((v,k)=>v+(k===j)-(k===i));};
 const settle=(n,t)=>{let c=0,z;while((z=hop(n,t))&&c<200){n=z;c++;}return{n,c};};
+/* 우르르 몰리기: 손님들이 지금 보이는 줄만 보고 한꺼번에 움직인다. 처음에는 이득이 있는 손님이 모두 같은 줄로 뛰고, 회차가 갈수록 눈치를 보며 일부만 옮긴다.
+   끝까지 미리 계산한 뒤 보여 준다. 8회차부터는 한 명씩만 옮기므로 반드시 균형에서 멈춘다. */
+const REACT=[1,1,.8,.6,.45,.35,.3],pick=a=>a[Math.floor(Math.random()*a.length)];
+const stampede=(n0,t)=>{const u=TT(t);let id=0,L=n0.map(v=>Array.from({length:v},()=>id++)),R=[];
+  for(let r=0;r<200;r++){const n=L.map(l=>l.length),q=queue(n,t);if(q.eq)break;let go=[];
+    if(r<REACT.length){L.forEach((l,i)=>l.forEach((z,p)=>{if(q.want[i][p]&&Math.random()<REACT[r])go.push({z,i,p});}));}
+    if(!go.length){const m=hop(n,t),i=n.findIndex((v,k)=>m[k]<v);go=[{z:L[i].at(-1),i,p:n[i]-1}];}
+    const rank=[0,1,2,3].sort(()=>Math.random()-.5);
+    for(const m of go){const o=[0,1,2,3].filter(j=>j!==m.i&&q.join[j]===q.alt[m.i]);m.j=r<3?rank.find(j=>o.includes(j)):pick(o);m.d=Math.random()*380;m.s=850+Math.random()*550;m.cx=Math.random();m.cy=Math.random()*4;}
+    const out=new Set(go.map(m=>m.z)),to=L.map(l=>l.filter(z=>!out.has(z)));
+    [...go].sort((a,b)=>a.d+a.s-b.d-b.s).forEach(m=>{m.np=to[m.j].length;to[m.j].push(m.z);m.bad=(m.np+1)*u[m.j]>=(m.p+1)*u[m.i];});
+    R.push({from:L,to,go,n,m:to.map(l=>l.length),run:Math.max(...go.map(m=>m.d+m.s))});L=to;}
+  return R;};
+/* 여러 번 계산해 5회차 안팎으로 끝나는 과정을 고른다 */
+const rush=(n,t)=>{let b=null;for(let i=0;i<60;i++){const R=stampede(n,t),z=Math.abs(R.length-5);if(!b||z<b.z)b={z,R};}return b.R;};
+const NOTE=480,REST=650;
 /* 고속도로: 모두 1만 대. x는 중부1의 차(천 대), w는 중부1의 폭, be는 중부2의 차가 1,000대 늘 때 길어지는 시간 */
 const road=(x,w,be)=>{const f=z=>20+10*z/w,g=z=>60+be*(10-z),av=z=>(z*f(z)+(10-z)*g(z))/10,lim=v=>Math.max(0,Math.min(10,v)),xe=lim((40+10*be)/(10/w+be)),xo=lim((20+10*be)/(10/w+be));
   return{f,g,av,xe,xo,t1:f(x),t2:g(x),a:av(x),te:f(xe),ae:av(xe),ao:av(xo),dir:Math.abs(f(x)-g(x))<1e-6?'옮기지 않는다':f(x)>g(x)?(x>0?'중부2로':'옮기지 않는다'):(x<10?'중부1로':'옮기지 않는다')};};
@@ -32,10 +48,12 @@ const LESSON={
   {view:3,k:'n',t:'룸메이트의 수',h:'한 명이 청소하면 모두 1만원씩 편익을 얻는다.',u:'명',c:cA,min:1,max:8,step:1,lo:'1 혼자 산다',hi:'8'},
   {view:3,k:'c',t:'청소하는 수고',h:'청소한 사람만 부담하는 비용이다.',u:'만원',dg:1,c:cB,min:.5,max:6,step:.5,lo:'0.5',hi:'6'},
   {view:3,k:'s',t:'한 사람이 내는 돈',h:'한 번 청소할 때마다 모아서 청소한 사람에게 준다.',u:'만원',dg:2,sd:2,c:cOP,min:0,max:1,step:.25,lo:'0 갹출 없음',hi:'1'}],
- note:'',
+ note:'',rush:null,hist:null,
+ /* 몰리는 중에 다른 조작을 하면 그 자리에서 멈춘다 */
+ halt(){if(this.rush){cancelAnimationFrame(anim);this.rush=null;}},
  /* 손님은 모두 20명까지, 청소하는 사람은 룸메이트의 수까지로 한다 */
- snap(o,k){this.note='';if(/^n[1-4]$/.test(k)){const r=o.n1+o.n2+o.n3+o.n4-20;if(r>0){o[k]=Math.max(0,o[k]-r);this.note='손님은 모두 20명까지로 한다.';}}if((k==='k'||k==='n')&&o.k>o.n){o.k=o.n;if(k==='k')this.note='청소하는 사람은 룸메이트의 수를 넘을 수 없다.';}},
- onReset(){this.note='';},
+ snap(o,k){this.halt();this.note='';if(/^n[1-4]$/.test(k)){const r=o.n1+o.n2+o.n3+o.n4-20;if(r>0){o[k]=Math.max(0,o[k]-r);this.note='손님은 모두 20명까지로 한다.';}}if((k==='k'||k==='n')&&o.k>o.n){o.k=o.n;if(k==='k')this.note='청소하는 사람은 룸메이트의 수를 넘을 수 없다.';}},
+ onReset(){this.halt();this.hist=null;this.note='';},
  events:[['1·4·2·5명 (강의)',{view:1,n1:1,n2:4,n3:2,n4:5,t:2}],['3명씩 (강의)',{view:1,n1:3,n2:3,n3:3,n4:3,t:2}],['4번 계산대가 빨라짐',{view:1,n1:5,n2:5,n3:5,n4:5,t:1}],['4번 계산대가 새로 열림',{view:1,n1:4,n2:4,n3:4,n4:0,t:2}],
   ['중부1이 막힘 (강의)',{view:2,x:6,w:1,be:0}],['중부1의 차를 제한',{view:2,x:2,w:1,be:0}],['중부1을 넓힌 직후',{view:2,x:4,w:2,be:0}],['중부2도 막히는 길',{view:2,x:4,w:1,be:5}],
   ['모두 청소하는 약속',{view:3,k:5,n:5,c:3,s:0}],['1만원씩 갹출 (강의)',{view:3,k:0,n:5,c:3,s:1}],['룸메이트가 2명',{view:3,k:0,n:2,c:3,s:0}],['혼자 사는 경우',{view:3,k:0,n:1,c:.5,s:0}]],
@@ -79,33 +97,40 @@ const LESSON={
    why:'모두 청소하면 각자 5만원을 내고 5만원을 받는다. 돈은 그대로인데 순편익은 0원에서 2만원이 된다. 갹출은 <b>유인을 바꾸어 균형을 옮긴다.</b> 금액이 너무 적으면 균형은 바뀌지 않는다.',cases:[['2,500원씩 모으면',{view:3,k:0,s:.25}]]}],
  draw(S,twice){const v=S.view,quiz=App.mode==='quiz',hid=hiding(),q0=quiz?{...LESSON.base,...LESSON.quiz[App.q].from}:null,th=document.querySelectorAll('#res thead th');
   $('vw').hidden=quiz;$('sl').className='v'+v;$('zn').textContent=quiz?'':LESSON.note;$('zn').hidden=!$('zn').textContent;
-  $('c0').textContent=NAME[v];th[1].textContent=quiz?'처음':'지금';th[2].textContent=quiz?'변화 후':'균형';$('sec2').hidden=v===1||hid;$('st').hidden=hid;$('mvb').hidden=quiz||hid;$('mv1').hidden=v===2;$('mv1').textContent=v===3?'한 명 바꾸기':'한 명 옮기기';
-  $('key').innerHTML=v===1?(hid?'계산대 앞에 손님이 줄을 서 있다. 오른쪽은 맨 뒤 손님이 계산을 마칠 때까지 걸리는 시간이다.':`<b style="color:${cMV}">주황색</b>은 혼자 옮기면 더 빨리 끝나는 손님, 점선은 옮겨 갈 자리이다. 오른쪽은 맨 뒤 손님이 걸리는 시간이다.`):v===2?'오른쪽으로 갈수록 중부1의 차가 많고 중부2의 차가 적다. 두 길을 합하면 언제나 1만 대이다.':'막대는 한 사람의 순편익(만원)이다. 빗자루를 든 사람이 청소한다.';
+  $('c0').textContent=NAME[v];th[1].textContent=quiz?'처음':'지금';th[2].textContent=quiz?'변화 후':'균형';const hk=arr(S).join()+'/'+Math.max(1,Math.round(S.t)),hs=v===1&&!quiz&&!hid&&LESSON.hist?.key===hk?LESSON.hist:null;$('sec2').hidden=hid||(v===1&&!hs);$('st').hidden=hid;$('mvb').hidden=quiz||hid;$('mv1').hidden=v===2;$('mv1').textContent=v===3?'한 명 바꾸기':'한 명 옮기기';
+  $('key').innerHTML=v===1?(LESSON.rush?`<b style="color:${cMV}">주황색</b>은 지금 보이는 줄만 보고 뛰는 손님이다. 오른쪽은 맨 뒤 손님이 걸리는 시간이다.`:hid?'계산대 앞에 손님이 줄을 서 있다. 오른쪽은 맨 뒤 손님이 계산을 마칠 때까지 걸리는 시간이다.':`<b style="color:${cMV}">주황색</b>은 혼자 옮기면 더 빨리 끝나는 손님, 점선은 옮겨 갈 자리이다. 오른쪽은 맨 뒤 손님이 걸리는 시간이다.`):v===2?'오른쪽으로 갈수록 중부1의 차가 많고 중부2의 차가 적다. 두 길을 합하면 언제나 1만 대이다.':'막대는 한 사람의 순편익(만원)이다. 빗자루를 든 사람이 청소한다.';
   const el=$('c1'),W=el.clientWidth,H=el.clientHeight,f=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1);
   const pawn=(x,y,h,c,k='')=>k==='ghost'?`<g fill="#fff" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 3"><rect x="${x-h*.2}" y="${y-h*.6}" width="${h*.4}" height="${h*.6}" rx="${h*.15}"/><circle cx="${x}" cy="${y-h*.8}" r="${h*.17}"/></g>`:`<g fill="${c}"><rect x="${x-h*.2}" y="${y-h*.6}" width="${h*.4}" height="${h*.6}" rx="${h*.15}"/><circle cx="${x}" cy="${y-h*.8}" r="${h*.17}"/></g>`;
   const tx=(x,y,t,c,a='middle',b=1,z=1)=>`<text x="${x}" y="${y}" font-size="${f*z}" text-anchor="${a}" style="fill:${c}${b?';font-weight:700':''}">${t}</text>`,svg=(s,l)=>el.innerHTML=`<svg role="img" aria-label="${esc(l)}" width="${W}" height="${H}">${s}</svg>`;
-  let done=true;
+  const say=h=>{if($('st').dataset.h!==h){$('st').dataset.h=h;$('st').innerHTML=h;}};let done=true;$('mvR').hidden=v!==1||quiz||hid;
   if(v===1){const raw=[S.n1,S.n2,S.n3,S.n4],n=arr(S),t=Math.max(1,Math.round(S.t)),q=queue(n,t),e=quiz?null:settle(n,t),end=quiz?null:queue(e.n,t);done=q.eq;
    /* 옮기는 중이면 떠나는 손님과 도착할 자리를 잇는다 */
    let mvg=null;const tr=quiz?[arr(q0),arr({...q0,...LESSON.quiz[App.q].set})]:LESSON.tr;
    if(tr&&raw.some(z=>Math.abs(z-Math.round(z))>1e-6)){const i=tr[0].findIndex((z,k)=>z!==tr[1][k]),u=(raw[i]-tr[0][i])/(tr[1][i]-tr[0][i]);if(u>0&&u<1&&raw.every((z,k)=>Math.abs(tr[0][k]+(tr[1][k]-tr[0][k])*u-z)<1e-6))mvg={A:tr[0],B:tr[1],u};}
-   if(W&&H){const cw=f*4.6,lab=f*(W<430?7.4:9.6),rh=Math.min(H/4,f*10),top=(H-rh*4)/2,mx=Math.max(8,...n)+1,pw=(W-cw-lab-f*.8)/mx,ph=Math.min(rh*.74,pw*2),px=p=>cw+f*.6+(p+.5)*pw,by=i=>top+rh*(i+1)-rh*.13;let s='';
-    for(let i=0;i<4;i++){const y=top+rh*i,u=TT(t)[i],w=q.lanes[i]&&!hid&&!mvg,base=mvg?Math.min(mvg.A[i],mvg.B[i]):n[i];
+   const RU=!quiz&&!hid?LESSON.rush:null;
+   if(App.mode==='own'&&q.eq&&!RU)$('mvR').hidden=true;$('mvR').textContent=RU?'멈추기':q.eq?'손님 흩어 놓기':'우르르 몰리기';
+   if(W&&H){const cw=f*4.6,lab=f*(W<430?7.4:9.6),rh=Math.min(H/4,f*10),top=(H-rh*4)/2,mx=Math.max(8,...n,RU?RU.mx:0)+1,pw=(W-cw-lab-f*.8)/mx,ph=Math.min(rh*.74,pw*2),px=p=>cw+f*.6+(p+.5)*pw,by=i=>top+rh*(i+1)-rh*.13;let s='';
+    for(let i=0;i<4;i++){const y=top+rh*i,u=TT(t)[i],w=q.lanes[i]&&!hid&&!mvg,base=RU?0:mvg?Math.min(mvg.A[i],mvg.B[i]):n[i];
      if(i)s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`;
      s+=`<rect x="0" y="${y+rh*.14}" width="${cw}" height="${rh*.72}" rx="5" fill="${i===3&&t!==2?cB:DK}"/><text x="${cw/2}" y="${y+rh*.5-f*.15}" font-size="${f}" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:700">${L4[i]}</text><text x="${cw/2}" y="${y+rh*.5+f*1.05}" font-size="${f*.9}" text-anchor="middle" style="fill:#fff;stroke:none">한 명 ${u}분</text>`;
      for(let p=0;p<base;p++)s+=pawn(px(p),by(i),ph,w&&q.want[i][p]?cMV:cA);
-     if(!hid&&!mvg&&q.mv&&q.join[i]===Math.min(...q.join))s+=pawn(px(n[i]),by(i),ph,cMV,'ghost');
+     if(!hid&&!mvg&&!RU&&q.mv&&q.join[i]===Math.min(...q.join))s+=pawn(px(n[i]),by(i),ph,cMV,'ghost');
      const yy=y+rh*.5,sm=W<430,x=W-2;
-     if(!mvg)s+=n[i]?tx(x,yy-(hid?-f*.35:f*.2),sm?`${n[i]}명, ${q.time[i]}분`:`${n[i]}명 × ${u}분 = ${q.time[i]}분`,DK,'end')+(hid?'':tx(x,yy+f*1.1,`옮기면 ${q.alt[i]}분`,q.time[i]>q.alt[i]?cMV:'#52666d','end',q.time[i]>q.alt[i],.95)):tx(x,yy+f*.35,'0명','#52666d','end');}
+     if(RU){const k=RU.R[RU.k],c=k.from[i].length-k.go.filter(m=>m.i===i&&RU.u>NOTE+m.d).length+k.go.filter(m=>m.j===i&&RU.u>NOTE+m.d+m.s).length;s+=tx(x,yy+f*.35,`${c}명, ${c*u}분`,c===Math.max(...k.m)&&RU.u>NOTE+k.run?cMV:DK,'end');}
+     else if(!mvg)s+=n[i]?tx(x,yy-(hid?-f*.35:f*.2),sm?`${n[i]}명, ${q.time[i]}분`:`${n[i]}명 × ${u}분 = ${q.time[i]}분`,DK,'end')+(hid?'':tx(x,yy+f*1.1,`옮기면 ${q.alt[i]}분`,q.time[i]>q.alt[i]?cMV:'#52666d','end',q.time[i]>q.alt[i],.95)):tx(x,yy+f*.35,'0명','#52666d','end');}
     if(mvg){const out=[],into=[];mvg.A.forEach((a,i)=>{for(let p=mvg.B[i];p<a;p++)out.push([px(p),by(i)]);for(let p=a;p<mvg.B[i];p++)into.push([px(p),by(i)]);});for(let j=0;j<Math.max(out.length,into.length);j++){const a=out[j]||[W-lab,into[j][1]],b=into[j]||[W-lab,out[j][1]];s+=pawn(a[0]+(b[0]-a[0])*mvg.u,a[1]+(b[1]-a[1])*mvg.u,ph,cMV);}}
+    if(RU)s+=crowd(RU,px,by,ph,W-lab-ph*.3,f);
     svg(s,`계산대 네 곳의 줄. ${n.map((z,i)=>`${L4[i]} ${z}명 ${q.time[i]}분`).join(', ')}`);}
-   $('st').innerHTML=q.eq?'<b>균형:</b> 옮겨서 더 빨리 끝나는 손님이 한 명도 없다.':`<b style="color:${cMV}">균형이 아님:</b> 손님 ${q.mv}명은 혼자 옮기면 더 빨리 끝난다.`;
+   say(RU?RU.msg():q.eq?`<b>균형:</b> ${hs?`모두 ${hs.mv}번 옮겨 다닌 끝에 아무도 옮길 이유가 없어졌다. 한 명씩 차례로 옮겼다면 ${hs.one}번이면 된다.`:'옮겨서 더 빨리 끝나는 손님이 한 명도 없다.'}`:`<b style="color:${cMV}">균형이 아님:</b> 손님 ${q.mv}명은 혼자 옮기면 더 빨리 끝난다.`);
+   if(hs){$('c2h').textContent='몰려다니는 동안 줄마다 걸리는 시간의 차이';const N=Math.max(3,hs.all),m=Math.max(...hs.hi),st=[2,4,5,10,20].find(z=>m/z<=4)||20,h=Plot('c2',{x:[0,N],y:[0,Math.ceil(m/st)*st],xt:1,yt:st,lw:2.8,right:16,top:22,yl:'시간(분)',xl:'몰려다닌 횟수'});
+    if(h){const a=hs.hi.map((z,i)=>[i,z]),b=hs.lo.map((z,i)=>[i,z]);h.area([...a,...[...b].reverse()],cMV,.14).line(a,cMV,2.6).line(b,cA,2.6);a.forEach(p=>h.dot(...p,cMV,4));b.forEach(p=>h.dot(...p,cA,4));h.done(`가장 오래 걸리는 줄 ${hs.hi.join(', ')}분, 가장 빨리 끝나는 줄 ${hs.lo.join(', ')}분`);}
+    const c2=`<b style="color:${cMV}">가장 오래 걸리는 줄</b>과 <b style="color:${cA}">가장 빨리 끝나는 줄</b>이다.${hs.mv?` 지금까지 ${hs.mv}번 옮겼고 ${hs.bad?`그중 ${hs.bad}번은 옮겨도 빨라지지 않은 헛걸음이다`:'헛걸음은 없었다'}.`:''}`;if($('c2n').dataset.h!==c2){$('c2n').dataset.h=c2;$('c2n').innerHTML=c2;}}
    const a=quiz?{n:arr(q0),q:queue(arr(q0),q0.t)}:{n,q},b=quiz?{n,q}:{n:e.n,q:end},cell=(z,i)=>`${z.n[i]}명, ${z.q.time[i]}분`;
    rows([...L4.map((z,i)=>[z+' 줄',cell(a,i),cell(b,i),df(a.q.time[i],b.q.time[i],'분')]),['가장 늦게 끝나는 시간(분)',a.q.max,b.q.max,df(a.q.max,b.q.max)],['옮길 이유가 있는 손님(명)',a.q.mv,b.q.mv,df(a.q.mv,b.q.mv)]]);
    const sp=n.some(z=>z)?Math.max(...q.time.filter((_,i)=>n[i]))-Math.min(...q.time.filter((_,i)=>n[i])):0;
    read([q.eq?(sp?`<b>시간이 달라도 균형:</b> 줄 사이에 ${sp}분의 차이가 있지만, 옮기면 자신이 한 명을 더하므로 이득이 없다.`:'<b>같은 시간:</b> 손님이 있는 줄은 걸리는 시간이 모두 같다.'):`<b>균형으로 가는 길:</b> 이득이 가장 큰 손님부터 ${e?.c||0}명이 차례로 옮기면 ${e?e.n.join('·'):''}명이 된다.`,t!==2?`<b>길이와 시간:</b> 4번 계산대는 한 명에 ${t}분이므로 줄의 길이만 보고 고르면 안 된다.`:null]);
    $('calc').innerHTML=`<p>걸리는 시간 = 사람 수 × 한 명을 계산하는 시간</p>`+L4.map((z,i)=>{if(!n[i])return `<p>${z} 줄: 손님이 없다.</p>`;const j=q.join.findIndex((x,k)=>k!==i&&x===q.alt[i]);return `<p>${z} 줄: ${n[i]} × ${TT(t)[i]} = ${q.time[i]}분, ${L4[j]} 줄로 옮기면 (${n[j]} + 1) × ${TT(t)[j]} = ${q.alt[i]}분${q.time[i]>q.alt[i]?' → 옮긴다':''}</p>`;}).join('');}
-  else if(v===2){const {x,w,be}=S,r=road(x,w,be),st=Math.abs(r.t1-r.t2)<.05,y1=w<.999?240:120,g=Plot('c1',{x:[0,10],y:[0,y1],xt:1,xt2:2,yt:y1/6,lw:2.8,right:16,yl:'통행시간(분)',xl:'중부1의 차(천 대)'});done=r.dir==='옮기지 않는다';
+  else if(v===2){$('c2n').dataset.h='';const {x,w,be}=S,r=road(x,w,be),st=Math.abs(r.t1-r.t2)<.05,y1=w<.999?240:120,g=Plot('c1',{x:[0,10],y:[0,y1],xt:1,xt2:2,yt:y1/6,lw:2.8,right:16,yl:'통행시간(분)',xl:'중부1의 차(천 대)'});done=r.dir==='옮기지 않는다';
    if(g){const box=[],F=g.fs,cs=getComputedStyle(document.body),pen=document.createElement('canvas').getContext('2d'),wd=s=>{pen.font=`700 ${F}px ${cs.fontFamily}`;return pen.measureText(s).width+(parseFloat(cs.letterSpacing)||0)*s.length+F*.3;};
     const lineHit=(X,Y,W0)=>[r.f,r.g].some(fn=>[0,.25,.5,.75,1].some(e=>{const q=(X-W0/2+e*W0-g.L)/(g.W-g.L-g.R)*10;return q>=0&&q<=10&&Math.abs(g.Y(fn(q))-Y)<F*.72;}));
     /* 이름표: 곡선, 점, 다른 이름표와 겹치지 않는 첫 자리에 적는다 */
@@ -120,7 +145,7 @@ const LESSON={
     else{g.dot(x,r.t1,cA,5.5).dot(x,r.t2,cB,5.5);tag(mi(r.t1),cA,g.X(x),g.Y(r.t1),near);tag(mi(r.t2),cB,g.X(x),g.Y(r.t2),near);}
     if(!hid)tag('평균 최소 '+car(r.xo),cOP,g.X(r.xo),w<.999?g.Y(y1):g.Y(0),w<.999?[[.35,.9],[.35,2.2],[.35,3.5]]:[[.35,-.8],[-.35,-.8],[.35,-2],[-.35,-2],[.35,-3.3],[-.35,-3.3]]);
     g.done(`중부1 ${car(x)} ${mi(r.t1)}, 중부2 ${car(10-x)} ${mi(r.t2)}`);}
-   $('st').innerHTML=done?'<b>균형:</b> 길을 바꾸어 빨라지는 운전자가 없다.':`<b style="color:${cMV}">균형이 아님:</b> 중부${r.t1>r.t2?1:2}의 운전자가 길을 바꾸면 ${mi(Math.abs(r.t1-r.t2))} 빨라진다.`;
+   say(done?'<b>균형:</b> 길을 바꾸어 빨라지는 운전자가 없다.':`<b style="color:${cMV}">균형이 아님:</b> 중부${r.t1>r.t2?1:2}의 운전자가 길을 바꾸면 ${mi(Math.abs(r.t1-r.t2))} 빨라진다.`);
    if(!hid){$('c2h').textContent='한 대당 평균 통행시간';const h=Plot('c2',{x:[0,10],y:[40,y1],xt:2,yt:y1/2-20,lw:2.8,right:16,top:22,yl:'평균(분)',xl:'중부1의 차(천 대)'});
     if(h)h.line([[r.xo,40],[r.xo,y1]],cOP,1.4,'stroke-dasharray="5 4"').fn(r.av,0,10,'#40545b',2.6).dot(r.xe,r.ae,cEQ,5,true).dot(x,r.a,DK,5).done(`평균 통행시간. 현재 ${mi(r.a)}, 균형 ${mi(r.ae)}, 가장 짧을 때 ${mi(r.ao)}`);
     $('c2n').innerHTML=`<b style="color:${cOP}">가장 짧은 평균</b>은 중부1에 ${car(r.xo)}가 갈 때의 ${mi(r.ao)}이고, <b style="color:${cEQ}">균형</b>에서는 ${mi(r.ae)}이다.`;}
@@ -128,7 +153,7 @@ const LESSON={
    rows([C(`<b style="color:${cA}">중부1의 차(대)</b>`,A[0],B[0]),C(`<b style="color:${cB}">중부2의 차(대)</b>`,10-A[0],10-B[0]),R('중부1의 통행시간(분)',A[1],B[1]),R('중부2의 통행시간(분)',A[2],B[2]),R('<b>평균 통행시간(분)</b>',A[3],B[3])]);
    read([done?'<b>같은 시간:</b> 빠른 길에는 차가 몰리므로 균형에서는 두 길의 통행시간이 같다.':`<b>조정의 방향:</b> ${r.t1>r.t2?'중부1의 차가 줄고 중부2의 차가 늘어난다':'중부2의 차가 줄고 중부1의 차가 늘어난다'}.`,`<b>평균이 가장 짧은 배분:</b> 균형에서는 이보다 중부1에 ${car(r.xe-r.xo)}가 더 몰린다. 운전자가 다른 차에 주는 지체를 고려하지 않기 때문이다.`,be?null:'<b>막히지 않는 길:</b> 중부2의 통행시간이 일정하므로 균형의 통행시간도 언제나 60분이다.']);
    $('calc').innerHTML=`<p>중부1: 20 + 10 × ${zz(x)} ÷ ${zz(w)} = ${mi(r.t1)}</p><p>중부2: 60${be?` + ${zz(be)} × ${zz(10-x)}`:''} = ${mi(r.t2)}</p><p>균형: 두 통행시간이 같은 중부1의 차 ${car(r.xe)}, ${mi(r.te)}</p><p>평균: (${zz(x)} × ${zz(r.t1)} + ${zz(10-x)} × ${zz(r.t2)}) ÷ 10 = ${mi(r.a)}</p>`;}
-  else{const n=Math.max(1,Math.round(S.n)),k=Math.min(n,Math.round(S.k)),c=S.c,s0=S.s,r=room(k,n,c,s0);done=!r.mv;
+  else{$('c2n').dataset.h='';const n=Math.max(1,Math.round(S.n)),k=Math.min(n,Math.round(S.k)),c=S.c,s0=S.s,r=room(k,n,c,s0);done=!r.mv;
    if(W&&H){const vals=[0];for(let j=0;j<=n;j++){if(j)vals.push(r.pay(j));if(j<n)vals.push(r.out(j));}
     const hi=Math.max(1,...vals),lo=Math.min(-1,...vals),ih=Math.min(f*6.6,H*.27),T0=f*2.6,B0=H-ih-f*4,cw=W/n,Y=z=>B0-(z-lo)/(hi-lo)*(B0-T0),bw=Math.min(cw*.5,f*4.4);let s=tx(2,f*.95,'순편익(만원)','#52666d','start',0,.95);
     s+=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#52666d" stroke-width="1.3"/>`;
@@ -137,7 +162,7 @@ const LESSON={
      s+=pawn(X,yb,h,ch?cMV:cl?cEQ:cNO);if(cl)s+=`<path d="M${X+h*.3} ${yb-h*.78}V${yb-h*.2}" stroke="#7d5600" stroke-width="${Math.max(2,h*.045)}"/><path d="M${X+h*.22} ${yb}L${X+h*.26} ${yb-h*.24}H${X+h*.34}L${X+h*.38} ${yb}Z" fill="#b98a1e"/>`;
      s+=tx(X,H-f*.35,cw<f*3.9?(cl?'함':'안 함'):cl?'청소함':'안 함',ch?cMV:cl?cEQ:'#52666d','middle',1,.95);}
     svg(s,`룸메이트 ${n}명 중 ${k}명이 청소한다. 청소하는 사람의 순편익 ${k?mw(r.y):'없음'}, 청소하지 않는 사람 ${k<n?mw(r.o):'없음'}`);}
-   $('st').innerHTML=Math.abs(r.g)<1e-9?'<b>균형:</b> 청소하든 하지 않든 순편익이 같아 바꿀 이유가 없다.':done?`<b>균형:</b> ${k?'청소를 그만두면':'혼자 청소하면'} 순편익이 ${mw(Math.abs(r.g))} 줄어든다.`:`<b style="color:${cMV}">균형이 아님:</b> ${r.want==='quit'?'청소하는 사람이 그만두면':'청소하지 않는 사람이 청소하면'} 순편익이 ${mw(Math.abs(r.g))} 늘어난다.`;
+   say(Math.abs(r.g)<1e-9?'<b>균형:</b> 청소하든 하지 않든 순편익이 같아 바꿀 이유가 없다.':done?`<b>균형:</b> ${k?'청소를 그만두면':'혼자 청소하면'} 순편익이 ${mw(Math.abs(r.g))} 줄어든다.`:`<b style="color:${cMV}">균형이 아님:</b> ${r.want==='quit'?'청소하는 사람이 그만두면':'청소하지 않는 사람이 청소하면'} 순편익이 ${mw(Math.abs(r.g))} 늘어난다.`);
    if(!hid){const a=n*(n-c),M=Math.max(2,Math.abs(a)),st=[1,2,5,10,20,40].find(z=>M/z<=3)||40,y0=a<0?-Math.ceil(M/st)*st:0,y1=a<0?st:Math.ceil(M/st)*st;$('c2h').textContent='룸메이트 모두의 순편익 합계';
     const h=Plot('c2',{x:[0,n],y:[y0,y1],xt:1,yt:st,lw:2.8,right:16,top:22,yl:'합계(만원)',xl:'청소하는 사람(명)'});if(h){h.line([[0,0],[n,0]],'#52666d',1.2).line([[0,0],[n,a]],'#40545b',2.6);for(let j=0;j<=n;j++)h.dot(j,r.tot(j),'#8b9aa0',3.5);h.dot(r.ke,r.tot(r.ke),cEQ,6,true).dot(k,r.tot(k),DK,5).done(`청소하는 사람 수에 따른 순편익 합계. 현재 ${mw(r.tot(k))}`);}
     const d=n-c;$('c2n').innerHTML=Math.abs(d)<1e-9?'한 번 청소할 때의 편익과 수고가 같아 합계가 변하지 않는다.':d>0?`합계는 모두 청소할 때 ${mw(a)}으로 가장 크다. ${Math.abs(r.g)<1e-9?'':r.g>0?'균형도 이와 같다.':'그러나 균형에서는 아무도 청소하지 않는다.'}`:`수고가 모두의 편익보다 커서 합계는 아무도 청소하지 않을 때 가장 크다. ${r.g<0?'균형도 이와 같다.':''}`;}
@@ -145,13 +170,38 @@ const LESSON={
    rows([['청소하는 사람(명)',a.k,b.k,df(a.k,b.k)],Q(`<b style="color:${cEQ}">청소하는 사람(만원)</b>`,yn,a.y,b.y),Q('청소하지 않는 사람(만원)',on,a.o,b.o),['<b>모두의 순편익 합계(만원)</b>',zz(a.tot(a.k)),zz(b.tot(b.k)),df(a.tot(a.k),b.tot(b.k))]]);
    read([r.g<-1e-9&&n-c>1e-9?'<b>무임승차:</b> 모두 청소하면 더 좋지만, 각자에게는 청소하지 않는 것이 유리하다.':r.g<-1e-9?`<b>무임승차 문제가 아닌 경우:</b> 청소하지 않는 것이 ${n>1?'모두에게도':'자신에게'} 가장 좋다.`:r.g>1e-9&&s0>0&&c>1+1e-9?'<b>유인의 변화:</b> 갹출한 돈이 청소한 사람에게 돌아가 청소하는 것이 자신에게도 유리하다.':r.g>1e-9?'<b>스스로 청소하는 경우:</b> 수고가 자신의 편익보다 작아 누가 시키지 않아도 청소한다.':null,s0>0?`<b>돈의 이동:</b> 갹출한 돈은 룸메이트 사이에서 오가므로 합계를 바꾸지 않는다.`:null]);
    const got=n*s0;$('calc').innerHTML=(k?`<p>청소하는 사람: 편익 ${zz(k)} − 수고 ${zz(c)}${s0?` + 받는 돈 ${zz(got)} − 내는 돈 ${zz(k*s0)}`:''} = ${zz(r.y)}만원</p>`:'')+(k<n?`<p>청소하지 않는 사람: 편익 ${zz(k)}${s0?` − 내는 돈 ${zz(k*s0)}`:''} = ${zz(r.o)}만원</p>`:'')+`<p>한 명이 청소할 때 자신의 이득: 1 − ${zz(c)}${s0?` + ${zz(s0)} × ${n-1}`:''} = ${zz(r.g)}만원</p><p>모두의 합계: ${zz(k)} × (${n} − ${zz(c)}) = ${zz(r.tot(k))}만원</p>`;}
-  $('mv1').disabled=$('mvA').disabled=done;
+  $('mv1').disabled=$('mvA').disabled=done||!!LESSON.rush;
   /* 안내문이 나타나 그래프의 자리가 달라졌으면 한 번 더 그린다 */
   if(!twice&&(el.clientHeight!==H||el.clientWidth!==W))LESSON.draw(S,true);
  },
- click(b){if(b.id!=='mv1'&&b.id!=='mvA')return;LESSON.note='';const all=b.id==='mvA',v=S.view;
+ click(b){if(b.id==='mvR'){LESSON.stir();return;}if(b.id!=='mv1'&&b.id!=='mvA')return;LESSON.note='';const all=b.id==='mvA',v=S.view;
   if(v===1){const n=arr(S),e=all?settle(n,S.t):{n:hop(n,S.t)||n,c:1};LESSON.tr=[n,e.n];goTo({...S,...put(e.n)},Math.min(1500,500+150*e.c));}
   else if(v===2)goTo({...S,x:road(S.x,S.w,S.be).xe},900);
   else{const r=room(S.k,S.n,S.c,S.s);goTo({...S,k:all?r.ke:r.k+Math.sign(r.ke-r.k)},all?800:0);}}
 };
-Object.assign(window.labTest,{queue,settle,hop,road,room});
+/* 뛰는 손님: 몸을 기울이고 다리를 움직인다. 눈은 가는 쪽을 본다 */
+function crowd(RU,px,by,h,xmax,f){const k=RU.R[RU.k],u=RU.u,go=new Map(k.go.map(m=>[m.z,m])),stand=[],run=[],ease=z=>z<.5?2*z*z:1-(2-2*z)**2/2;
+ const fig=(x,y,c,{lean=0,step=0,look=0,mk='',gasp=0}={})=>{const l=step?Math.sin(step)*h*.16:0;return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${lean.toFixed(1)})">${step?`<path d="M${-h*.07} ${-h*.16}L${-h*.07-l} 0M${h*.07} ${-h*.16}L${h*.07+l} 0" stroke="${c}" stroke-width="${h*.09}" stroke-linecap="round"/>`:''}<g fill="${c}" stroke="#fff" stroke-width="1.4" paint-order="stroke" transform="translate(0 ${step?-h*.1:0})"><rect x="${-h*.2}" y="${-h*.6}" width="${h*.4}" height="${h*(step?.52:.6)}" rx="${h*.15}"/><circle cy="${-h*.8}" r="${h*.17}"/><g fill="#fff" stroke="none"><circle cx="${look*h*.05-h*.055}" cy="${-h*.83}" r="${h*.032}"/><circle cx="${look*h*.05+h*.055}" cy="${-h*.83}" r="${h*.032}"/>${gasp?`<ellipse cx="${look*h*.05}" cy="${-h*.72}" rx="${h*.035}" ry="${h*.045}"/>`:''}</g></g></g>${mk?`<text x="${x+h*.24}" y="${y-h*.86}" font-size="${Math.max(f,h*.3)}" text-anchor="middle" style="fill:${cMV};font-weight:700">${mk}</text>`:''}`;};
+ k.from.forEach((l,i)=>{let np=0;l.forEach((z,p)=>{const m=go.get(z),x0=px(p),y0=by(i);
+  if(!m){const a=ease(Math.max(0,Math.min(1,(u-NOTE-200)/500))),x=x0+(px(np)-x0)*a;np++;stand.push(fig(x,y0,cA,{look:Math.sin(u/260+z*2)}));return;}
+  const e=(u-NOTE-m.d)/m.s,x1=px(m.np),y1=by(m.j);
+  if(e<=0)run.push(fig(x0,y0-Math.abs(Math.sin(u/95+z))*h*.13,cMV,{mk:'!',look:Math.sin(u/70+z)}));
+  else if(e<1){const a=ease(e),cx=Math.min(xmax,Math.max(x0,x1)+(xmax-Math.max(x0,x1))*(.25+.75*m.cx)),cy=by(Math.floor(m.cy)),b=1-a,w=Math.sin(e*Math.PI),X=Math.min(xmax,b*b*x0+2*a*b*cx+a*a*x1+Math.sin(u/110+z*3)*h*.16*w),Y=b*b*y0+2*a*b*cy+a*a*y1,dir=2*b*(cx-x0)+2*a*(x1-cx)>0?1:-1;run.push(fig(X,Y,cMV,{lean:dir*13+Math.sin(u/60+z)*5,step:u/48+z,look:dir,gasp:1}));}
+  else run.push(fig(x1,y1,m.bad?cMV:cA,{mk:m.bad&&u>NOTE+k.run-150?'?!':'',gasp:m.bad,look:Math.sin(u/170+z)}));});});
+ return stand.join('')+run.join('');}
+/* 우르르 몰리기, 멈추기, 손님 흩어 놓기 */
+LESSON.stir=function(){this.note='';if(this.rush){const r=this.rush,k=r.R[r.k];this.halt();if(r.u>=NOTE)r.close();render();return;}
+ cancelAnimationFrame(anim);const n=arr(S),t=S.t=Math.round(S.t);
+ if(queue(n,t).eq){let N=n.reduce((a,b)=>a+b,0)||12,m=[1,4,2,5];for(let i=0;i<300;i++){const c=[0,0,0,0];for(let j=0;j<N;j++)c[pick([0,1,2,3])]++;if(Math.max(...c)<=8&&queue(c,t).mv>=(i<200?Math.min(4,N/3):1)){m=c;break;}}this.hist=null;this.tr=[n,m];goTo({...S,...put(m)},700);return;}
+ const R=rush(n,t),q=queue(n,t),H=this.hist={key:n.join()+'/'+t,all:R.length,hi:[q.max],lo:[Math.min(...q.time)],mv:0,bad:0,one:settle(n,t).c};
+ const self=this,ru={R,k:0,u:0,mx:Math.max(...R.flatMap(r=>r.m)),
+  close(){const r=R[ru.k];if(r.shut)return;r.shut=1;const e=queue(r.m,t);Object.assign(S,put(r.m));H.key=r.m.join()+'/'+t;H.hi.push(e.max);H.lo.push(Math.min(...e.time));H.mv+=r.go.length;H.bad+=r.go.filter(m=>m.bad).length;},
+  msg(){const r=R[ru.k],J=[...new Set(r.go.map(m=>m.j))],c=r.go.length,bad=r.go.filter(m=>m.bad).length,where=J.length===1?`${L4[J[0]]} 줄`:'더 짧아 보이는 줄';
+   if(ru.u>=NOTE+r.run)return bad?`<b style="color:${cMV}">헛걸음!</b> ${J.length===1?`${where}이 ${r.m[J[0]]}명이 되었다. `:''}옮긴 ${c}명 중 ${bad}명은 더 빨라지지 않았다.`:`옮긴 ${c}명이 모두 더 빨라졌다.`;
+   return ru.k===0?`<b>${c}명이 ${where}을 보고 ${c>1?'한꺼번에 ':''}뛰기 시작한다.</b>`:ru.k<3?`<b>이번에는 ${c}명이 ${where}로 몰린다.</b>`:`<b>눈치를 보던 ${c}명이 ${where}로 옮긴다.</b>`;}};
+ if(calm.matches){R.forEach((_,i)=>{ru.k=i;ru.close();});render();return;}
+ this.rush=ru;let t0=performance.now();
+ const step=now=>{if(self.rush!==ru)return;ru.u=Math.max(0,now-t0);const r=R[ru.k];if(ru.u>=NOTE+r.run)ru.close();if(ru.u>=NOTE+r.run+REST){if(ru.k===R.length-1){self.rush=null;render();return;}ru.k++;t0=now;ru.u=0;}render();if(self.rush===ru)anim=requestAnimationFrame(step);};
+ anim=requestAnimationFrame(step);};
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(b&&b.id!=='mvR')LESSON.halt();},true);
+Object.assign(window.labTest,{queue,settle,hop,road,room,stampede,rush});

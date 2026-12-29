@@ -117,6 +117,30 @@ with sync_playwright() as p:
     ok(pg.is_disabled('#mv1') and '한 명도 없다' in pg.inner_text('#st'),'균형에서 단추 멈춤')
     for k in ('n1','n2','n3'):pg.fill(f'#n-{k}','8');pg.press(f'#n-{k}','Tab')
     ok(pg.evaluate('S.n1+S.n2+S.n3+S.n4')==20 and pg.locator('#zn').is_visible(),'손님 20명 한도');pg.click('[data-view="3"]');pg.fill('#n-n','2');pg.press('#n-n','Tab');ok(pg.evaluate('S.k')==2 and pg.input_value('#n-k')=='2','룸메이트 수의 한도');pg.click('#mvA');pg.wait_for_timeout(60);ok(pg.evaluate('S.k')==0,'청소 균형까지')
+    # 1장 우르르 몰리기: 회차마다 손님을 따로 세어, 이득이 있는 손님만 옮겼는지와 균형에서 멈추는지 확인한다
+    n=0
+    for t in range(1,5):
+        for q in ([1,4,2,5],[4,4,4,0],[0,0,0,8],[8,0,8,4],[2,4,3,4],[8,8,4,0],[1,0,0,1],[5,5,5,5]):
+            for R in pg.evaluate('([q,t])=>Array.from({length:12},()=>labTest.rush(q,t))',[q,t]):
+                cur=[list(range(sum(q[:i]),sum(q[:i+1]))) for i in range(4)];n+=1
+                for k,r in enumerate(R):
+                    c=[len(l) for l in cur];cost=lambda j:done(j,c[j],t);ok(r['from']==cur and r['n']==c and r['go'],f'몰리기 이어짐 {q},{t}')
+                    for m in r['go']:ok(cur[m['i']][m['p']]==m['z'] and cost(m['j'])<done(m['i'],m['p'],t) and cost(m['j'])==min(cost(j) for j in range(4) if j!=m['i']),f'몰리기 이유 {q},{t}');ok(r['to'][m['j']][m['np']]==m['z'] and m['bad']==(done(m['j'],m['np'],t)>=done(m['i'],m['p'],t)),f'헛걸음 {q},{t}')
+                    if k<2:ok(len(r['go'])==sum(movers(c,t)),f'처음 두 번은 모두 뜀 {q},{t}')
+                    cur=r['to']
+                ok(not any(movers([len(l) for l in cur],t)) and sorted(sum(cur,[]))==list(range(sum(q))) and len(R)<40,f'몰리기 끝이 균형 {q},{t} {len(R)}')
+    print('1장 우르르 몰리기',n)
+    pg.click('[data-view="1"]');pg.evaluate('labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})');pg.click('#mvR');ok(pg.evaluate('arr(S).join()')=='3,3,3,3' and pg.locator('#c2').is_visible() and '한 명씩' in pg.inner_text('#st') and pg.inner_text('#mvR')=='손님 흩어 놓기','움직임 줄이기: 결과만 표시');pg.click('#mvR');ok(pg.evaluate('!queue(arr(S),S.t).eq&&arr(S).reduce((a,b)=>a+b)')==12 and pg.locator('#c2').is_hidden(),'손님 흩어 놓기')
+    for w,h in ((1366,768),(390,844)):   # 실제로 움직이는 화면: 손님이 그림 밖으로 나가지 않고, 다른 조작을 하면 멈춘다
+        mp=br.new_page(viewport={'width':w,'height':h});me=[];mp.on('pageerror',lambda e:me.append(str(e)));mp.goto(BASE+'equilibrium.html?mode=free');mp.evaluate('labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})');mp.click('#mvR');out=0
+        for i in range(12):
+            mp.wait_for_timeout(180);g=mp.evaluate("(()=>{const B=document.querySelector('#c1').getBoundingClientRect(),P=[...document.querySelectorAll('#c1 svg>g')];return [P.length,P.filter(e=>{const r=e.getBoundingClientRect();return r.right>B.right+2||r.left<B.left-2||r.top<B.top-B.height*.06||r.bottom>B.bottom+B.height*.06}).length,document.documentElement.scrollWidth-innerWidth,!!LESSON.rush]})()");ok(g[0]==12 and not g[1] and g[2]<=2 and g[3],f'몰리기 화면 {w} {g}')
+        mp.click('#mvR');ok(mp.evaluate('!LESSON.rush&&arr(S).reduce((a,b)=>a+b)===12'),f'멈추기 {w}')
+        for how in ('mp.click(\'[data-view="2"]\')','mp.click(\'.modes [data-mode="quiz"]\')','mp.click("#mvA")','mp.click("[data-ui=reset]")','(mp.fill("#n-n1","2"),mp.press("#n-n1","Tab"))'):
+            mp.click('.modes [data-mode="free"]');mp.click('[data-view="1"]');mp.evaluate('labTest.setFree({n1:1,n2:4,n3:2,n4:5,t:2})');mp.click('#mvR');mp.wait_for_timeout(700)
+            if 'mvA' in how:ok(mp.is_disabled('#mvA'),'몰리는 동안 다른 이동 단추 멈춤');continue
+            eval(how);ok(mp.evaluate('!LESSON.rush'),f'몰리기 중단 {how}');z=mp.evaluate('JSON.stringify(S)') if 'fill' in how else 0;mp.wait_for_timeout(300);ok(not z or z==mp.evaluate('JSON.stringify(S)'),'중단 뒤 그대로')
+        ok(not me,f'몰리기 오류 {me}');mp.close()
     pg.click('[data-view="2"]');pg.evaluate('labTest.setFree({x:2,w:2,be:5})');pg.click('#mvA');pg.wait_for_timeout(60);ok(abs(pg.evaluate('S.x')-9)<1e-9 and pg.is_disabled('#mvA'),'고속도로 균형까지');pg.set_viewport_size({'width':1440,'height':900})
     pg.goto(BASE+'market-shift.html')
     n=0
