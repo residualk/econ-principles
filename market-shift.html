@@ -119,6 +119,9 @@ function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
     return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
 function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
 const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+/* 금액 1은 천원이다. won: 문장용 금액(천원 단위 반올림), pw: 가격(10원 단위 반올림) */
+const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
+const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
 let gid=0;
 function Plot(id,o){
   const el=$(id),W=el.clientWidth,H=el.clientHeight,fs=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1),T=o.top??fs*2.1,L=fs*(o.lw??2.9),B=fs*2.9,R=o.right!=null?o.right*fs/13:fs*1.2;
@@ -162,14 +165,14 @@ const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증
 const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
 
 function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><small><span>${c.lo}</span><span>${c.u}</span><span>${c.hi}</span></small></div>`).join('');
-  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+v.toFixed(4);cancelAnimationFrame(anim);
+  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
       if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
       else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
     $('r-'+c.k).addEventListener('input',e=>set(+e.target.value));
     $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
 const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
 function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
-  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);r.value=src[c.k];if(force||document.activeElement!==n)n.value=+src[c.k].toFixed(c.dg||0);r.disabled=n.disabled=lock;}
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.m?Math.round(v/10)*10:+v.toFixed(c.dg||0);r.value=v;if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
   $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
 
 const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
@@ -203,7 +206,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('main button');if
   else if(b.id==='chk')check();
   else if(d.case!=null)goTo({...S,...plain(LESSON.quiz[App.q].cases[+d.case][1])},900);
   else if(d.cont!=null)setMode('free');else if(d.again!=null)again();
-  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+(c.min+c.step*Math.floor(Math.random()*(n+1))).toFixed(4);LESSON.snap?.(T,c.k);}drawP();render();}
+  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+((c.min+c.step*Math.floor(Math.random()*(n+1)))/(c.m||1)).toFixed(4);LESSON.snap?.(T,c.k);}drawP();render();}
   else if(d.view!=null){cancelAnimationFrame(anim);Object.assign(S,LESSON.base,{view:+d.view});setMode(App.mode);}
   else if(d.ev!=null)goTo({...S,...plain(LESSON.events[+d.ev][1])});
   else LESSON.click?.(b);});

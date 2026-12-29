@@ -72,6 +72,11 @@ with sync_playwright() as p:
         if abs(abs(pi)-.5)>.35:ok(r[2][1]==want and r[2][2]==('계속 생산' if q else '조업중단'),f'6장 정답 {P:.2f},{w},{fc} {r[2]} {pi:.2f}')
         ok(r[2][0]==('eq' if abs(q-973)<=1 else 'up' if q>973 else 'dn'),f'6장 생산량 방향 {P:.2f},{w},{fc} {r[2][0]} {q}')
     print('6장 기업 조합',n,'경계 제외',len(note))
+    # 조업중단 안내: 최저 평균가변비용에서 생산할 때의 손실을 독립 계산과 비교한다
+    for P,w,fc in [(.55,72,200),(.6,72,200),(.5,108,400)]:
+        pg.evaluate('o=>labTest.setFree({view:1,...o})',dict(p=P,w=w,fc=fc));q=min(range(300,1000),key=lambda q:CUM[q]/q);L=round(fc+w/72*CUM[q]-P*q);t=pg.inner_text('#bars p')
+        m=__import__('re').search(r'손실이 (?:(\d+)만 ?)?(?:(\d)천 )?원',t);v=int(m[1] or 0)*10+int(m[2] or 0) if m else -99
+        ok(abs(v-L)<=1 and v>fc,f'조업중단 안내 {P},{w},{fc}: {v} / {L} (천원, 반올림 1 허용)')
     for i in range(19):
         x=round(-.3+.05*i,2);r=pg.evaluate('x=>{const n=labTest.lrN(x),m=labTest.market(x,n),s=labTest.market(x,100);return[n,m.P,m.q,s.P,LESSON.own({x},2).map(a=>a.a)]}',x)
         ok(abs(r[1]-LRP)<1e-5 and (r[0]>100)==(x>0) or x==0,f'장기 {x} {r}');ok(x==0 or (r[3]>LRP)==(x>0),f'단기 가격 {x}')
@@ -94,7 +99,7 @@ with sync_playwright() as p:
                     for j,(a,o,fb) in enumerate(asks):
                         ok(set(o)-{a}==set(fb),f'{slug} 문제{q+1}-{j+1} 오답 설명 {set(o)-{a}} {fb}')
                         pg.click(f'[data-j="{j}"][data-o="{next(v for v in o if v!=a) if wrong else a}"]')
-                    pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
+                    pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or '달러' not in pt,f'{slug} 문제{q+1} 달러 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
                     ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
             for v in ([1,2] if slug=='price-and-firm' else [0]):
@@ -107,7 +112,7 @@ with sync_playwright() as p:
             pg.click('.modes [data-mode="free"]')
             for v in ([1,2] if slug=='price-and-firm' else [0]):
                 if v:pg.click(f'[data-view="{v}"]')
-                ks=pg.evaluate('sliders().map(c=>[c.k,c.min,c.max])')
+                ks=pg.evaluate('sliders().map(c=>[c.k,c.min/(c.m||1),c.max/(c.m||1)])')
                 for i,combo in enumerate(itertools.product(*[(a,b) for _,a,b in ks])):
                     pg.evaluate('o=>labTest.setFree(o)',dict(zip([k[0] for k in ks],combo)));look(f'free{v}{i}')
             for u in ['large','detail']:pg.click(f'[data-ui={u}]');pg.wait_for_timeout(80);ok(pg.evaluate(OVER)['x']<=2,f'{slug} {w} {u} 가로 넘침')
