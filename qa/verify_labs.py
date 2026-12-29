@@ -2,7 +2,7 @@
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm','tax-incidence']
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm','tax-incidence','externality']
 ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
@@ -112,6 +112,28 @@ with sync_playwright() as p:
             ok(pg.input_value(f'#n-{b}')=='0' and pg.input_value(f'#n-{a}')=='0.2' and pg.locator('#zn').is_visible(),f'{m} 둘 다 0 처리');pg.fill(f'#n-{b}','1');pg.press(f'#n-{b}','Tab');ok(pg.locator('#zn').is_hidden(),f'{m} 안내 사라짐')
     # 문제의 정답을 계산 결과로 다시 확인한다(감소 폭 문제)
     h=solve_tax(.5,1,1);ok((500-h[4])/500>.5 and (3000-h[3])/3000<.5,'10장 2번 감소 폭');ok(abs(solve_tax(1,1.6,.4)[0]-2.2)<1e-6,'10장 5번 가격')
+    # 9장: 당사자의 선택은 이분법으로, 사회적 잉여는 1단위씩 더해 구한다
+    pg.goto(BASE+'externality.html');n=0
+    for v,x,t in itertools.product((1,2),range(0,201,10),range(0,201,10)):
+        mb=(lambda q:450-.5*q) if v==1 else (lambda q:350-.5*q);mc=lambda q:50+.5*q
+        priv=(lambda q:mb(q)-mc(q)-t) if v==1 else (lambda q:mb(q)+t-mc(q));soc=(lambda q:mb(q)-mc(q)-x) if v==1 else (lambda q:mb(q)+x-mc(q))
+        q=root(priv,0,900);W=lambda z:sum(soc(i+.5) for i in range(round(z)));best=max(range(0,701,10),key=W);wb=W(best);dw=wb-W(q);dw0=wb-W(root((lambda q:mb(q)-mc(q)),0,900));n+=1
+        for pol in ('tax','sub') if v==1 else ('tax',):
+            gov=t*q if (v==1 and pol=='tax') else -t*(400-q) if v==1 else -t*q
+            r=pg.evaluate('([v,x,t,pol])=>{const b=labTest.ext(v,x,t,pol);return[[b.Q,b.Qo,b.P,b.tot,b.gov,b.dwl,b.max],LESSON.own({x,t,pol},v).map(a=>a.a),LESSON.own({x,t,pol},v).flatMap(a=>Object.values(a.fb)).join(" ")]}',[v,x,t,pol]);w=[q,best,mb(q),x*q,gov,dw,wb]
+            ok(all(abs(a-b)<1e-5 for a,b in zip(r[0],w)),f'외부효과 {v},{x},{t},{pol}: {r[0]} {w}')
+            want=['같다' if abs(q-best)<1e-6 else '많다' if q>best else '적다','eq' if abs(dw-dw0)<1e-6 else 'up' if dw>dw0 else 'dn','eq' if t==0 else 'up' if v==1 else 'dn'];ok(r[1]==want,f'9장 정답 {v},{x},{t}: {r[1]} {want}')
+            ok(not __import__('re').search(r'NaN|undefined|(?<![\d,])0만 원|(?<![\d,])(\d[\d,]*(?:만 )?원)에서 \1으로',r[2]),f'9장 설명 {v},{x},{t}: {r[2][:80]}')
+    print('9장 외부효과·정책 조합',n)
+    # 9장: 조건 전체에서 곡선 이름이 그래프 밖으로 나가거나 서로 겹치지 않는지 확인한다
+    bad=[]
+    for w in (1366,390):
+        pg.set_viewport_size({'width':w,'height':768 if w>999 else 900});pg.click('text=자유 조정')
+        for v in (1,2):
+            pg.click(f'[data-view="{v}"]')
+            bad+=[[w,v]+z for z in pg.evaluate('''()=>{const R=[],E=document.querySelector('#c1');for(let x=0;x<=200;x+=20)for(let t=0;t<=200;t+=20){S.x=x;S.t=t;render();const B=E.querySelector('svg').getBoundingClientRect(),L=[...E.querySelectorAll('text')].filter(e=>/^(MB|MC|MSB|MSC|M. \\+.*|최적.*|사중손실)$/.test(e.textContent)).map(e=>[e.textContent,e.getBoundingClientRect()]);
+              L.forEach(([n,r],i)=>{if(r.right>B.right+1||r.left<B.left-1||r.top<B.top-1)R.push([x,t,n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)R.push([x,t,n,m]);});});}return R;}''')]
+    ok(not bad,f'9장 곡선 이름 겹침 {len(bad)}: {bad[:40]}')
     pg.close()
     # 2. 강의 문제: 정답을 고르면 모두 일치하고, 실제 그래프 상태의 방향과도 맞는가. 모든 오답에 설명이 있는가
     for slug in SLUGS:
@@ -133,7 +155,7 @@ with sync_playwright() as p:
                     pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or ('달러' not in pt and '천원' not in pt),f'{slug} 문제{q+1} 단위 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
                     ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
-            for v in ([1,2] if slug=='price-and-firm' else [0]):
+            for v in ([1,2] if slug in ('price-and-firm','externality') else [0]):
                 if v:pg.click(f'[data-view="{v}"]')
                 before=pg.evaluate('JSON.stringify(labTest.S)');k=pg.evaluate('sliders()[0].k');el=pg.locator(f'#n-{k}');el.fill(str(pg.evaluate('sliders()[0].min')));el.press('Tab')
                 ok(pg.evaluate('JSON.stringify(labTest.S)')==before,f'{slug} 예측 전 그래프가 움직임');ok(pg.input_value(f'#r-{k}')==str(pg.evaluate('sliders()[0].min')),f'{slug} 숫자–슬라이더 연동')
@@ -141,7 +163,7 @@ with sync_playwright() as p:
                 for j in range(pg.locator('#pred .seg').count()):pg.locator(f'[data-j="{j}"]').first.click()
                 pg.click('#chk');look(f'own{v}b');ok(pg.evaluate('JSON.stringify(labTest.S)')!=before,f'{slug} 확인 후 그래프가 그대로');pg.click('#pred [data-draw]');look(f'own{v}c')
             pg.click('.modes [data-mode="free"]')
-            for v in ([1,2] if slug=='price-and-firm' else [0]):
+            for v in ([1,2] if slug in ('price-and-firm','externality') else [0]):
                 if v:pg.click(f'[data-view="{v}"]')
                 ks=pg.evaluate('sliders().map(c=>[c.k,c.min/(c.m||1),c.max/(c.m||1)])')
                 for i,combo in enumerate(itertools.product(*[(a,b) for _,a,b in ks])):

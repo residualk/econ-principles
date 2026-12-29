@@ -1,0 +1,335 @@
+<!doctype html>
+<!-- src/build.py가 만든 파일이다. 고칠 때는 src/를 고치고 다시 만든다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>외부효과와 교정 정책</title><meta name="description" content="외부비용과 외부편익이 있는 시장에서 세금과 보조금의 크기가 달라질 때의 결과를 버튼으로 예측하고, 그래프로 확인하는 경제학원론 제9장 시각화 자료입니다.">
+<style>
+/* Interactive Lab UI v1.0 — standalone responsive starter */
+:root{color-scheme:light;--bg:#f2f5f5;--card:#fff;--ink:#153b45;--muted:#52666d;--line:#d2dcdc;--accent:#087d80;--secondary:#b76849;font:13px/1.45 system-ui,"Malgun Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lab-header{background:#153b45;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex-wrap:wrap}.lab-header h1{font-size:19px;margin:0}.lab-actions{display:flex;gap:6px;flex-wrap:wrap}.lab-actions button{background:#28515a;color:#fff;border:1px solid #78969d;border-radius:4px;padding:5px 9px}
+.lab{max-width:1600px;margin:auto;padding:8px 12px}.lab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.lab-kpis>div,.lab-panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}.lab-kpis output{display:block;font-size:21px;font-weight:700;color:var(--accent)}.lab-grid{display:grid;grid-template-columns:240px minmax(0,1fr) 280px;gap:8px;align-items:start}.lab-panel h2{font-size:15px;margin:0 0 8px}.lab-panel p{margin:5px 0}.lab-input{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:5px;align-items:center;margin-bottom:9px}.lab-input label{grid-column:1/-1}.lab-input input{width:100%;min-width:0;accent-color:var(--accent)}.lab-panel svg,.lab-panel canvas{display:block;max-width:100%;height:auto;margin:auto}.lab-chart svg{width:100%;max-height:calc(100vh - 195px);min-height:150px}.lab-chart-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lab-panel table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.lab-panel td,.lab-panel th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.lab-panel td:first-child,.lab-panel th:first-child{text-align:left}.lab-note{color:var(--muted);font-size:12px}.lab-details{margin-top:8px}.lab-large{font-size:15px}.lab-large .lab-panel h2{font-size:17px}
+@media(min-width:1000px){html:not(.embed):not(.detail) .lab-panel{max-height:calc(100dvh - 145px);overflow:auto}html:not(.detail) .lab-details:not([open]){display:block}}
+html.detail .lab-grid{grid-template-columns:240px minmax(0,1fr)}html.detail .lab-results{grid-column:2}html.detail .lab-chart svg{max-height:none}
+@media(max-width:999px){.lab-grid,html.detail .lab-grid{grid-template-columns:minmax(0,1fr)}html.detail .lab-results{grid-column:auto}.lab-chart svg{max-height:420px}.lab-panel{max-height:none;overflow:visible}}
+@media(max-width:599px){.lab-chart-pair{grid-template-columns:1fr}.lab-header h1{font-size:16px}.lab{padding:6px}.lab-input{grid-template-columns:minmax(0,1fr) 80px}}
+html.embed .lab-panel{max-height:none;overflow:visible}html.embed .lab-chart svg{max-height:440px}
+@media print{.lab-actions,.lab-controls{display:none}.lab-grid,html.detail .lab-grid{display:block}.lab-panel{break-inside:avoid;max-height:none!important;overflow:visible!important}}
+
+/* Embedded tablet: preserve readable charts and controls without stacking all panels. */
+@media screen and (min-width:680px) and (max-width:999px){
+  html.embed .lab-header{padding:6px 10px}
+  html.embed .lab-header h1{font-size:17px}
+  html.embed .lab{padding:8px 10px}
+  html.embed:not(.detail) .lab-grid{grid-template-columns:220px minmax(0,1fr)}
+  html.embed:not(.detail) .lab-results{grid-column:1/-1}
+  html.embed:not(.detail) .lab-chart svg{max-height:385px}
+  html.embed.detail .lab-grid{grid-template-columns:minmax(0,1fr)}
+  html.embed.detail .lab-chart svg{max-height:none}
+}
+/* 예측–확인 화면. 공통 lab-ui.css 뒤에 온다. */
+:root{--blue:#1f619c;--rust:#b5521b;--green:#087d80;--violet:#5142a0;--grid:#e3eaea;--wash:#eaf6f5}
+body{word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.pl{display:grid;grid-template-columns:270px minmax(0,1fr) 430px;grid-template-areas:"ctrl mid side";gap:8px;max-width:1680px;margin:auto;padding:8px 12px}
+#ctrl{grid-area:ctrl}#mid{grid-area:mid}#side{grid-area:side}
+#ctrl,#mid,#side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.pl .lab-panel{padding:11px 13px;max-height:none!important;overflow:visible!important}
+.pl .lab-panel h2{margin:0 0 7px}
+.pl .grow{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pl button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:6px 9px;line-height:1.3}
+.pl button:hover:not(:disabled){border-color:var(--accent)}
+.pl button:disabled{cursor:default}
+.pl button.main{background:#0a6e70;border-color:#0a6e70;color:#fff;font-weight:700;padding:8px 14px}
+.pl button.main:disabled{background:#dfe7e7;border-color:#dfe7e7;color:#6b7c81}
+.ch{position:relative;flex:1 1 0;min-height:0}
+.ch svg{position:absolute;inset:0;max-width:none;margin:0;overflow:visible}
+.ct{font-weight:700;margin:0 0 3px}.ct span{font-weight:400;color:var(--muted)}
+.ch text{fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.ch text.tick,.ch text.ax{fill:var(--muted)}.ch text.m{font-family:"Times New Roman",Times,serif;font-style:italic;font-weight:700}
+.sl{margin-bottom:9px;--k:var(--accent)}
+.sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
+.sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
+.sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
+.sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
+.views{display:flex;gap:5px;margin-bottom:7px}.views button{flex:1;font-weight:700}
+.mn{display:flex;gap:5px;align-items:center;margin-bottom:8px}.mn button{min-width:31px;padding:5px}
+.mn button[aria-current=true]{border-color:#153b45;box-shadow:inset 0 0 0 1px #153b45;font-weight:700}.mn button.done{background:var(--wash);color:#086568}
+.mn{flex-wrap:wrap}.mn span{margin-left:auto;color:var(--muted)}.pl .mn button.main{padding:5px 11px}
+.sf{display:grid;grid-template-columns:52px minmax(0,1fr);gap:7px 9px;align-items:center}.sf label{font-weight:700}.sf input{border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;color:var(--ink);background:#fff;font-size:max(1em,14px)}#stx{width:100%;border:1px solid var(--line);border-radius:5px;font:12px/1.45 ui-monospace,Consolas,monospace;padding:6px}
+.sit{background:var(--wash);border-radius:6px;padding:9px 11px;margin:0 0 9px!important;line-height:1.6}
+.q{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.q p{margin:0!important;font-weight:700;line-height:1.35}.q.wide{display:block}.q.wide p{margin-bottom:4px!important}
+.seg{display:flex;gap:4px}.seg button{flex:1 1 0;padding:7px 2px}
+.seg button[aria-pressed=true]{border-color:#b5521b;background:#fdf1e9;font-weight:700;box-shadow:inset 0 0 0 1px #b5521b}
+.seg button.ok{border-color:#087d80;background:#e4f4f2;color:#075e60;font-weight:700;box-shadow:inset 0 0 0 1px #087d80}
+.seg button.no{border-color:#b5521b;background:#fff;color:#8c3f14;text-decoration:line-through;box-shadow:none}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.evs button{text-align:left}.evs button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);font-weight:700}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.fb{border-left:3px solid var(--secondary);padding:2px 0 2px 9px;margin:7px 0!important;line-height:1.55}
+.why{line-height:1.6;margin:8px 0 0!important}
+.pl table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pl td,.pl th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right}
+.pl td:first-child,.pl th:first-child{text-align:left}#res table:first-child :is(th,td):not(:first-child){white-space:nowrap}.pl th{color:var(--muted);font-weight:600}
+.now{font-weight:700}.up{color:#a34613;font-weight:700}.dn{color:var(--blue);font-weight:700}.eq{color:var(--muted)}
+.read{margin:9px 0 0;padding-left:17px;line-height:1.6}.read li{margin-bottom:3px}
+.lab-details summary{cursor:pointer;font-weight:700;color:#086568;padding:3px 0}
+.calc{line-height:1.65}.calc td,.calc th{padding:3px}.calc tr.best td{background:var(--wash);font-weight:700}
+.wait{color:var(--muted);line-height:1.6;margin:0!important}
+.tal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0 0 6px}.tal b{font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;overflow:auto;max-height:130px}.m-free #logbox,.m-quiz #rd{display:none}.log li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}.log b{white-space:nowrap;letter-spacing:1px}
+#explain{display:none}html.detail #explain{display:block;max-width:1656px;margin:0 auto 20px;padding:16px 20px;line-height:1.8}
+#explain h2{font-size:1.15rem;margin:0 0 6px}#explain h3{margin:12px 0 2px;font-size:1.03rem}#explain p{margin:0 0 5px;max-width:92ch}
+@media(min-width:1000px){.pl{height:calc(100dvh - 50px);min-height:640px}html.detail .pl,html.embed .pl{height:760px}#side,#ctrl{overflow:auto}#ctrl>*{flex:none}#logbox{flex:0 1 auto!important;min-height:112px;overflow:auto!important}}
+@media(min-width:1000px) and (max-height:820px){.pl .lab-panel{padding:8px 12px}.pl .lab-panel h2{margin-bottom:4px}.sit{padding:7px 10px;margin-bottom:7px!important;line-height:1.5}.q{margin-bottom:4px}.seg button{padding:5px 2px}.why,.fb,.read{line-height:1.45}.fb{margin:5px 0!important}.row{margin-top:6px}.modes,.mn{margin-bottom:6px}.pl td,.pl th{padding:3px}.sl{margin-bottom:6px}#pad{height:150px!important}}
+@media(min-width:1000px) and (max-width:1250px){.pl{grid-template-columns:232px minmax(0,1fr) 340px}.q{grid-template-columns:86px minmax(0,1fr)}}
+@media(max-width:999px){.pl{grid-template-columns:minmax(0,1fr) 258px;grid-template-areas:"mid mid" "side ctrl"}.pl .grow{flex:none}.ch{flex:none;height:350px}.duo .ch{height:300px}.m-free .pl{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side"}}
+@media(max-width:679px){.pl,.m-free .pl{display:flex;flex-direction:column;padding:6px}#mid{order:1}#side{order:2}#ctrl{order:3}.m-free #ctrl{order:2}.m-free #side{order:3}.m-own #ctrl{order:2}.m-own #side{order:3}
+ .ch{height:310px}.pl button{min-height:40px}.sl input[type=range]{height:30px}.sl input[type=number]{font-size:16px;min-height:38px}.q{grid-template-columns:92px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#pad{height:165px;flex:none}#padbox .lab-note{margin:0 0 4px}@media(min-width:1000px) and (max-height:820px){#pad{height:124px!important}#logbox{min-height:84px!important}}#c1{min-height:200px}.br{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;margin-bottom:4px;font-weight:700}.br div{display:flex;height:23px;background:#edf2f2;border-radius:3px;overflow:hidden}.br i{font-style:normal;color:#fff;line-height:23px;padding-left:7px;white-space:nowrap;overflow:hidden}#bars{margin-top:8px}#bars p{margin:3px 0 0}@media(max-width:999px){#c1{height:400px}}@media(max-width:679px){#c1{height:330px}}
+</style></head><body>
+<header class="lab-header"><h1>외부효과와 교정 정책</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main><div class="pl">
+<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div class="views" id="vw" role="group" aria-label="시장 선택"><button data-view="1">전기시장</button><button data-view="2">교육시장</button></div><div class="views" id="pw" role="group" aria-label="정책의 종류"><button data-pol="tax">세금</button><button data-pol="sub">감축 보조금</button></div><div id="sl"></div><p class="lab-note" id="lock"></p><p class="lab-note">금액은 학습용 가상 수치이다.</p></section><section class="lab-panel" id="padbox"><h2>정책의 크기와 사중손실</h2><p class="lab-note" id="padn"></p><div class="ch" id="pad"></div></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
+<div id="mid"><section class="lab-panel grow"><h2 id="c0"></h2><div class="ch" id="c1"></div><div id="bars"></div></section></div>
+<div id="side"><section class="lab-panel"><div class="modes" role="group" aria-label="활동 선택"><button data-mode="quiz" aria-pressed="true">강의 문제</button><button data-mode="own" aria-pressed="false">내 조건으로 예측</button><button data-mode="free" aria-pressed="false">자유 조정</button></div><div id="pred"></div></section>
+<section class="lab-panel"><h2>결과</h2><p class="wait" id="wait">예측을 고르고 확인하면 그래프가 움직이고 결과가 나타난다.</p><div id="res" hidden><table><thead><tr><th></th><th>처음</th><th>변화 후</th><th>변화</th></tr></thead><tbody id="rt"></tbody></table><ul class="read" id="rd"></ul><details class="lab-details"><summary>계산으로 확인</summary><div class="calc" id="calc"></div></details></div></section></div>
+</div><section id="explain" class="lab-panel"><h2>계산 방법과 가정</h2><p>강의안의 두 시장을 그대로 쓴다. 전기시장의 균형은 250원에서 400억 kWh이고, 1kWh당 100원의 외부비용을 고려한 사회적 최적은 300억 kWh이다. 교육시장의 균형은 200만원에서 300만 년이고, 1년당 100만원의 외부편익을 고려한 사회적 최적은 400만 년이다. 한계편익과 한계비용은 강의안 그래프의 직선이다.</p><h3>외부효과의 내부화</h3><p>생산자나 소비자는 자신의 비용과 편익만 고려한다. 세금이나 보조금이 한계외부비용이나 한계외부편익과 같으면 당사자가 사회 전체의 비용과 편익을 고려한 것과 같은 선택을 한다. 정책의 크기가 외부효과와 다르면 그 차이만큼 비효율이 남는다.</p><h3>세금과 감축 보조금</h3><p>감축 보조금은 정책이 없을 때의 생산량인 400억 kWh에서 줄인 만큼 지급한다. 1단위를 더 생산하면 보조금을 포기해야 하므로 생산자의 선택은 세금을 낼 때와 같다. 기업의 수는 변하지 않는 것으로 가정한다. 보조금을 받으려고 새로운 기업이 들어오거나 생산량을 부풀리는 경우는 고려하지 않는다.</p><h3>한계외부비용</h3><p>생산량과 관계없이 일정하다고 가정한다. 현실에서는 외부효과의 크기를 정확히 측정하기 어렵다. 정책의 크기를 잘못 정했을 때의 결과를 비교하는 것은 이 때문이다.</p><h3>금액의 단위</h3><p>1원에 1억 kWh를 곱하거나 1만원에 1만 년을 곱하면 모두 1억원이 된다.</p></section></main>
+<script>
+/* UI only; model is supplied by the individual page. */
+(()=>{const root=document.documentElement,bar=document.querySelector('.lab-actions');let last=0;
+if(parent!==window)root.classList.add('embed');
+function report(force=false){if(parent===window)return;const h=Math.ceil(document.body.getBoundingClientRect().height);if(force||Math.abs(h-last)>2){last=h;parent.postMessage({type:'econviz-height',h},'*');}}
+bar?.addEventListener('click',e=>{const b=e.target.closest('button[data-ui]');if(!b)return;switch(b.dataset.ui){case 'detail':{const on=root.classList.toggle('detail');b.textContent=on?'한 화면 보기':'상세 보기';b.setAttribute('aria-pressed',String(on));document.querySelectorAll('.lab-details').forEach(d=>{if(on){d.dataset.wasOpen=String(d.open);d.open=true;}else{d.open=d.dataset.wasOpen==='true';delete d.dataset.wasOpen;}});break;}case 'large':{const on=root.classList.toggle('lab-large');b.setAttribute('aria-pressed',String(on));break;}case 'reset':document.dispatchEvent(new Event('lab-reset'));break;case 'full':if(document.fullscreenElement)document.exitFullscreen?.();else root.requestFullscreen?.().catch(()=>{});break;}requestAnimationFrame(()=>report());});
+if(window.ResizeObserver)new ResizeObserver(()=>report()).observe(document.body);
+window.addEventListener('resize',()=>report());window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='econviz-ping')report(true);});document.fonts?.ready.then(()=>report());report(true);
+window.bindLabNumber=(range,number,render)=>{const a=document.getElementById(range),b=document.getElementById(number);function sync(source){let v=Number(source.value);if(!Number.isFinite(v)||source.value===''){b.value=a.value;return;}v=Math.max(+a.min,Math.min(+a.max,v));a.value=String(v);b.value=a.value;render();}a.addEventListener('input',()=>sync(a));b.addEventListener('change',()=>sync(b));return ()=>sync(a);};
+})();
+</script>
+<script>
+const LAB={"slug": "externality", "ch": "제9장", "title": "외부효과와 교정 정책"};
+/* 결과 파일의 확인코드. 학생 화면과 확인 페이지가 함께 쓴다. 브라우저에서 계산하므로 실수나 단순 수정만 걸러낸다. */
+const RESULT={salt:'econ-principles/1',
+  hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(const c of new TextEncoder().encode(s)){a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+    const h=((a>>>0).toString(32)+(b>>>0).toString(32)).toUpperCase().padStart(10,'0').slice(0,10);return h.slice(0,5)+'-'+h.slice(5);},
+  sign(o){const {code,...r}=o;return RESULT.hash(RESULT.salt+JSON.stringify(r));},
+  /* 글 안의 결과 자료를 모두 찾는다. 읽을 수 없으면 빈 배열이다. */
+  parse(t){const out=[];for(const m of t.matchAll(/\{"v":1,"lab":.*?"code":"[0-9A-Z-]+"\}/g)){try{const o=JSON.parse(m[0]);if(typeof o.id==='string'&&typeof o.name==='string'&&Array.isArray(o.r))out.push(o);}catch{}}return out;}};
+/* 예측–확인 공통 모듈: 그래프, 조건 입력, 세 가지 활동, 예측 기록. 경제모형은 각 주제의 LESSON이 제공한다. */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 단조 3차 보간(PCHIP). 양 끝의 기울기는 끝 구간의 평균 기울기를 쓴다. */
+function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
+  for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i];}
+  m[0]=d[0];m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++)if(d[i-1]*d[i]<=0)m[i]=0;else{const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];m[i]=(a+b)/(a/d[i-1]+b/d[i]);}
+  return x=>{if(x<=xs[0])return ys[0]+m[0]*(x-xs[0]);if(x>=xs[n-1])return ys[n-1]+m[n-1]*(x-xs[n-1]);
+    let i=0;while(x>xs[i+1])i++;const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
+function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
+const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+/* 모형 안의 금액 1은 천원이다. won: 문장용 금액(7만 2천 원), man: 그래프·표용 만원 단위(7.2), pw: 가격(10원 단위 반올림) */
+const man=v=>{const w=Math.round(v)/10;return nf(w,w%1?1:0);};
+const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
+const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
+let gid=0;
+function Plot(id,o){
+  const el=$(id),W=el.clientWidth,H=el.clientHeight,fs=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1),T=o.top??fs*2.1,L=fs*(o.lw??2.9),B=fs*2.9,R=o.right!=null?o.right*fs/13:fs*1.2;
+  if(!W||!H)return null;
+  const [x0,x1]=o.x,[y0,y1]=o.y,X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-B-T),cid='g'+(++gid),k=fs/14;
+  let s=`<defs><clipPath id="${cid}"><rect x="${L}" y="${T-2}" width="${W-L-R}" height="${H-B-T+2}"/></clipPath></defs>`,top='';
+  const xt=(W<430&&o.xt2)||o.xt,pts=p=>p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  for(let v=x0;v<=x1+1e-9;v+=xt)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--grid)"/><text class="tick" x="${X(v)}" y="${H-B+fs*1.2}" font-size="${fs*.93}" text-anchor="middle">${(o.xf||nf)(v)}</text>`;
+  for(let v=y0;v<=y1+1e-9;v+=o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="tick" x="${L-6}" y="${Y(v)+fs*.33}" font-size="${fs*.93}" text-anchor="end">${(o.yf||nf)(v)}</text>`;
+  s+=`<path d="M${L} ${T-3}V${H-B}H${W-R}" fill="none" stroke="#52666d" stroke-width="1.3"/><text class="ax" x="2" y="${fs*.95}" font-size="${fs*.95}">${o.yl}</text><text class="ax" x="${W-R}" y="${H-3}" font-size="${fs*.95}" text-anchor="end">${o.xl}</text>`;
+  const sub=t=>String(t).replace(/_(\w+|\*)/g,(m,a)=>`<tspan dy="${fs*.28}" font-size="${fs*.75}">${a}</tspan><tspan dy="${-fs*.28}">\u200b</tspan>`);
+  const g={X,Y,W,H,L,R,T,B,fs,
+    line(p,c,w=2.4,x=''){s+=`<path clip-path="url(#${cid})" d="${pts(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;return g},
+    fn(f,a,b,c,w,x,n=90){const p=[];for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;p.push([u,f(u)]);}return g.line(p,c,w,x)},
+    area(p,c,op=.16){s+=`<path clip-path="url(#${cid})" d="${pts(p)}Z" fill="${c}" fill-opacity="${op}"/>`;return g},
+    drop(x,y,c='#8b9aa0'){s+=`<path d="M${L} ${Y(y)}H${X(x)}V${H-B}" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 3"/>`;return g},
+    dot(x,y,c,r=5,h=false){top+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="1.6"/>`;return g},
+    text(x,y,t,c,a='start',dx=0,dy=0,cl='',z=1){top+=`<text class="${cl}" x="${X(x)+dx*k}" y="${Y(y)+dy*k}" font-size="${fs*z}" text-anchor="${a}" style="${c?'fill:'+c:''}">${sub(t)}</text>`;return g},
+    raw(t){top+=t;return g},
+    span(xa,xb,y,c,t,below){const a=X(Math.min(xa,xb)),b=X(Math.max(xa,xb)),yy=Y(y),q=below?1:-1;if(b-a<3)return g;top+=`<path d="M${a} ${yy+q*4}v${q*5}H${b}v${-q*5}" fill="none" stroke="${c}" stroke-width="1.6"/><text x="${(a+b)/2}" y="${yy+q*(below?fs*1.75:fs*1.05)}" font-size="${fs}" text-anchor="middle" style="fill:${c};font-weight:700">${t}</text>`;return g},
+    arrow(xa,ya,xb,yb,c){const a=X(xa),b=Y(ya),e=X(xb),f=Y(yb),l=Math.hypot(e-a,f-b);if(l<13)return g;const u=(e-a)/l,v=(f-b)/l,z=8;top+=`<path d="M${a} ${b}L${e-u*z} ${f-v*z}" stroke="${c}" stroke-width="2.4"/><path d="M${e} ${f}L${e-u*z-v*z*.6} ${f-v*z+u*z*.6}L${e-u*z+v*z*.6} ${f-v*z-u*z*.6}Z" fill="${c}"/>`;return g},
+    done(label){el.innerHTML=`<svg role="img" aria-label="${esc(label)}" width="${W}" height="${H}">${s}${top}</svg>`}};
+  return g;}
+
+/* S: 그래프에 보이는 상태, T: '내 조건으로 예측'에서 정해 둔 조건(확인 전에는 그래프에 나타나지 않는다) */
+let S={},T={},anim=0,log=[];
+const App={mode:'quiz',q:0,picks:{},checked:false,done:new Set()};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const hiding=()=>App.mode!=='free'&&!App.checked;
+const sliders=()=>LESSON.sliders.filter(c=>(c.view==null||c.view===S.view)&&(!c.only||c.only===App.mode));
+const plain=o=>{const r={};for(const k in o)r[k]=o[k];return r;};
+function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.keys(t).filter(k=>typeof t[k]==='number'&&k!=='view');
+  for(const k in t)if(typeof t[k]==='string')S[k]=t[k];
+  if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
+  if(calm.matches||!ms){Object.assign(S,t);render();return;}
+  const from={...S},t0=performance.now();
+  const step=n=>{const u=Math.min(1,(n-t0)/ms),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);}
+const mark=(a,b,dg)=>{const r=v=>+v.toFixed(dg),d=r(b)-r(a);return Math.abs(d)<1e-9?'eq':d>0?'up':'dn';};
+const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${nf(Math.abs(+b.toFixed(dg)-+a.toFixed(dg)),dg)}${u}</span>`;};
+const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
+const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
+
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.step%1?1:0)}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
+  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
+      if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
+      else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
+    $('r-'+c.k).addEventListener('input',e=>set(+e.target.value));
+    $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
+const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
+function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.r?Math.round(v/c.r)*c.r:+v.toFixed(c.dg||0);r.value=+v.toFixed(4);if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
+  $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
+
+const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
+function setMode(m){Sub.open=false;cancelAnimationFrame(anim);const keep=App.mode==='own'&&!App.checked?null:S;App.mode=m;App.picks={};App.checked=false;
+  document.body.className='m-'+m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);
+  if(m==='quiz'){openQ(App.q);return;}
+  if(m==='own'){const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});T={...S,...LESSON.first?.(S.view)};}
+  else if(!keep)Object.assign(S,LESSON.base,S.view?{view:S.view}:{});
+  buildControls();drawP();render();}
+function openQ(i){Sub.open=false;App.q=i;App.picks={};App.checked=false;cancelAnimationFrame(anim);Object.assign(S,LESSON.base,LESSON.quiz[i].from||{});buildControls();drawP();render();}
+function again(draw=true){App.picks={};App.checked=false;const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});if(draw){drawP();render();}}
+function check(){const A=asks();App.checked=true;const ok=A.map((a,j)=>App.picks[j]===a.a);
+  log.unshift({t:App.mode==='quiz'?'강의 문제 '+(App.q+1):LESSON.cond(T,S.view),v:A.map(a=>a.n||a.q),ok});
+  if(App.mode==='quiz'){App.done.add(App.q);Sub.record(App.q,A);}App.shown=A;drawP();drawLog();goTo({...S,...plain(App.mode==='quiz'?LESSON.quiz[App.q].set:LESSON.target?LESSON.target(T,S.view):T)},1100);}
+/* 틀린 항목의 설명. 이유가 같은 항목은 한 번만 적는다. */
+function fbs(A){const m=new Map();A.forEach((a,j)=>{const t=App.picks[j]!==a.a&&a.fb?.[App.picks[j]];if(t)m.set(t,[...(m.get(t)||[]),a.n||a.q]);});return[...m];}
+function drawP(){if(Sub.open&&App.mode==='quiz'){drawSubmit();return;}const m=App.mode,box=$('pred');if(m==='free'){box.innerHTML='<p class="wait">예측 없이 조건을 바꾸며 결과를 바로 본다. 먼저 결과를 짐작해 보려면 위에서 다른 활동을 고른다.</p>'+(LESSON.free||'');return;}
+  const q=LESSON.quiz[App.q],A=App.checked?App.shown:asks(),n=Object.keys(App.picks).length;
+  box.innerHTML=(m==='quiz'?`<div class="mn">${LESSON.quiz.map((_,i)=>`<button data-q="${i}" aria-current="${i===App.q}" class="${App.done.has(i)?'done':''}" aria-label="강의 문제 ${i+1}">${i+1}</button>`).join('')}<span>${App.done.size}/${LESSON.quiz.length} 확인</span><button data-submit class="${App.done.size===LESSON.quiz.length?'main':''}">결과 제출</button></div><p class="sit">${q.t}</p>`
+     :`<p class="sit"><b>내가 정한 조건:</b> ${LESSON.cond(T,S.view)}. ${LESSON.ownText(S.view)}</p>`)+
+   A.map((a,j)=>{const os=a.o||['up','eq','dn',...(q.unsure&&m==='quiz'?['?']:[])];return `<div class="q ${os.length>3?'wide':''}"><p id="q${j}">${a.q}</p><div class="seg" role="group" aria-labelledby="q${j}">${os.map(o=>{const p=App.picks[j]===o,c=App.checked?(o===a.a?'ok':p?'no':''):'';return `<button data-j="${j}" data-o="${esc(o)}" aria-pressed="${p}" class="${c}" ${App.checked?'disabled':''}>${label(a,o)}${App.checked&&o===a.a?' ✓':''}</button>`}).join('')}</div></div>`}).join('')+
+   (App.checked?`<p class="why" aria-live="polite"><b>예측 ${A.length}개 중 ${A.filter((a,j)=>App.picks[j]===a.a).length}개가 결과와 일치한다.</b> ${m==='quiz'?q.why:''}</p>`+
+      fbs(A).map(([t,n])=>`<p class="fb"><b>${n.join(', ')}:</b> ${t}</p>`).join('')+
+      `<div class="row">${m==='quiz'?(q.cases||[]).map((c,k)=>`<button data-case="${k}">${c[0]}</button>`).join('')+(App.q<LESSON.quiz.length-1?`<button class="main" data-q="${App.q+1}">다음 문제</button>`:'<button class="main" data-mode="own">내 조건으로 예측하기</button>'):`<button class="main" data-again>조건을 바꿔 다시 예측</button><button data-draw>조건 뽑기</button>`}<button data-cont>자유 조정으로 이어 보기</button></div>`
+    :`<div class="row"><button class="main" id="chk" ${n<A.length?'disabled':''}>그래프로 확인하기</button>${m==='own'?'<button data-draw>조건 뽑기</button>':''}${n<A.length?`<span class="eq">${A.length-n}개를 더 고른다</span>`:''}</div>`);}
+function drawLog(){const by={};for(const r of log)r.v.forEach((v,i)=>{(by[v]??=[0,0])[1]++;if(r.ok[i])by[v][0]++;});
+  $('log').innerHTML=log.length?`<div class="tal">${Object.entries(by).map(([k,[a,b]])=>`<span>${esc(k)}</span><b>${a}/${b}</b>`).join('')}</div><ul class="log">${log.slice(0,12).map(r=>`<li><span>${esc(r.t)}</span><b aria-label="${r.ok.map(o=>o?'일치':'불일치').join(', ')}">${r.ok.map(o=>o?'○':'×').join('')}</b></li>`).join('')}</ul>`:'<p class="wait">예측을 확인하면 항목별 일치 횟수가 쌓인다. 이 화면에만 남고 제출되지 않는다.</p>';}
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(!b)return;const d=b.dataset;
+  if(d.mode)setMode(d.mode);else if(d.q!=null)openQ(+d.q);
+  else if(d.j!=null){App.picks[d.j]=d.o;drawP();document.querySelector(`[data-j="${d.j}"][data-o="${CSS.escape(d.o)}"]`)?.focus();}
+  else if(b.id==='chk')check();
+  else if(d.case!=null)goTo({...S,...plain(LESSON.quiz[App.q].cases[+d.case][1])},900);
+  else if(d.cont!=null)setMode('free');else if(d.again!=null)again();
+  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+((c.min+c.step*Math.floor(Math.random()*(n+1)))/(c.m||1)).toFixed(4);LESSON.snap?.(T,c.k);}drawP();render();}
+  else if(d.view!=null){cancelAnimationFrame(anim);Object.assign(S,LESSON.base,{view:+d.view});setMode(App.mode);}
+  else if(d.ev!=null)goTo({...S,...plain(LESSON.events[+d.ev][1])});
+  else LESSON.click?.(b);});
+document.addEventListener('lab-reset',()=>{log=[];App.done.clear();Sub.reset();App.q=0;S={...LESSON.base};LESSON.onReset?.();setMode('quiz');drawLog();});
+function render(){LESSON.draw(S);renderControls();$('res').hidden=hiding();$('rd').hidden=App.mode==='own'&&App.checked&&fbs(App.shown).length>0;$('wait').hidden=!hiding();
+  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>typeof t[k]==='string'?S[k]===t[k]:Math.abs(S[k]-t[k])<1e-6));});
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===S.view));
+  document.querySelectorAll('[data-free]').forEach(b=>b.hidden=App.mode!=='free');}
+const rows=r=>$('rt').innerHTML=r.map(([n,a,b,c])=>`<tr><td>${n}</td><td>${a}</td><td class="now">${b}</td><td>${c}</td></tr>`).join('');
+const read=l=>$('rd').innerHTML=l.filter(Boolean).map(t=>`<li>${t}</li>`).join('');
+/* 주소 끝에 ?mode=own 또는 ?mode=free를 붙이면 그 활동으로 바로 열린다. */
+function start(){S={...LESSON.base};const m=new URLSearchParams(location.search).get('mode');setMode(['own','free'].includes(m)?m:'quiz');drawLog();new ResizeObserver(()=>{if(S.view||LESSON)render();}).observe($('mid'));
+  document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(render));document.querySelector('[data-ui=detail]').addEventListener('click',()=>requestAnimationFrame(render));}
+/* 검수용: 실제 화면이 쓰는 상태와 계산 함수를 그대로 내보낸다. */
+window.labTest={get S(){return{...S}},get App(){return App},get T(){return{...T}},get log(){return log},setFree(o){if(App.mode!=='free')setMode('free');Object.assign(S,o);render();}};
+/* 강의 문제 결과 파일. 첫 예측만 기록하며, 학번과 이름은 학생이 저장하는 파일에만 들어간다(서버로 보내지 않는다). */
+const newRun=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const Sub={open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null,
+  reset(){Object.assign(Sub,{open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null});},
+  record(q,A){Sub.tries[q]=(Sub.tries[q]||0)+1;Sub.made=null;if(!Sub.first[q])Sub.first[q]={at:Date.now(),v:A.map((a,j)=>[a.q,label(a,App.picks[j]),label(a,a.a),App.picks[j]===a.a?1:0])};},
+  left(){return LESSON.quiz.map((_,i)=>i).filter(i=>!Sub.first[i]);}};
+const when=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+function makeResult(id,name){const at=Sub.first.map(f=>f.at),o={v:1,lab:LAB.slug,ch:LAB.ch,t:LAB.title,id,name,run:Sub.run,s:Math.min(...at),e:Math.max(...at),r:Sub.first.map((f,i)=>({n:Sub.tries[i],v:f.v}))};
+  o.code=RESULT.sign(o);const all=o.r.flatMap(r=>r.v),ok=all.filter(v=>v[3]).length,td=s=>String(s).replace(/\|/g,'／');
+  const md=`# 강의 문제 결과: ${o.ch} ${o.t}\n\n- 학번: ${id}\n- 이름: ${name}\n- 강의 문제: ${o.r.length}/${LESSON.quiz.length} 완료\n- 첫 예측 일치: ${ok}/${all.length}\n- 예측한 시간: ${when(o.s)} ~ ${when(o.e)}\n- 확인코드: ${o.code}\n\n| 문제 | 항목 | 첫 예측 | 결과 | 일치 |\n|---|---|---|---|---|\n${o.r.flatMap((r,i)=>r.v.map(v=>`| ${i+1} | ${td(v[0])} | ${td(v[1])} | ${td(v[2])} | ${v[3]?'○':'×'} |`)).join('\n')}\n\n아래는 확인용 자료이다. 고치지 말고 그대로 제출한다.\n\n\`\`\`\n${JSON.stringify(o)}\n\`\`\`\n`;
+  return{md,file:`경제학원론_${o.ch}_${id}_${name.replace(/\s+/g,'')}.md`,ok,n:all.length};}
+function drawSubmit(){const L=Sub.left(),m=Sub.made;
+  $('pred').innerHTML=`<h2 style="margin:4px 0 6px">결과 제출</h2>`+(L.length?`<p class="sit">아직 확인하지 않은 문제가 있다. 모두 예측하고 확인하면 결과 파일을 만들 수 있다.</p><div class="row">${L.map(i=>`<button data-q="${i}">${i+1}번 문제로</button>`).join('')}</div>`
+   :`<form id="sf" autocomplete="off"><div class="sf"><label for="sid">학번</label><input id="sid" maxlength="20" inputmode="numeric" value="${esc(Sub.id)}" required><label for="snm">이름</label><input id="snm" maxlength="30" value="${esc(Sub.name)}" required></div><p class="fb" id="serr" role="alert" hidden></p><p class="lab-note">학번과 이름은 지금 저장하는 파일에만 들어가고 다른 곳으로 전송되지 않는다. 틀린 예측이 있어도 참여로 인정된다.</p><div class="row"><button class="main" type="submit">결과 파일 저장(.md)</button><button type="button" data-back>문제로 돌아가기</button></div></form>`+
+    (m?`<div aria-live="polite"><p class="why"><b>${esc(m.file)}</b> 파일을 만들었다. 이 파일을 과제 제출란에 올린다.</p><details class="lab-details"><summary>파일이 저장되지 않을 때</summary><p class="lab-note">아래 내용을 복사해 제출란에 붙여 넣는다.</p><textarea id="stx" readonly rows="5" aria-label="결과 파일 내용">${esc(m.md)}</textarea><div class="row"><button type="button" data-copy>내용 복사</button><span id="scp" role="status"></span></div></details></div>`:''));}
+document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();
+  const id=$('sid').value.normalize('NFC').trim(),nm=$('snm').value.normalize('NFC').trim().replace(/\s+/g,' '),bad=!/^[0-9A-Za-z-]{4,20}$/.test(id)?'학번을 숫자로 정확히 입력한다.':!/^[\p{L}][\p{L} .·'-]*$/u.test(nm)?'이름을 글자로 입력한다.':'';
+  Sub.id=id;Sub.name=nm;if(bad){$('serr').textContent=bad;$('serr').hidden=false;return;}
+  Sub.made=makeResult(id,nm);const a=document.createElement('a'),u=URL.createObjectURL(new Blob([Sub.made.md],{type:'text/markdown;charset=utf-8'}));a.href=u;a.download=Sub.made.file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);drawSubmit();});
+document.addEventListener('click',async e=>{const b=e.target.closest('main button');if(!b)return;
+  if(b.dataset.submit!=null){Sub.open=true;drawP();($('sid')||$('pred').querySelector('button'))?.focus();}
+  else if(b.dataset.back!=null){Sub.open=false;drawP();}
+  else if(b.dataset.copy!=null){const t=$('stx');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true;}catch{t.focus();t.select();try{ok=document.execCommand('copy');}catch{}}$('scp').textContent=ok?'복사했다.':'내용을 길게 눌러 직접 복사한다.';}});
+/* ───── 주제별 모형과 문제 ───── */
+/* 강의안의 두 시장. 보기 1: 전기(부정적 외부효과), 보기 2: 교육(긍정적 외부효과). 한계편익과 한계비용은 강의안 그래프의 직선이다.
+   전기: MB = 450 − 0.5Q, MC = 50 + 0.5Q (원/kWh, 억 kWh). 교육: MB = 350 − 0.5Q, MC = 50 + 0.5Q (만원/년, 만 년).
+   두 시장 모두 가격 × 수량의 단위가 억원이다. x는 한계외부비용(편익), t는 1단위당 세금(보조금)이다. */
+const U={1:{p:'원',q:'억 kWh',ext:'외부비용',pol:'세금',one:'1kWh',A:450,Q:400},2:{p:'만원',q:'만 년',ext:'외부편익',pol:'보조금',one:'1년',A:350,Q:300}};
+const MB=(v,q)=>U[v].A-.5*q,MC=q=>50+.5*q;
+const ext=(v,x,t,pol)=>{const Q=v===1?400-t:300+t,Qo=v===1?400-x:300+x;return{Q,Qo,P:MB(v,Q),Po:v===1?MB(1,Qo):MC(Qo),gov:v===1?(pol==='sub'?-t*(400-Q):t*Q):-t*Q,tot:x*Q,dwl:(x-t)**2/2,max:Qo*Qo/2};};
+const eok=v=>{const w=Math.round(Math.abs(v)),j=Math.floor(w/10000),r=w%10000;return (j?nf(j)+'조'+(r?' ':''):'')+(r||!j?nf(r)+'억':'')+'원';};
+const pr=(v,z)=>v===1||Math.abs(z)<.5?nf(z)+'원':nf(z)+'만 원',polN=(v,pol)=>v===2?'보조금':pol==='sub'?'감축 보조금':'세금';
+const gap=(b,v)=>Math.abs(b.Q-b.Qo)<.5?'같다':b.Q>b.Qo?'많다':'적다';
+const LESSON={
+ base:{view:1,x:100,t:0,pol:'tax'},first:v=>v===1?{x:120,t:60}:{x:80,t:120},
+ sliders:[{view:1,k:'x',t:'한계외부비용',h:'1kWh를 더 생산할 때 제3자가 입는 피해이다.',u:'원',c:'var(--violet)',min:0,max:200,step:10,lo:'0',hi:'200'},
+  {view:1,k:'t',t:'정책의 크기',h:'1kWh당 세금 또는 감축 보조금이다.',u:'원',c:'var(--rust)',min:0,max:200,step:10,lo:'0 정책 없음',hi:'200'},
+  {view:2,k:'x',t:'한계외부편익',h:'교육을 1년 더 받을 때 제3자가 얻는 이득이다.',u:'만원',c:'var(--violet)',min:0,max:200,step:10,lo:'0',hi:'200'},
+  {view:2,k:'t',t:'보조금의 크기',h:'교육 1년당 소비자에게 주는 금액이다.',u:'만원',c:'var(--blue)',min:0,max:200,step:10,lo:'0 정책 없음',hi:'200'}],
+ events:[['교정적 세금 (강의)',{view:1,x:100,t:100,pol:'tax'}],['교정적 보조금 (강의)',{view:2,x:100,t:100}],['세금이 외부비용의 절반',{view:1,x:100,t:50,pol:'tax'}],['보조금이 너무 적음',{view:2,x:100,t:30}],['세금이 외부비용의 두 배',{view:1,x:100,t:200,pol:'tax'}],['보조금이 너무 많음',{view:2,x:100,t:180}],['외부비용이 없는데 과세',{view:1,x:0,t:100,pol:'tax'}],['감축 보조금 (강의 심화)',{view:1,x:100,t:100,pol:'sub'}]],
+ get free(){return '<h2 style="margin:12px 0 0">사례 고르기</h2><div class="evs">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}</button>`).join('')+'</div>';},
+ cond:(T,v)=>`${v===1?'전기시장':'교육시장'}, ${U[v].one}당 ${U[v].ext} ${pr(v,T.x)}, ${T.t?polN(v,T.pol)+' '+pr(v,T.t):'정책 없음'}`,
+ ownText:()=>'거래량은 사회적 최적과 비교해 어떠하고, 사중손실과 소비자가 내는 가격은 정책이 없을 때와 비교해 어떠한가?',
+ own(T,v){const a=ext(v,T.x,0,T.pol),b=ext(v,T.x,T.t,T.pol),n=polN(v,T.pol),d=Math.abs(T.x-T.t),E=U[v].ext;
+  const f1=d<1?`${T.t?`${n}이 ${E}과 같아`:`${E}이 없으므로`} 거래량이 사회적 최적과 일치한다.`:T.t<T.x?`${T.t?`${n}이 ${E}보다 작아`:'정책이 없어'} ${v===1?'여전히 너무 많이':'여전히 너무 적게'} 거래된다.`:`${n}이 ${E}보다 커서 ${v===1?'지나치게 줄어든다':'지나치게 늘어난다'}.`;
+  const f2=`사중손실은 ${n}과 ${E}의 차이가 클수록 커진다. 그 차이가 ${pr(v,T.x)}에서 ${pr(v,d)}으로 ${Math.abs(d-T.x)<1?'그대로이다':d<T.x?'줄었다':'커졌다'}.`.replace(/차이가 (.+?)에서 \1으로 그대로이다/,'차이가 $1으로 그대로이다');
+  const f3=T.t?(v===1?(T.pol==='sub'?'생산을 줄이면 보조금을 받으므로 생산자는 생산량을 줄이고, 그만큼 가격이 오른다.':'세금이 한계비용에 더해져 생산량이 줄고 소비자가 내는 가격이 오른다.'):'보조금을 받으면 소비자가 실제로 내는 가격이 내려가고 교육을 더 많이 받는다.'):'정책이 없으므로 가격이 변하지 않는다.';
+  return[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:gap(b,v),fb:{'적다':f1,'같다':f1,'많다':f1}},{n:'사중손실',q:'사중손실은?',a:mark(a.dwl,b.dwl,0),fb:{up:f2,eq:f2,dn:f2}},{n:'소비자가 내는 가격',q:'소비자가 내는 가격은?',k:'p',a:mark(a.P,b.P,1),fb:{up:f3,eq:f3,dn:f3}}];},
+ quiz:[
+  {t:'강의에서 본 전기시장이다. 1kWh를 생산할 때마다 100원의 외부비용이 생긴다. 정부가 외부비용과 <b>똑같은 100원</b>의 세금을 부과하면 오염이 모두 사라질까?',set:{t:100},
+   ask:[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:'같다',fb:{'적다':'세금이 외부비용보다 클 때의 결과이다.','많다':'세금이 외부비용보다 작을 때의 결과이다. 여기서는 생산자가 외부비용을 모두 고려하게 된다.'}},{n:'외부비용 총액',q:'외부비용 총액은?',o:['0이 된다','줄지만 남는다','변화 없음'],a:'줄지만 남는다',fb:{'0이 된다':'사회적 최적에서도 300억 kWh를 생산한다. 전기에서 얻는 편익이 오염의 피해보다 큰 만큼은 생산하는 것이 낫다.','변화 없음':'생산량이 400억에서 300억 kWh로 줄어 오염도 줄어든다.'}}],
+   why:'거래량은 사회적 최적인 300억 kWh가 되고 사중손실이 사라진다. 그래도 외부비용은 4조원에서 3조원으로 줄어들 뿐 남는다. 경제학에서 말하는 최적은 오염이 없는 상태가 아니다.'},
+  {t:'강의에서는 외부비용과 같은 100원의 세금을 보았다. 정부가 외부비용을 잘못 측정해 <b>두 배인 200원</b>을 부과한다. 정책이 없을 때와 비교한다.',set:{t:200},
+   ask:[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:'적다',fb:{'같다':'세금이 외부비용과 같을 때만 최적과 일치한다.','많다':'정책이 없을 때의 결과이다. 세금이 너무 크면 반대로 지나치게 줄어든다.'}},{n:'사중손실',q:'사중손실은?',a:'eq',fb:{dn:'거래량이 최적보다 100억 kWh 많던 것이 이제는 100억 kWh 적어졌다. 벗어난 크기가 같다.',up:'세금이 외부비용의 두 배를 넘으면 그렇게 된다. 200원은 정확히 두 배이다.'}},{n:'외부비용 총액',q:'외부비용 총액은?',a:'dn',fb:{eq:'생산량이 절반으로 줄었으므로 오염도 절반으로 줄어든다.',up:'생산량이 줄면 오염도 줄어든다.'}}],
+   why:'오염은 더 줄었지만 사중손실은 5,000억원으로 정책이 없을 때와 같다. 너무 많이 생산하는 비효율이 너무 적게 생산하는 비효율로 바뀌었을 뿐이다.'},
+  {t:'이번에는 <b>외부비용이 없는</b> 시장이다. 여기에 같은 100원의 세금을 부과하면 어떻게 될까?',from:{x:0},set:{x:0,t:100},
+   ask:[{n:'최적과 비교한 거래량',q:'거래량은 최적보다?',o:['적다','같다','많다'],a:'적다',fb:{'같다':'외부비용이 없으면 세금을 부과하기 전의 시장균형이 이미 사회적 최적이다.','많다':'세금은 거래량을 줄인다.'}},{n:'사중손실',q:'사중손실은?',a:'up',fb:{dn:'외부비용이 있을 때의 결과이다. 여기서는 바로잡을 비효율이 없다.',eq:'편익이 비용보다 큰 거래까지 사라진다.'}}],
+   why:'사중손실이 0에서 5,000억원으로 커진다. 제10장에서 본 세금의 효과이다. 같은 세금이라도 외부비용이 있으면 사중손실을 없애고, 없으면 새로 만든다.'},
+  {t:'반대 방향의 외부효과이다. 교육에 100만 원의 외부편익이 있어 같은 크기의 보조금을 주고 있다. 새로운 연구에서 <b>외부편익이 200만 원</b>으로 밝혀졌지만 보조금은 그대로이다.',from:{view:2,x:100,t:100},set:{view:2,x:200,t:100},
+   ask:[{n:'거래량',q:'실제 거래량은?',a:'eq',fb:{up:'소비자는 외부편익을 고려하지 않는다. 보조금이 그대로이면 선택도 그대로이다.',dn:'가격과 보조금이 변하지 않았다.'}},{n:'사회적 최적 거래량',q:'사회적 최적은?',a:'up',fb:{eq:'사회가 얻는 편익이 커졌으므로 더 많이 교육받는 것이 바람직하다.',dn:'외부편익이 커지면 한계사회편익곡선이 위로 이동한다.'}},{n:'사중손실',q:'사중손실은?',a:'up',fb:{eq:'전에는 최적이었지만 이제는 최적보다 100만 년 부족하다.',dn:'최적과 실제의 차이가 새로 생겼다.'}}],
+   why:'실제 거래량은 400만 년 그대로인데 사회적 최적은 500만 년으로 늘어난다. 그래서 사중손실이 0에서 5,000억원으로 커진다. 보조금도 200만 원으로 올려야 최적이 된다.'},
+  {t:'다시 전기시장이다. 100원의 세금을 부과하는 대신, 생산을 1kWh <b>줄일 때마다 100원의 보조금</b>을 준다. 세금을 부과했을 때와 비교한다.',from:{t:100,pol:'tax'},set:{t:100,pol:'sub'},
+   ask:[{n:'거래량',q:'거래량은?',a:'eq',fb:{up:'1kWh를 더 생산하면 보조금 100원을 포기해야 한다. 이 기회비용은 세금 100원과 같다.',dn:'포기하는 보조금과 내야 하는 세금의 크기가 같다.'}},{n:'사중손실',q:'사중손실은?',a:'eq',fb:{up:'거래량이 최적과 같으므로 사중손실이 없다.',dn:'세금을 부과했을 때 이미 0이다.'}},{n:'정부 재정',q:'정부 재정은?',o:['개선','변화 없음','악화'],a:'악화',fb:{'개선':'보조금은 정부가 지출하는 돈이다.','변화 없음':'세금은 수입이고 보조금은 지출이므로 정부 재정에 미치는 영향이 반대이다.'}}],
+   why:'효율성은 같지만 분배가 다르다. 세금이면 정부가 3조원을 걷고, 감축 보조금이면 1조원을 지출한다. 누가 비용을 부담해야 하는지는 효율성만으로 답할 수 없다.'}],
+ draw(S){const {view:v,x,t,pol}=S,u=U[v],b=ext(v,x,t,pol),q0=App.mode==='quiz'?{...LESSON.base,...LESSON.quiz[App.q].from}:{...S,t:0},a=ext(q0.view,q0.x,q0.t,q0.pol),on=t>.5,src=App.mode==='own'&&!App.checked?T:S,n=polN(v,pol),d=b.Q-b.Qo,same=Math.abs(d)<.5;
+  $('vw').hidden=App.mode==='quiz';$('pw').hidden=v!==1;document.querySelectorAll('[data-pol]').forEach(z=>{z.setAttribute('aria-pressed',z.dataset.pol===src.pol);z.disabled=App.mode==='quiz';});
+  $('c0').textContent=v===1?'전기시장: 부정적 외부효과':'교육시장: 긍정적 외부효과';document.querySelector('#res thead th:nth-child(2)').textContent=App.mode==='quiz'?'처음':'정책 없음';
+  const bw=$('bars').clientWidth-78,bar=(l,z)=>{const s=z.reduce((p,c)=>p+c[0],0);return `<div class="br"><span>${l}</span><div>${s>.5?z.map(([w,c,m])=>w>.5?`<i style="width:${w/s*100}%;background:${c}">${w/s*bw>150?m+' '+eok(w):w/s*bw>84?m:''}</i>`:'').join(''):'<span style="padding-left:7px;font-weight:400">없음</span>'}</div></div>`;};
+  $('bars').innerHTML=bar('사회적 잉여',[[b.max-b.dwl,'#0a6e70','달성한 잉여'],[b.dwl,'#5142a0','사중손실']])+(v===1?bar('외부비용',[[x*b.Q,'#6b5a4a','남은 비용'],[x*(400-b.Q),'#8a9ea3','줄어든 비용']]):bar('외부편익',[[x*300,'#6b5a4a','원래의 편익'],[x*(b.Q-300),'#1f619c','늘어난 편익']]))+
+   `<p>${same?`거래량이 사회적 최적과 같아 사중손실이 없다.${v===1&&x>.5?` 그래도 외부비용 ${eok(b.tot)}은 남는다.`:''}`:`거래량이 사회적 최적보다 ${nf(Math.abs(d))}${u.q} ${d>0?'많아':'적어'} 사중손실 ${eok(b.dwl)}이 생긴다.`}</p>`;
+  const g=Plot('c1',{x:[0,700],y:[0,500],xt:100,xt2:200,yt:100,lw:2.6,yl:`가격(${v===1?'원/kWh':'만원/년'})`,xl:`거래량(${u.q})`});
+  if(g){const L=(f,c,w,z)=>g.line([[0,f(0)],[700,f(700)]],c,w,z),mb=q=>MB(v,q),so=v===1?q=>MC(q)+x:q=>mb(q)+x,pl=v===1?q=>MC(q)+t:q=>mb(q)+t;
+   if(!same)g.area([[b.Qo,b.Po],[b.Q,v===1?mb(b.Q):so(b.Q)],[b.Q,v===1?so(b.Q):MC(b.Q)]],'var(--violet)',.36);
+   g.line([[b.Qo,0],[b.Qo,b.Po]],'var(--green)',1.6,'stroke-dasharray="3 3"').line([[b.Q,0],[b.Q,Math.max(mb(b.Q),MC(b.Q),same?0:so(b.Q))]],'#52666d',1.4,'stroke-dasharray="3 3"').line([[0,b.P],[b.Q,b.P]],'#52666d',1.2,'stroke-dasharray="3 3"');
+   L(mb,'var(--blue)',3);L(MC,'var(--rust)',3);if(x>.5)L(so,'var(--violet)',2.6);if(on)L(pl,v===1?'var(--rust)':'var(--blue)',2.2,'stroke-dasharray="8 5"');
+   /* 곡선 이름: 올라가는 선은 위쪽 끝, 내려가는 선은 오른쪽 아래에 둔다 */
+   const up=(f,s,c,z,k='m')=>{const y=Math.min(z,f(690));g.text(2*(y-f(0)),y,s,c,'end',-8,2,k,k?1.1:1);},dn=(f,s,c,q,k='m')=>g.text(q,f(q),s,c,'start',8,-5,k,k?1.1:1);
+   /* 두 곡선이 가까우면 위 곡선의 이름은 위쪽에, 아래 곡선의 이름은 아래쪽에 둔다 */
+   const nar=$('c1').clientWidth<480,near=on&&x>.5&&(Math.abs(x-t)<45||(nar&&t<x)),px=Math.abs(d)/700*($('c1').clientWidth-55),
+    lo1=(f,s,c,k)=>{const y=Math.min(400,f(520));g.text(2*(y-f(0)),y,s,c,'start',8,15,k,k?1.1:1);},lo2=(f,s,c,k)=>g.text(660,f(660),s,c,'end',-8,15,k,k?1.1:1);
+   if(v===1){const n1='MC + '+(pol==='sub'?'보조금':'세금');const qc=nar?90:630;g.text(qc,MC(qc),'MC','var(--rust)','start',8,14,'m',1.1);dn(mb,'MB','var(--blue)',610);if(x>.5)(near&&t>x?lo1(so,'MSC','var(--violet)','m'):up(so,'MSC','var(--violet)',470));if(on)(near&&t<=x?lo1(pl,n1,'var(--rust)',''):up(pl,n1,'var(--rust)',455,''));}
+   else{g.text(690,MC(690),'MC','var(--rust)','end',-6,-14,'m',1.1);g.text(70,mb(70),'MB','var(--blue)','end',-4,14,'m',1.1);if(x>.5)(near&&t>x?lo2(so,'MSB','var(--violet)','m'):dn(so,'MSB','var(--violet)',600));if(on)(near&&t<=x?lo2(pl,'MB + 보조금','var(--blue)',''):dn(pl,'MB + 보조금','var(--blue)',nar?Math.max(40,2*(t-110)):560,''));}
+   if(!same){const hi=so(b.Q),lw=v===1?mb(b.Q):MC(b.Q),ym=(hi+lw)/2;if(px>=76)g.text(b.Qo+d*.64,b.Po*.36+ym*.64,'사중손실','#40338a','middle',0,5);else if(px>=20)g.text(b.Q,ym,'사중손실','#40338a',d>0?'start':'end',d>0?7:-7,5);}
+   g.dot(b.Qo,b.Po,'var(--green)',6);if(!same)g.dot(b.Q,b.P,'#153b45',5.5);
+   g.text(b.Qo,b.Po,same?'최적 달성':'최적','#075e60',!same&&d>0?'end':'start',!same&&d>0?-10:10,5);
+   if(!same&&px>=60)g.span(b.Q,b.Qo,18,'#40545b',`${nf(Math.abs(d))} ${d>0?'과다':'과소'}`);
+   g.done(`${v===1?'전기시장':'교육시장'}. 거래량 ${nf(b.Q)}${u.q}, 사회적 최적 ${nf(b.Qo)}${u.q}, 사중손실 ${eok(b.dwl)}`);}
+  $('padbox').hidden=hiding();
+  if(!hiding()){$('padn').textContent=`${n}이 ${u.ext}과 같을 때 가장 작다.`;const h=Plot('pad',{x:[0,200],y:[0,20000],xt:50,yt:10000,lw:4.3,right:12,top:26,yl:'사중손실(억원)',xl:`${n}(${u.p})`});if(h)h.line([[x,0],[x,20000]],'var(--green)',1.5,'stroke-dasharray="3 3"').line([[0,x*x/2],[200,x*x/2]],'#8b9aa0',1.2,'stroke-dasharray="3 3"').fn(z=>(x-z)**2/2,0,200,'var(--violet)',2.6).dot(t,b.dwl,'var(--violet)',5).done(`정책의 크기에 따른 사중손실. 현재 ${eok(b.dwl)}`);}
+  rows([[`소비자가 내는 가격(${u.p})`,nf(a.P),nf(b.P),delta(a.P,b.P,0)],[`거래량(${u.q})`,nf(a.Q),nf(b.Q),delta(a.Q,b.Q,0)],['사회적 최적 거래량',nf(a.Qo),nf(b.Qo),delta(a.Qo,b.Qo,0)],[`${u.ext} 총액(억원)`,nf(a.tot),nf(b.tot),delta(a.tot,b.tot,0)],['정부 재정(억원)',nf(a.gov),nf(b.gov),delta(a.gov,b.gov,0)],['사중손실(억원)',nf(a.dwl),nf(b.dwl),delta(a.dwl,b.dwl,0)]]);
+  const N=v===1?'외부비용':'외부편익';
+  read([x<.5?(on?`<b>바로잡을 비효율이 없는 시장:</b> ${N}이 없으므로 ${n}이 오히려 사중손실을 만든다.`:`<b>${N}이 없는 시장:</b> 시장균형이 사회적 최적과 같다.`):!on?`<b>정책이 없는 시장:</b> ${v===1?'생산자가 외부비용을 고려하지 않아 너무 많이':'소비자가 외부편익을 고려하지 않아 너무 적게'} 거래된다.`:same?`<b>외부효과의 내부화:</b> ${n}이 ${N}과 같아 당사자가 사회의 ${v===1?'비용':'편익'}까지 고려해 선택한다.`:`<b>${n}의 크기:</b> ${N}보다 ${pr(v,Math.abs(x-t))} ${t<x?'작다. 더 올리면 사중손실이 줄어든다':'크다. 낮추면 사중손실이 줄어든다'}.`,x>.5&&t>2*x+.5?`<b>과도한 정책:</b> ${n}이 ${N}의 두 배보다 커서 정책이 없을 때보다 사중손실이 크다.`:null,on?`<b>정부 재정:</b> ${b.gov>=0?`${eok(b.gov)}의 수입이 생긴다`:`${eok(b.gov)}을 지출한다`}.`:null]);
+  $('calc').innerHTML=v===1?`<p>거래량: 450 − 0.5Q = 50 + 0.5Q + ${nf(t)} → Q = ${nf(b.Q)}</p><p>사회적 최적: 450 − 0.5Q = 50 + 0.5Q + ${nf(x)} → Q = ${nf(b.Qo)}</p><p>사중손실 = ½ × |${nf(x)} − ${nf(t)}| × |${nf(b.Q)} − ${nf(b.Qo)}| = ${eok(b.dwl)}</p><p>${pol==='sub'?`보조금 지출 = ${nf(t)}원 × 줄인 생산량 ${nf(400-b.Q)}억 kWh`:`조세수입 = ${nf(t)}원 × ${nf(b.Q)}억 kWh`} = ${eok(b.gov)}</p>`:`<p>거래량: 350 − 0.5Q + ${nf(t)} = 50 + 0.5Q → Q = ${nf(b.Q)}</p><p>사회적 최적: 350 − 0.5Q + ${nf(x)} = 50 + 0.5Q → Q = ${nf(b.Qo)}</p><p>사중손실 = ½ × |${nf(x)} − ${nf(t)}| × |${nf(b.Q)} − ${nf(b.Qo)}| = ${eok(b.dwl)}</p><p>보조금 지출 = ${nf(t)}만원 × ${nf(b.Q)}만 년 = ${eok(b.gov)}</p>`;
+ },
+ click(b){if(b.dataset.pol==null||App.mode==='quiz')return;cancelAnimationFrame(anim);if(App.mode==='own'){T.pol=b.dataset.pol;if(App.checked)again(false);drawP();}else S.pol=b.dataset.pol;render();}
+};
+Object.assign(window.labTest,{ext});
+start();
+</script></body></html>

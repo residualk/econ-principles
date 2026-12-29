@@ -9,6 +9,7 @@ PPT 강의에서 다룬 기본 내용을 바탕으로, 학생이 반대 방향·
 | 4 | `market-shift.html` | 수요·공급의 이동과 균형 |
 | 5 | `consumer-choice.html` | 가격·소득 변화와 소비자 선택 |
 | 6 | `price-and-firm.html` | 시장가격과 기업의 선택 |
+| 9 | `externality.html` | 외부효과와 교정 정책 |
 | 10 | `tax-incidence.html` | 조세귀착과 사중손실 |
 
 ## 세 가지 활동

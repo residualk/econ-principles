@@ -29,7 +29,7 @@ with sync_playwright() as p:
     def page(w=1366,h=768):
         pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',accept_downloads=True);pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
     F={}
-    for slug,ch in (('market-shift','제4장'),('consumer-choice','제5장'),('price-and-firm','제6장'),('tax-incidence','제10장')):
+    for slug,ch in (('market-shift','제4장'),('consumer-choice','제5장'),('price-and-firm','제6장'),('tax-incidence','제10장'),('externality','제9장')):
         for w,h in ((1366,768),(390,844)):
             pg=page(w,h);pg.goto(f'{B}/{slug}.html');pg.click('[data-submit]');ok(pg.locator('#sf').count()==0 and '아직 확인하지 않은' in pg.inner_text('#pred'),f'{slug} 미완료 안내')
             wrong={(0,0),(1,1)};solve(pg,wrong);pg.click('[data-submit]')
