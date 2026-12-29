@@ -10,7 +10,8 @@ function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
     return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
 function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
 const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
-/* 금액 1은 천원이다. won: 문장용 금액(천원 단위 반올림), pw: 가격(10원 단위 반올림) */
+/* 모형 안의 금액 1은 천원이다. won: 문장용 금액(7만 2천 원), man: 그래프·표용 만원 단위(7.2), pw: 가격(10원 단위 반올림) */
+const man=v=>{const w=Math.round(v)/10;return nf(w,w%1?1:0);};
 const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
 const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
 let gid=0;
@@ -63,7 +64,7 @@ function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" sty
     $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
 const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
 function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
-  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.m?Math.round(v/10)*10:+v.toFixed(c.dg||0);r.value=v;if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.r?Math.round(v/c.r)*c.r:+v.toFixed(c.dg||0);r.value=+v.toFixed(4);if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
   $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
 
 const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);

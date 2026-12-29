@@ -60,6 +60,10 @@ with sync_playwright() as p:
     for pj,ps,m in itertools.product([25,50,75,100,125,150],[25,50],[200,250,300,350,400]):
         r=pg.evaluate('([pj,ps,m])=>{const b=labTest.best(pj,ps,m);return[b.j,b.s,b.u,LESSON.own({pj,ps,m}).map(a=>a.a)]}',[pj,ps,m]);u,c,j,s=bundle(pj,ps,m);n+=1
         ok(r[2]==u and r[:2]==[j,s],f'최적 묶음 {pj},{ps},{m}: {r} {j},{s},{u}');ok(r[3]==[sgn(3,j,0),sgn(6,s,0),sgn(845,u,0)],f'5장 정답 {pj},{ps},{m}')
+    # 만원당 한계편익 표를 독립 계산과 비교한다(가격 1 = 천원)
+    for pj,ps in itertools.product([25,50,75,100,125,150],[25,50]):
+        pg.evaluate('o=>labTest.setFree(o)',dict(pj=pj,ps=ps,m=300));got=[[float(x) for x in r] for r in pg.evaluate("[...document.querySelectorAll('#mb tr')].slice(1).map(r=>[...r.cells].slice(1).map(c=>c.textContent))")]
+        want=[[(T[i]-T[i-1])/(pr/10) for i in range(1,9)] for T,pr in ((Tj,pj),(Ts,ps))];ok(all(abs(a-b)<=.0501 for g,w in zip(got,want) for a,b in zip(g,w)),f'만원당 한계편익 {pj},{ps} {got}')
     print('5장 가격·소득 조합',n);pg.goto(BASE+'price-and-firm.html');n=0;LRP=pg.evaluate('labTest.LRP')
     atc=min((CUM[q]+200)/q for q in range(1,1800));ok(abs(atc-LRP)<2e-4,f'최저 평균총비용 {atc} {LRP}')
     for i,w,fc in itertools.product(range(27),range(54,109,6),range(100,401,50)):
@@ -99,7 +103,7 @@ with sync_playwright() as p:
                     for j,(a,o,fb) in enumerate(asks):
                         ok(set(o)-{a}==set(fb),f'{slug} 문제{q+1}-{j+1} 오답 설명 {set(o)-{a}} {fb}')
                         pg.click(f'[data-j="{j}"][data-o="{next(v for v in o if v!=a) if wrong else a}"]')
-                    pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or '달러' not in pt,f'{slug} 문제{q+1} 달러 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
+                    pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or ('달러' not in pt and '천원' not in pt),f'{slug} 문제{q+1} 단위 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
                     ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
             for v in ([1,2] if slug=='price-and-firm' else [0]):

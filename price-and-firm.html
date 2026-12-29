@@ -119,7 +119,8 @@ function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
     return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
 function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
 const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
-/* 금액 1은 천원이다. won: 문장용 금액(천원 단위 반올림), pw: 가격(10원 단위 반올림) */
+/* 모형 안의 금액 1은 천원이다. won: 문장용 금액(7만 2천 원), man: 그래프·표용 만원 단위(7.2), pw: 가격(10원 단위 반올림) */
+const man=v=>{const w=Math.round(v)/10;return nf(w,w%1?1:0);};
 const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
 const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
 let gid=0;
@@ -172,7 +173,7 @@ function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" sty
     $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
 const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
 function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
-  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.m?Math.round(v/10)*10:+v.toFixed(c.dg||0);r.value=v;if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.r?Math.round(v/c.r)*c.r:+v.toFixed(c.dg||0);r.value=+v.toFixed(4);if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
   $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
 
 const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
@@ -223,8 +224,8 @@ function start(){S={...LESSON.base};const m=new URLSearchParams(location.search)
 /* 검수용: 실제 화면이 쓰는 상태와 계산 함수를 그대로 내보낸다. */
 window.labTest={get S(){return{...S}},get App(){return App},get T(){return{...T}},get log(){return log},setFree(o){if(App.mode!=='free')setMode('free');Object.assign(S,o);render();}};
 /* ───── 주제별 모형과 문제 ───── */
-/* 강의안의 치즈 포장 회사 자료: 일당 72, 고정비용 200. 모형의 금액 단위는 천원이고(강의안의 1,000원을 1,000원으로 적었다),
-   화면에서는 가격과 단위비용을 원으로, 임금·비용·이윤을 천원으로 적는다. 조건의 m은 화면 표시 배율이다. */
+/* 강의안의 치즈 포장 회사 자료: 일당 72, 고정비용 200. 모형의 금액 단위는 천원이고(강의안의 1달러를 1,000원으로 적었다),
+   화면에서는 가격과 단위비용을 원으로, 임금·비용·이윤을 만원으로 적는다. 조건의 m은 화면 표시 배율이다. */
 const OUT=[0,100,207,321,444,558,664,762,854,939,1019,1092,1161,1225,1284,1339,1390,1438,1483,1525,1564,1600,1633,1665,1695,1723,1749,1773,1795,1815,1833];
 const MCD=OUT.slice(1).map((q,i)=>72/(q-OUT[i])),mc0=pchip(OUT.slice(1).map((q,i)=>(q+OUT[i])/2),MCD.map((v,i)=>i<8||i>28?v:(MCD[i-1]+2*v+MCD[i+1])/4));
 /* 가변비용은 한계비용을 적분해 구한다. 그래서 '이윤극대화 = 한계비용과 가격의 일치'가 정확히 성립한다. */
@@ -232,6 +233,7 @@ const DQ=2,VC0=[0];for(let i=1;i<=900;i++)VC0[i]=VC0[i-1]+(mc0(DQ*(i-1))+4*mc0(D
 const vc0=q=>{const u=q/DQ,i=Math.min(899,Math.floor(u));return VC0[i]+(VC0[i+1]-VC0[i])*(u-i);};
 const F=(w,fc)=>{const k=w/72,mc=q=>k*mc0(q),avc=q=>k*vc0(q)/q,atc=q=>avc(q)+fc/q,qa=bisect(q=>mc(q)-avc(q),450,900),qt=bisect(q=>mc(q)-atc(q),qa,1790);
   return{mc,avc,atc,qa,qt,pa:avc(qa),pt:atc(qt),sup:p=>p<=avc(qa)?0:bisect(q=>mc(q)-p,qa,1790)};};
+const m1=v=>nf(v/10,1),dm=(a,b)=>delta(a/10,b/10,1);
 const cache={},firm=(w,fc)=>cache[w.toFixed(2)+'|'+fc.toFixed(1)]??=F(w,fc);
 const f0=firm(72,200),LRQ=f0.qt,LRP=f0.pt,K=.0088,Q0=100*LRQ/1000,dem=(p,x)=>Q0-(p-LRP-x)/K;
 function market(x,n){const lo=f0.pa;if(n*f0.qa/1000>=dem(lo,x))return{P:lo,Q:dem(lo,x),q:f0.qa,part:true};const P=bisect(p=>dem(p,x)-n*f0.sup(p)/1000,lo+1e-6,4);return{P,Q:dem(P,x),q:f0.sup(P)};}
@@ -240,10 +242,10 @@ const prof=(p,w,fc)=>{const f=firm(w,fc),q=f.sup(p);return{q,pi:q?(p-f.atc(q))*q
 const LESSON={
  base:{view:1,p:LRP,w:72,fc:200,x:0,n:100},first:v=>v===1?{p:1.2,w:90}:{x:.3},
  snap(o,k){if(o.p!=null&&Math.abs(o.p-LRP)<.012)o.p=LRP;},
- sliders:[{view:1,k:'p',t:'시장가격',u:'원',m:1000,c:'var(--violet)',min:500,max:1800,step:50,lo:'500',hi:'1,800'},
-  {view:1,k:'w',t:'임금(가변비용)',u:'천원/일',c:'var(--rust)',min:54,max:108,step:6,lo:'54',hi:'108'},
-  {view:1,k:'fc',t:'고정비용',u:'천원/일',c:'var(--green)',min:100,max:400,step:50,lo:'100',hi:'400'},
-  {view:2,k:'x',t:'시장수요의 변화',u:'지불의사액, 원',m:1000,c:'var(--blue)',min:-300,max:600,step:50,lo:'−300',hi:'+600'},
+ sliders:[{view:1,k:'p',t:'시장가격',u:'원',m:1000,r:10,c:'var(--violet)',min:500,max:1800,step:50,lo:'500',hi:'1,800'},
+  {view:1,k:'w',t:'임금(가변비용)',u:'만원/일',m:.1,dg:1,c:'var(--rust)',min:5.4,max:10.8,step:.6,lo:'5.4',hi:'10.8'},
+  {view:1,k:'fc',t:'고정비용',u:'만원/일',m:.1,dg:1,c:'var(--green)',min:10,max:40,step:5,lo:'10',hi:'40'},
+  {view:2,k:'x',t:'시장수요의 변화',u:'지불의사액, 원',m:1000,r:10,c:'var(--blue)',min:-300,max:600,step:50,lo:'−300',hi:'+600'},
   {view:2,k:'n',t:'시장에 있는 기업 수',u:'개',c:'var(--rust)',min:60,max:180,step:1,lo:'60',hi:'180',only:'free'}],
  events:[['550원',{p:.55}],['750원',{p:.75}],['900원',{p:LRP}],['1,400원',{p:1.4}]],
  get free(){return '<div id="ev"><h2 style="margin:12px 0 0">강의에서 비교한 가격</h2><div class="evs" style="grid-template-columns:repeat(4,1fr)">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}</button>`).join('')+'</div><p class="lab-note">순서대로 조업중단, 손실 생산, 정상이윤, 이윤 구간이다.</p></div>';},
@@ -282,14 +284,14 @@ const LESSON={
     if(Math.abs(S.w-72)>.05)g.fn(f0.mc,20,1790,'var(--rust)',1.5,'stroke-opacity=".5" stroke-dasharray="2 4"');
     if(Math.abs(S.fc-200)>.5||Math.abs(S.w-72)>.05)g.fn(f0.atc,95,1790,'var(--green)',1.5,'stroke-opacity=".5" stroke-dasharray="2 4"');
     cur(g,f,true);g.line([[0,p],[1800,p]],'var(--violet)',2.2);lab(g,f,2.3);g.text(0,p,(g.W<430?'P = ':'P = MR = ')+pw(p),'var(--violet)','start',6,pi<-4&&!stop?16:-6);
-    if(!stop){g.dot(q,p,'#153b45',6);if(Math.abs(pi)>30)g.text(q*.64,(p+f.atc(q))/2,(pi>0?'이윤 ':'손실 ')+nf(Math.abs(pi))+'천원',pi>0?'#075e60':'#8c3f14','middle',0,5,'',1.05);}else g.dot(0,p,'var(--rust)',6.5);
-    g.dot(f.qa,f.pa,'var(--blue)',4).dot(f.qt,f.pt,'var(--green)',4);g.done(`개별 기업. 가격 ${pw(p)}, 생산량 ${nf(q)}개, 이윤 ${nf(pi)}천원`);}
-   const TR=p*q,mx=Math.max(TR,vc+S.fc,600),bw=$('bars').clientWidth-52,bar=(n,z)=>`<div class="br"><span>${n}</span><div>${z.map(([x,c,t])=>x>0?`<i style="width:${x/mx*100}%;background:${c}">${x/mx*bw>98?t+nf(x)+'천원':x/mx*bw>38?t:''}</i>`:'').join('')}</div></div>`;
+    if(!stop){g.dot(q,p,'#153b45',6);if(Math.abs(pi)>30)g.text(q*.64,(p+f.atc(q))/2,(pi>0?'이윤 ':'손실 ')+man(Math.abs(pi))+'만원',pi>0?'#075e60':'#8c3f14','middle',0,5,'',1.05);}else g.dot(0,p,'var(--rust)',6.5);
+    g.dot(f.qa,f.pa,'var(--blue)',4).dot(f.qt,f.pt,'var(--green)',4);g.done(`개별 기업. 가격 ${pw(p)}, 생산량 ${nf(q)}개, 이윤 ${man(pi)}만원`);}
+   const TR=p*q,mx=Math.max(TR,vc+S.fc,600),bw=$('bars').clientWidth-52,bar=(n,z)=>`<div class="br"><span>${n}</span><div>${z.map(([x,c,t])=>x>0?`<i style="width:${x/mx*100}%;background:${c}">${x/mx*bw>98?t+man(x)+'만원':x/mx*bw>38?t:''}</i>`:'').join('')}</div></div>`;
    const force=(f.atc(f.qa)-p)*f.qa;
    $('bars').innerHTML=bar('총수입',[[TR,'#5142a0','']])+bar('총비용',[[vc,'#1f619c','가변 '],[S.fc,'#0a6e70','고정 ']])+`<p>${stop?`평균가변비용이 가장 낮은 ${nf(f.qa)}개를 생산해도 손실이 ${won(force)}이고, 중단하면 고정비용 ${won(S.fc)}을 잃는다.`:pi<-.5?`생산하면 손실이 ${won(-pi)}이고, 중단하면 고정비용 ${won(S.fc)}을 잃는다.`:Math.abs(pi)<4?'총수입이 총비용과 같다. 정상이윤을 얻는 상태이다.':'총수입이 가변비용과 고정비용을 모두 회수한다.'}</p>`;
-   rows([['생산량(개)',nf(a.q),nf(q),delta(a.q,q,0)],['경제적 이윤(천원)',nf(a.pi),nf(pi),delta(a.pi,pi,0)],['생산자잉여(천원)',nf(a.pi+b0.fc),nf(pi+S.fc),delta(a.pi+b0.fc,pi+S.fc,0)]]);
+   rows([['생산량(개)',nf(a.q),nf(q),delta(a.q,q,0)],['경제적 이윤(만원)',m1(a.pi),m1(pi),dm(a.pi,pi)],['생산자잉여(만원)',m1(a.pi+b0.fc),m1(pi+S.fc),dm(a.pi+b0.fc,pi+S.fc)]]);
    read([stop?`<b>조업중단:</b> 가격이 평균가변비용의 최저점 ${pw(f.pa)}보다 낮다.`:`<b>최적 생산량:</b> 가격과 한계비용이 같은 ${nf(q)}개이다.`,App.mode==='quiz'||stop?null:pi>4?'<b>장기의 함의:</b> 이윤이 있으므로 새로운 기업이 진입할 유인이 있다.':pi<-4?'<b>장기의 함의:</b> 손실이 계속되면 장기에는 기업이 퇴출한다.':'<b>장기의 함의:</b> 이윤이 0이므로 진입과 퇴출의 유인이 없다.',`<b>생산자잉여와 이윤:</b> 둘의 차이는 언제나 고정비용 ${won(S.fc)}이다.`]);
-   $('calc').innerHTML=stop?`<p>평균가변비용의 최저점 ${nf(f.pa*1e3)}원 &gt; 가격 ${pw(p)}이므로 생산량은 0이고, 고정비용 ${won(S.fc)}이 손실이 된다.</p>`:`<p>가격 ${nf(p*1e3)}원 = 한계비용(${nf(q)}개) ${nf(f.mc(q)*1e3)}원</p><p>평균총비용(${nf(q)}개) = 평균가변비용 ${nf(f.avc(q)*1e3,1)}원 + 고정비용 ${nf(S.fc*1e3)}원 ÷ ${nf(q)}개 = ${nf(f.atc(q)*1e3,1)}원</p><p>이윤 = (${nf(p*1e3,1)} − ${nf(f.atc(q)*1e3,1)})원 × ${nf(q)}개 ≈ ${nf(pi)}천원</p>`;
+   $('calc').innerHTML=stop?`<p>평균가변비용의 최저점 ${nf(f.pa*1e3)}원 &gt; 가격 ${pw(p)}이므로 생산량은 0이고, 고정비용 ${won(S.fc)}이 손실이 된다.</p>`:`<p>가격 ${nf(p*1e3)}원 = 한계비용(${nf(q)}개) ${nf(f.mc(q)*1e3)}원</p><p>평균총비용(${nf(q)}개) = 평균가변비용 ${nf(f.avc(q)*1e3,1)}원 + 고정비용 ${nf(S.fc*1e3)}원 ÷ ${nf(q)}개 = ${nf(f.atc(q)*1e3,1)}원</p><p>이윤 = (${nf(p*1e3,1)} − ${nf(f.atc(q)*1e3,1)})원 × ${nf(q)}개 ≈ ${man(pi)}만원</p>`;
   }else{const M=market(S.x,S.n),mv=Math.abs(S.x)>.001,nn=Math.abs(S.n-100)>.4,pi=(M.P-f0.atc(M.q))*M.q,z=Math.abs(pi)<6;
    const g=Plot('c3',{x:[0,200],y:[0,2],xt:50,yt:.5,lw:3.5,yf:v=>nf(v*1000),yl:'가격(원)',xl:'시장 거래량(천 개)'});
    if(g){const sup=(n,c,w,x)=>{const p=[[n*f0.qa/1000,f0.pa]];for(let i=0;i<=60;i++){const y=f0.pa+(1.9-f0.pa)*i/60;p.push([n*f0.sup(y+1e-5)/1000,y]);}g.line(p,c,w,x);},D=(x,c,w,s)=>g.line([[dem(1.95,x),1.95],[dem(.1,x),.1]],c,w,s);
@@ -299,10 +301,10 @@ const LESSON={
     if(mv||nn)g.dot(Q0,LRP,'#52666d',5,true);g.dot(M.Q,M.P,'var(--violet)',6.5);g.done(`시장. 가격 ${pw(M.P)}, 거래량 ${nf(M.Q)}천 개`);}
    const h=Plot('c4',{x:[0,1800],y:[0,2],xt:600,yt:.5,lw:3.5,yf:v=>nf(v*1000),yl:'가격·비용(원)',xl:'개별 기업의 생산량(개)',right:38});
    if(h){h.area([[0,M.P],[M.q,M.P],[M.q,f0.atc(M.q)],[0,f0.atc(M.q)]],pi>=0?'var(--green)':'var(--rust)',.18);cur(h,f0);h.line([[0,M.P],[1800,M.P]],'var(--violet)',2.2).drop(M.q,M.P).dot(M.q,M.P,'var(--violet)',6.5);lab(h,f0,1.85);
-    if(Math.abs(pi)>30)h.text(M.q*.42,(M.P+f0.atc(M.q))/2,(pi>0?'이윤 ':'손실 ')+nf(Math.abs(pi))+'천원',pi>0?'#075e60':'#8c3f14','middle',0,5);h.done(`개별 기업. 생산량 ${nf(M.q)}개, 이윤 ${nf(pi)}천원`);}
-   rows([['시장가격(원)',nf(wp(LRP)),nf(wp(M.P)),delta(wp(LRP),wp(M.P),0)],['시장 거래량(천 개)',nf(Q0),nf(M.Q),delta(Q0,M.Q,0)],['기업 수(개)','100',nf(S.n),delta(100,S.n,0)],['기업당 생산량(개)',nf(LRQ),nf(M.q),delta(LRQ,M.q,0)],['기업당 이윤(천원)','0',nf(pi),delta(0,pi,0)]]);
+    if(Math.abs(pi)>30)h.text(M.q*.42,(M.P+f0.atc(M.q))/2,(pi>0?'이윤 ':'손실 ')+man(Math.abs(pi))+'만원',pi>0?'#075e60':'#8c3f14','middle',0,5);h.done(`개별 기업. 생산량 ${nf(M.q)}개, 이윤 ${man(pi)}만원`);}
+   rows([['시장가격(원)',nf(wp(LRP)),nf(wp(M.P)),delta(wp(LRP),wp(M.P),0)],['시장 거래량(천 개)',nf(Q0),nf(M.Q),delta(Q0,M.Q,0)],['기업 수(개)','100',nf(S.n),delta(100,S.n,0)],['기업당 생산량(개)',nf(LRQ),nf(M.q),delta(LRQ,M.q,0)],['기업당 이윤(만원)','0.0',m1(pi),dm(0,pi)]]);
    read([M.part?'<b>일부 조업중단:</b> 가격이 평균가변비용의 최저점까지 내려가 일부 기업이 생산을 멈춘다.':z?(mv||nn?'<b>장기균형:</b> 경제적 이윤이 0이 되어 진입과 퇴출이 멈춘다.':'<b>출발점:</b> 이윤이 0인 장기균형이다.'):pi>0?'<b>진입 유인:</b> 경제적 이윤이 양(+)이다. 기업 수가 늘면 이윤이 0에 가까워진다.':'<b>퇴출 유인:</b> 경제적 이윤이 음(−)이다. 기업 수가 줄면 이윤이 0에 가까워진다.',mv&&z?'<b>장기 시장공급:</b> 수요가 변해도 장기가격은 그대로이고 거래량만 변한다.':null]);
-   $('calc').innerHTML=`<p>시장공급 = 기업 수 ${nf(S.n,1)} × 기업당 생산량 ${nf(M.q)}개 = ${nf(S.n*M.q/1000,1)}천 개${M.part?' (일부만 조업)':''}</p><p>기업당 이윤 = (가격 ${nf(M.P*1e3,1)} − 평균총비용 ${nf(f0.atc(M.q)*1e3,1)})원 × ${nf(M.q)}개 ≈ ${nf(pi)}천원</p><p>장기의 기업 수 = 최저 평균총비용에서의 수요량 ${nf(dem(LRP,S.x),1)}천 개 ÷ ${nf(LRQ)}개 = ${nf(lrN(S.x),1)}개</p>`;}
+   $('calc').innerHTML=`<p>시장공급 = 기업 수 ${nf(S.n,1)} × 기업당 생산량 ${nf(M.q)}개 = ${nf(S.n*M.q/1000,1)}천 개${M.part?' (일부만 조업)':''}</p><p>기업당 이윤 = (가격 ${nf(M.P*1e3,1)} − 평균총비용 ${nf(f0.atc(M.q)*1e3,1)})원 × ${nf(M.q)}개 ≈ ${man(pi)}만원</p><p>장기의 기업 수 = 최저 평균총비용에서의 수요량 ${nf(dem(LRP,S.x),1)}천 개 ÷ ${nf(LRQ)}개 = ${nf(lrN(S.x),1)}개</p>`;}
  },
  click(b){if(b.id==='lr')goTo({...S,n:lrN(S.x)},1100);}
 };
