@@ -165,6 +165,7 @@ const hiding=()=>App.mode!=='free'&&!App.checked;
 const sliders=()=>LESSON.sliders.filter(c=>(c.view==null||c.view===S.view)&&(!c.only||c.only===App.mode));
 const plain=o=>{const r={};for(const k in o)r[k]=o[k];return r;};
 function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.keys(t).filter(k=>typeof t[k]==='number'&&k!=='view');
+  for(const k in t)if(typeof t[k]==='string')S[k]=t[k];
   if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
   if(calm.matches||!ms){Object.assign(S,t);render();return;}
   const from={...S},t0=performance.now();
@@ -223,7 +224,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('main button');if
   else LESSON.click?.(b);});
 document.addEventListener('lab-reset',()=>{log=[];App.done.clear();Sub.reset();App.q=0;S={...LESSON.base};LESSON.onReset?.();setMode('quiz');drawLog();});
 function render(){LESSON.draw(S);renderControls();$('res').hidden=hiding();$('rd').hidden=App.mode==='own'&&App.checked&&fbs(App.shown).length>0;$('wait').hidden=!hiding();
-  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>Math.abs(S[k]-t[k])<1e-6));});
+  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>typeof t[k]==='string'?S[k]===t[k]:Math.abs(S[k]-t[k])<1e-6));});
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===S.view));
   document.querySelectorAll('[data-free]').forEach(b=>b.hidden=App.mode!=='free');}
 const rows=r=>$('rt').innerHTML=r.map(([n,a,b,c])=>`<tr><td>${n}</td><td>${a}</td><td class="now">${b}</td><td>${c}</td></tr>`).join('');
