@@ -1,0 +1,354 @@
+<!doctype html>
+<!-- src/build.py가 만든 파일이다. 고칠 때는 src/를 고치고 다시 만든다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>국제가격과 교역</title><meta name="description" content="국제가격과 국내 수요·공급이 변할 때 수출과 수입, 소비자와 생산자의 이득을 버튼으로 예측하고, 그래프로 확인하는 경제학원론 제8장 시각화 자료입니다.">
+<style>
+/* Interactive Lab UI v1.0 — standalone responsive starter */
+:root{color-scheme:light;--bg:#f2f5f5;--card:#fff;--ink:#153b45;--muted:#52666d;--line:#d2dcdc;--accent:#087d80;--secondary:#b76849;font:13px/1.45 system-ui,"Malgun Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lab-header{background:#153b45;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex-wrap:wrap}.lab-header h1{font-size:19px;margin:0}.lab-actions{display:flex;gap:6px;flex-wrap:wrap}.lab-actions button{background:#28515a;color:#fff;border:1px solid #78969d;border-radius:4px;padding:5px 9px}
+.lab{max-width:1600px;margin:auto;padding:8px 12px}.lab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.lab-kpis>div,.lab-panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}.lab-kpis output{display:block;font-size:21px;font-weight:700;color:var(--accent)}.lab-grid{display:grid;grid-template-columns:240px minmax(0,1fr) 280px;gap:8px;align-items:start}.lab-panel h2{font-size:15px;margin:0 0 8px}.lab-panel p{margin:5px 0}.lab-input{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:5px;align-items:center;margin-bottom:9px}.lab-input label{grid-column:1/-1}.lab-input input{width:100%;min-width:0;accent-color:var(--accent)}.lab-panel svg,.lab-panel canvas{display:block;max-width:100%;height:auto;margin:auto}.lab-chart svg{width:100%;max-height:calc(100vh - 195px);min-height:150px}.lab-chart-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lab-panel table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.lab-panel td,.lab-panel th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.lab-panel td:first-child,.lab-panel th:first-child{text-align:left}.lab-note{color:var(--muted);font-size:12px}.lab-details{margin-top:8px}.lab-large{font-size:15px}.lab-large .lab-panel h2{font-size:17px}
+@media(min-width:1000px){html:not(.embed):not(.detail) .lab-panel{max-height:calc(100dvh - 145px);overflow:auto}html:not(.detail) .lab-details:not([open]){display:block}}
+html.detail .lab-grid{grid-template-columns:240px minmax(0,1fr)}html.detail .lab-results{grid-column:2}html.detail .lab-chart svg{max-height:none}
+@media(max-width:999px){.lab-grid,html.detail .lab-grid{grid-template-columns:minmax(0,1fr)}html.detail .lab-results{grid-column:auto}.lab-chart svg{max-height:420px}.lab-panel{max-height:none;overflow:visible}}
+@media(max-width:599px){.lab-chart-pair{grid-template-columns:1fr}.lab-header h1{font-size:16px}.lab{padding:6px}.lab-input{grid-template-columns:minmax(0,1fr) 80px}}
+html.embed .lab-panel{max-height:none;overflow:visible}html.embed .lab-chart svg{max-height:440px}
+@media print{.lab-actions,.lab-controls{display:none}.lab-grid,html.detail .lab-grid{display:block}.lab-panel{break-inside:avoid;max-height:none!important;overflow:visible!important}}
+
+/* Embedded tablet: preserve readable charts and controls without stacking all panels. */
+@media screen and (min-width:680px) and (max-width:999px){
+  html.embed .lab-header{padding:6px 10px}
+  html.embed .lab-header h1{font-size:17px}
+  html.embed .lab{padding:8px 10px}
+  html.embed:not(.detail) .lab-grid{grid-template-columns:220px minmax(0,1fr)}
+  html.embed:not(.detail) .lab-results{grid-column:1/-1}
+  html.embed:not(.detail) .lab-chart svg{max-height:385px}
+  html.embed.detail .lab-grid{grid-template-columns:minmax(0,1fr)}
+  html.embed.detail .lab-chart svg{max-height:none}
+}
+/* 예측–확인 화면. 공통 lab-ui.css 뒤에 온다. */
+:root{--blue:#1f619c;--rust:#b5521b;--green:#087d80;--violet:#5142a0;--grid:#e3eaea;--wash:#eaf6f5}
+body{word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.pl{display:grid;grid-template-columns:270px minmax(0,1fr) 430px;grid-template-areas:"ctrl mid side";gap:8px;max-width:1680px;margin:auto;padding:8px 12px}
+#ctrl{grid-area:ctrl}#mid{grid-area:mid}#side{grid-area:side}
+#ctrl,#mid,#side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.pl .lab-panel{padding:11px 13px;max-height:none!important;overflow:visible!important}
+.pl .lab-panel h2{margin:0 0 7px}
+.pl .grow{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pl button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:6px 9px;line-height:1.3}
+.pl button:hover:not(:disabled){border-color:var(--accent)}
+.pl button:disabled{cursor:default}
+.pl button.main{background:#0a6e70;border-color:#0a6e70;color:#fff;font-weight:700;padding:8px 14px}
+.pl button.main:disabled{background:#dfe7e7;border-color:#dfe7e7;color:#6b7c81}
+.ch{position:relative;flex:1 1 0;min-height:0}
+.ch svg{position:absolute;inset:0;max-width:none;margin:0;overflow:visible}
+.ct{font-weight:700;margin:0 0 3px}.ct span{font-weight:400;color:var(--muted)}
+.ch text{fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.ch text.tick,.ch text.ax{fill:var(--muted)}.ch text.m{font-family:"Times New Roman",Times,serif;font-style:italic;font-weight:700}
+.sl{margin-bottom:9px;--k:var(--accent)}
+.sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
+.sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
+.sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
+.sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
+.views{display:flex;gap:5px;margin-bottom:7px}.views button{flex:1;font-weight:700}
+.mn{display:flex;gap:5px;align-items:center;margin-bottom:8px}.mn button{min-width:31px;padding:5px}
+.mn button[aria-current=true]{border-color:#153b45;box-shadow:inset 0 0 0 1px #153b45;font-weight:700}.mn button.done{background:var(--wash);color:#086568}
+.mn{flex-wrap:wrap}.mn span{margin-left:auto;color:var(--muted)}.pl .mn button.main{padding:5px 11px}
+.sf{display:grid;grid-template-columns:52px minmax(0,1fr);gap:7px 9px;align-items:center}.sf label{font-weight:700}.sf input{border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;color:var(--ink);background:#fff;font-size:max(1em,14px)}#stx{width:100%;border:1px solid var(--line);border-radius:5px;font:12px/1.45 ui-monospace,Consolas,monospace;padding:6px}
+.sit{background:var(--wash);border-radius:6px;padding:9px 11px;margin:0 0 9px!important;line-height:1.6}
+.q{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.q p{margin:0!important;font-weight:700;line-height:1.35}.q.wide{display:block}.q.wide p{margin-bottom:4px!important}
+.seg{display:flex;gap:4px}.seg button{flex:1 1 0;padding:7px 2px}
+.seg button[aria-pressed=true]{border-color:#b5521b;background:#fdf1e9;font-weight:700;box-shadow:inset 0 0 0 1px #b5521b}
+.seg button.ok{border-color:#087d80;background:#e4f4f2;color:#075e60;font-weight:700;box-shadow:inset 0 0 0 1px #087d80}
+.seg button.no{border-color:#b5521b;background:#fff;color:#8c3f14;text-decoration:line-through;box-shadow:none}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.evs button{text-align:left}.evs button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);font-weight:700}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.fb{border-left:3px solid var(--secondary);padding:2px 0 2px 9px;margin:7px 0!important;line-height:1.55}
+.why{line-height:1.6;margin:8px 0 0!important}
+.pl table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pl td,.pl th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right}
+.pl td:first-child,.pl th:first-child{text-align:left}#res table:first-child :is(th,td):not(:first-child){white-space:nowrap}.pl th{color:var(--muted);font-weight:600}
+.now{font-weight:700}.up{color:#a34613;font-weight:700}.dn{color:var(--blue);font-weight:700}.eq{color:var(--muted)}
+.read{margin:9px 0 0;padding-left:17px;line-height:1.6}.read li{margin-bottom:3px}
+.lab-details summary{cursor:pointer;font-weight:700;color:#086568;padding:3px 0}
+.calc{line-height:1.65}.calc td,.calc th{padding:3px}.calc tr.best td{background:var(--wash);font-weight:700}
+.wait{color:var(--muted);line-height:1.6;margin:0!important}
+.tal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0 0 6px}.tal b{font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;overflow:auto;max-height:130px}.m-free #logbox,.m-quiz #rd{display:none}.log li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}.log b{white-space:nowrap;letter-spacing:1px}
+#explain{display:none}html.detail #explain{display:block;max-width:1656px;margin:0 auto 20px;padding:16px 20px;line-height:1.8}
+#explain h2{font-size:1.15rem;margin:0 0 6px}#explain h3{margin:12px 0 2px;font-size:1.03rem}#explain p{margin:0 0 5px;max-width:92ch}
+@media(min-width:1000px){.pl{height:calc(100dvh - 50px);min-height:640px}html.detail .pl,html.embed .pl{height:760px}#side,#ctrl{overflow:auto}#ctrl>*{flex:none}#logbox{flex:0 1 auto!important;min-height:112px;overflow:auto!important}}
+@media(min-width:1000px) and (max-height:820px){.pl .lab-panel{padding:8px 12px}.pl .lab-panel h2{margin-bottom:4px}.sit{padding:7px 10px;margin-bottom:7px!important;line-height:1.5}.q{margin-bottom:4px}.seg button{padding:5px 2px}.why,.fb,.read{line-height:1.45}.fb{margin:5px 0!important}.row{margin-top:6px}.modes,.mn{margin-bottom:6px}.pl td,.pl th{padding:3px}.sl{margin-bottom:6px}#pad{height:150px!important}}
+@media(min-width:1000px) and (max-width:1250px){.pl{grid-template-columns:232px minmax(0,1fr) 340px}.q{grid-template-columns:86px minmax(0,1fr)}}
+/* 세로로 긴 큰 화면: 그래프를 위에 넓게 두고 조건과 문제를 아래에 둔다(게시물의 iframe은 제외) */
+@media(min-width:1000px) and (max-aspect-ratio:11/10){html:not(.embed) .pl{height:auto;min-height:0;grid-template-columns:300px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side";align-items:start}html:not(.embed) #side,html:not(.embed) #ctrl{overflow:visible}html:not(.embed) #logbox{max-height:200px!important}html:not(.embed) .pl .grow,html:not(.embed) #v1,html:not(.embed) #v2,html:not(.embed) .duo{flex:none}html:not(.embed) #mid .ch{flex:none;height:clamp(420px,100dvh - 1080px,60vw)}html:not(.embed) #mid .duo .ch{height:clamp(390px,100dvh - 1180px,48vw)}}
+@media(max-width:999px){.pl{grid-template-columns:minmax(0,1fr) 258px;grid-template-areas:"mid mid" "side ctrl"}.pl .grow{flex:none}.ch{flex:none;height:350px}.duo .ch{height:300px}.m-free .pl{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side"}}
+@media(max-width:679px){.pl,.m-free .pl{display:flex;flex-direction:column;padding:6px}#mid{order:1}#side{order:2}#ctrl{order:3}.m-free #ctrl{order:2}.m-free #side{order:3}.m-own #ctrl{order:2}.m-own #side{order:3}
+ .ch{height:310px}.pl button{min-height:40px}.sl input[type=range]{height:30px}.sl input[type=number]{font-size:16px;min-height:38px}.q{grid-template-columns:92px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#pad{height:165px;flex:none}#padbox .lab-note{margin:0 0 4px}@media(min-width:1000px) and (max-height:820px){#pad{height:118px!important}#logbox{min-height:84px!important}}#c1{min-height:220px}.br{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;margin-bottom:4px;font-weight:700}.br div{display:flex;height:23px;background:#edf2f2;border-radius:3px;overflow:hidden}.br i{font-style:normal;color:#fff;line-height:23px;padding-left:7px;white-space:nowrap;overflow:hidden}#bars p{margin:3px 0 0}.key{margin:0 0 3px;color:var(--muted)}.key b{white-space:nowrap}@media(min-width:1000px) and (max-aspect-ratio:11/10){html:not(.embed) #mid #c1{height:clamp(390px,100dvh - 1160px,60vw)}}@media(max-width:999px){#c1{height:420px}}@media(max-width:679px){#c1{height:350px}}
+</style></head><body>
+<header class="lab-header"><h1>국제가격과 교역</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main><div class="pl">
+<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div id="sl"></div><p class="lab-note" id="lock"></p><p class="lab-note">금액은 학습용 가상 수치이다.</p></section><section class="lab-panel" id="padbox"><h2>국제가격과 교역의 이득</h2><p class="lab-note">교역으로 늘어난 총잉여이다. 회색 점선은 교역이 없을 때의 국내 가격이다.</p><div class="ch" id="pad"></div></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
+<div id="mid"><section class="lab-panel grow"><h2>한국의 운동화 시장</h2><p class="key"><b style="color:#1f619c">파란색</b>은 소비자잉여, <b style="color:#a5480f">주황색</b>은 생산자잉여이다. 진한 ‘나’는 두 집단 사이에서 옮겨 간 잉여이고, <b style="color:#0a6e70">청록색 ‘라’</b>는 교역으로 새로 생긴 잉여이다.</p><div class="ch" id="c1"></div></section><section class="lab-panel"><h2>소비자잉여와 생산자잉여</h2><div id="bars"></div></section></div>
+<div id="side"><section class="lab-panel"><div class="modes" role="group" aria-label="활동 선택"><button data-mode="quiz" aria-pressed="true">강의 문제</button><button data-mode="own" aria-pressed="false">내 조건으로 예측</button><button data-mode="free" aria-pressed="false">자유 조정</button></div><div id="pred"></div></section>
+<section class="lab-panel"><h2>결과</h2><p class="wait" id="wait">예측을 고르고 확인하면 그래프가 움직이고 결과가 나타난다.</p><div id="res" hidden><table><thead><tr><th></th><th>처음</th><th>변화 후</th><th>변화</th></tr></thead><tbody id="rt"></tbody></table><ul class="read" id="rd"></ul><details class="lab-details"><summary>계산으로 확인</summary><div class="calc" id="calc"></div></details></div></section></div>
+</div><section id="explain" class="lab-panel"><h2>계산 방법과 가정</h2><p>강의안의 한국 운동화 시장을 그대로 쓴다. 교역이 없으면 가격은 5만원, 거래량은 2백만 켤레이다. 국제가격이 7만원이면 3백만 켤레를 생산하고 1백만 켤레를 소비해 2백만 켤레를 수출한다. 3만원이면 1백만 켤레를 생산하고 3백만 켤레를 소비해 2백만 켤레를 수입한다. 수요곡선과 공급곡선은 이 점들을 지나는 직선(P = 9 − 2Q, P = 1 + 2Q)이다.</p><p>강의안에는 잉여의 금액이 없으므로 이 직선으로 계산했다. 가격 1만원에 1백만 켤레를 곱하면 100억원이다. 국내 수요와 공급의 변화는 강의안에 없는 가정이다.</p><h3>국제가격</h3><p>한국의 거래 규모는 세계시장에서 작아서, 얼마를 수출하거나 수입하든 국제가격은 변하지 않는다고 가정한다. 그래서 교역을 하면 국내 가격이 국제가격과 같아진다. 운송비와 관세는 고려하지 않는다.</p><h3>그래프의 네 구역</h3><p>강의안의 가·나·다·라와 같다. 수출하면 소비자잉여는 ‘가’만 남고, ‘나’가 생산자에게 옮겨 가며, ‘라’가 새로 생긴다. 수입하면 ‘나’가 소비자에게 옮겨 가고 생산자잉여는 ‘다’만 남는다. ‘라’는 이득을 보는 쪽의 몫이 된다.</p><h3>이득과 손해</h3><p>수출하면 생산자가, 수입하면 소비자가 이득을 본다. 이득이 손해보다 크므로 총잉여는 늘어난다. 이득을 보는 쪽이 손해를 보는 쪽에 보상할 수 있지만, 실제로 보상하는지는 다른 문제이다. 이 그래프는 일자리, 환경, 안보처럼 잉여로 나타나지 않는 문제를 다루지 않는다.</p><h3>교역의 이득의 크기</h3><p>‘라’는 밑변이 교역량이고 높이가 가격 차이인 삼각형이다. 직선에서는 가격 차이가 두 배가 되면 교역량도 두 배가 되므로 이득은 네 배가 된다. 국제가격이 국내 가격과 같으면 교역도 이득도 없다.</p><h3>한쪽만 남는 경우</h3><p>국제가격이 9만원이면 국내 소비가 0이 되어 모두 수출하고, 1만원이면 국내 생산이 0이 되어 모두 수입한다. 공급이 늘어 공급곡선이 가로축과 만나면 가격이 0보다 큰 부분만 생산자잉여로 계산한다.</p></section></main>
+<script>
+/* UI only; model is supplied by the individual page. */
+(()=>{const root=document.documentElement,bar=document.querySelector('.lab-actions');let last=0;
+if(parent!==window)root.classList.add('embed');
+function report(force=false){if(parent===window)return;const h=Math.ceil(document.body.getBoundingClientRect().height);if(force||Math.abs(h-last)>2){last=h;parent.postMessage({type:'econviz-height',h},'*');}}
+bar?.addEventListener('click',e=>{const b=e.target.closest('button[data-ui]');if(!b)return;switch(b.dataset.ui){case 'detail':{const on=root.classList.toggle('detail');b.textContent=on?'한 화면 보기':'상세 보기';b.setAttribute('aria-pressed',String(on));document.querySelectorAll('.lab-details').forEach(d=>{if(on){d.dataset.wasOpen=String(d.open);d.open=true;}else{d.open=d.dataset.wasOpen==='true';delete d.dataset.wasOpen;}});break;}case 'large':{const on=root.classList.toggle('lab-large');b.setAttribute('aria-pressed',String(on));break;}case 'reset':document.dispatchEvent(new Event('lab-reset'));break;case 'full':if(document.fullscreenElement)document.exitFullscreen?.();else root.requestFullscreen?.().catch(()=>{});break;}requestAnimationFrame(()=>report());});
+if(window.ResizeObserver)new ResizeObserver(()=>report()).observe(document.body);
+window.addEventListener('resize',()=>report());window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='econviz-ping')report(true);});document.fonts?.ready.then(()=>report());report(true);
+window.bindLabNumber=(range,number,render)=>{const a=document.getElementById(range),b=document.getElementById(number);function sync(source){let v=Number(source.value);if(!Number.isFinite(v)||source.value===''){b.value=a.value;return;}v=Math.max(+a.min,Math.min(+a.max,v));a.value=String(v);b.value=a.value;render();}a.addEventListener('input',()=>sync(a));b.addEventListener('change',()=>sync(b));return ()=>sync(a);};
+})();
+</script>
+<script>
+const LAB={"slug": "world-price", "ch": "제8장-2", "title": "국제가격과 교역"};
+/* 결과 파일의 확인코드. 학생 화면과 확인 페이지가 함께 쓴다. 브라우저에서 계산하므로 실수나 단순 수정만 걸러낸다. */
+const RESULT={salt:'econ-principles/1',
+  hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(const c of new TextEncoder().encode(s)){a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+    const h=((a>>>0).toString(32)+(b>>>0).toString(32)).toUpperCase().padStart(10,'0').slice(0,10);return h.slice(0,5)+'-'+h.slice(5);},
+  sign(o){const {code,...r}=o;return RESULT.hash(RESULT.salt+JSON.stringify(r));},
+  /* 글 안의 결과 자료를 모두 찾는다. 읽을 수 없으면 빈 배열이다. */
+  parse(t){const out=[];for(const m of t.matchAll(/\{"v":1,"lab":.*?"code":"[0-9A-Z-]+"\}/g)){try{const o=JSON.parse(m[0]);if(typeof o.id==='string'&&typeof o.name==='string'&&Array.isArray(o.r))out.push(o);}catch{}}return out;}};
+/* 예측–확인 공통 모듈: 그래프, 조건 입력, 세 가지 활동, 예측 기록. 경제모형은 각 주제의 LESSON이 제공한다. */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 단조 3차 보간(PCHIP). 양 끝의 기울기는 끝 구간의 평균 기울기를 쓴다. */
+function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
+  for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i];}
+  m[0]=d[0];m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++)if(d[i-1]*d[i]<=0)m[i]=0;else{const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];m[i]=(a+b)/(a/d[i-1]+b/d[i]);}
+  return x=>{if(x<=xs[0])return ys[0]+m[0]*(x-xs[0]);if(x>=xs[n-1])return ys[n-1]+m[n-1]*(x-xs[n-1]);
+    let i=0;while(x>xs[i+1])i++;const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
+function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
+const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+/* 모형 안의 금액 1은 천원이다. won: 문장용 금액(7만 2천 원), man: 그래프·표용 만원 단위(7.2), pw: 가격(10원 단위 반올림) */
+const man=v=>{const w=Math.round(v)/10;return nf(w,w%1?1:0);};
+const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
+const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
+let gid=0;
+function Plot(id,o){
+  const el=$(id),W=el.clientWidth,H=el.clientHeight,fs=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1),T=o.top??fs*2.1,L=fs*(o.lw??2.9),B=fs*2.9,R=o.right!=null?o.right*fs/13:fs*1.2;
+  if(!W||!H)return null;
+  const [x0,x1]=o.x,[y0,y1]=o.y,X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-B-T),cid='g'+(++gid),k=fs/14;
+  let s=`<defs><clipPath id="${cid}"><rect x="${L}" y="${T-2}" width="${W-L-R}" height="${H-B-T+2}"/></clipPath></defs>`,top='';
+  const xt=(W<430&&o.xt2)||o.xt,pts=p=>p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  for(let v=x0;v<=x1+1e-9;v+=xt)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--grid)"/><text class="tick" x="${X(v)}" y="${H-B+fs*1.2}" font-size="${fs*.93}" text-anchor="middle">${(o.xf||nf)(v)}</text>`;
+  for(let v=y0;v<=y1+1e-9;v+=o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="tick" x="${L-6}" y="${Y(v)+fs*.33}" font-size="${fs*.93}" text-anchor="end">${(o.yf||nf)(v)}</text>`;
+  s+=`<path d="M${L} ${T-3}V${H-B}H${W-R}" fill="none" stroke="#52666d" stroke-width="1.3"/><text class="ax" x="2" y="${fs*.95}" font-size="${fs*.95}">${o.yl}</text><text class="ax" x="${W-R}" y="${H-3}" font-size="${fs*.95}" text-anchor="end">${o.xl}</text>`;
+  const sub=t=>String(t).replace(/_(\w+|\*)/g,(m,a)=>`<tspan dy="${fs*.28}" font-size="${fs*.75}">${a}</tspan><tspan dy="${-fs*.28}">\u200b</tspan>`);
+  const g={X,Y,W,H,L,R,T,B,fs,
+    line(p,c,w=2.4,x=''){s+=`<path clip-path="url(#${cid})" d="${pts(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;return g},
+    fn(f,a,b,c,w,x,n=90){const p=[];for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;p.push([u,f(u)]);}return g.line(p,c,w,x)},
+    area(p,c,op=.16){s+=`<path clip-path="url(#${cid})" d="${pts(p)}Z" fill="${c}" fill-opacity="${op}"/>`;return g},
+    drop(x,y,c='#8b9aa0'){s+=`<path d="M${L} ${Y(y)}H${X(x)}V${H-B}" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 3"/>`;return g},
+    dot(x,y,c,r=5,h=false){top+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="1.6"/>`;return g},
+    text(x,y,t,c,a='start',dx=0,dy=0,cl='',z=1){top+=`<text class="${cl}" x="${X(x)+dx*k}" y="${Y(y)+dy*k}" font-size="${fs*z}" text-anchor="${a}" style="${c?'fill:'+c:''}">${sub(t)}</text>`;return g},
+    raw(t){top+=t;return g},
+    span(xa,xb,y,c,t,below){const a=X(Math.min(xa,xb)),b=X(Math.max(xa,xb)),yy=Y(y),q=below?1:-1;if(b-a<3)return g;top+=`<path d="M${a} ${yy+q*4}v${q*5}H${b}v${-q*5}" fill="none" stroke="${c}" stroke-width="1.6"/><text x="${(a+b)/2}" y="${yy+q*(below?fs*1.75:fs*1.05)}" font-size="${fs}" text-anchor="middle" style="fill:${c};font-weight:700">${t}</text>`;return g},
+    arrow(xa,ya,xb,yb,c){const a=X(xa),b=Y(ya),e=X(xb),f=Y(yb),l=Math.hypot(e-a,f-b);if(l<13)return g;const u=(e-a)/l,v=(f-b)/l,z=8;top+=`<path d="M${a} ${b}L${e-u*z} ${f-v*z}" stroke="${c}" stroke-width="2.4"/><path d="M${e} ${f}L${e-u*z-v*z*.6} ${f-v*z+u*z*.6}L${e-u*z+v*z*.6} ${f-v*z-u*z*.6}Z" fill="${c}"/>`;return g},
+    done(label){el.innerHTML=`<svg role="img" aria-label="${esc(label)}" width="${W}" height="${H}">${s}${top}</svg>`}};
+  return g;}
+
+/* S: 그래프에 보이는 상태, T: '내 조건으로 예측'에서 정해 둔 조건(확인 전에는 그래프에 나타나지 않는다) */
+let S={},T={},anim=0,log=[];
+const App={mode:'quiz',q:0,picks:{},checked:false,done:new Set()};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const hiding=()=>App.mode!=='free'&&!App.checked;
+const sliders=()=>LESSON.sliders.filter(c=>(c.view==null||c.view===S.view)&&(!c.only||c.only===App.mode));
+const plain=o=>{const r={};for(const k in o)r[k]=o[k];return r;};
+function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.keys(t).filter(k=>typeof t[k]==='number'&&k!=='view');
+  for(const k in t)if(typeof t[k]==='string')S[k]=t[k];
+  if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
+  if(calm.matches||!ms){Object.assign(S,t);render();return;}
+  const from={...S},t0=performance.now();
+  const step=n=>{const u=Math.min(1,(n-t0)/ms),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);}
+const mark=(a,b,dg)=>{const r=v=>+v.toFixed(dg),d=r(b)-r(a);return Math.abs(d)<1e-9?'eq':d>0?'up':'dn';};
+const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${nf(Math.abs(+b.toFixed(dg)-+a.toFixed(dg)),dg)}${u}</span>`;};
+const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
+const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
+
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.sd??(c.step%1?1:0))}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
+  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
+      if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
+      else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
+    $('r-'+c.k).addEventListener('input',e=>set(+e.target.value));
+    $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
+const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
+function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.r?Math.round(v/c.r)*c.r:+v.toFixed(c.dg||0);r.value=+v.toFixed(4);if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
+  $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
+
+const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
+function setMode(m){Sub.open=false;cancelAnimationFrame(anim);const keep=App.mode==='own'&&!App.checked?null:S;App.mode=m;App.picks={};App.checked=false;
+  document.body.className='m-'+m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);
+  if(m==='quiz'){openQ(App.q);return;}
+  if(m==='own'){const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});T={...S,...LESSON.first?.(S.view)};}
+  else if(!keep)Object.assign(S,LESSON.base,S.view?{view:S.view}:{});
+  buildControls();drawP();render();}
+function openQ(i){Sub.open=false;App.q=i;App.picks={};App.checked=false;cancelAnimationFrame(anim);Object.assign(S,LESSON.base,LESSON.quiz[i].from||{});buildControls();drawP();render();}
+function again(draw=true){App.picks={};App.checked=false;const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});if(draw){drawP();render();}}
+function check(){const A=asks();App.checked=true;const ok=A.map((a,j)=>App.picks[j]===a.a);
+  log.unshift({t:App.mode==='quiz'?'강의 문제 '+(App.q+1):LESSON.cond(T,S.view),v:A.map(a=>a.n||a.q),ok});
+  if(App.mode==='quiz'){App.done.add(App.q);Sub.record(App.q,A);}App.shown=A;drawP();drawLog();goTo({...S,...plain(App.mode==='quiz'?LESSON.quiz[App.q].set:LESSON.target?LESSON.target(T,S.view):T)},1100);}
+/* 틀린 항목의 설명. 이유가 같은 항목은 한 번만 적는다. */
+function fbs(A){const m=new Map();A.forEach((a,j)=>{const t=App.picks[j]!==a.a&&a.fb?.[App.picks[j]];if(t)m.set(t,[...(m.get(t)||[]),a.n||a.q]);});return[...m];}
+function drawP(){if(Sub.open&&App.mode==='quiz'){drawSubmit();return;}const m=App.mode,box=$('pred');if(m==='free'){box.innerHTML='<p class="wait">예측 없이 조건을 바꾸며 결과를 바로 본다. 먼저 결과를 짐작해 보려면 위에서 다른 활동을 고른다.</p>'+(LESSON.free||'');return;}
+  const q=LESSON.quiz[App.q],A=App.checked?App.shown:asks(),n=Object.keys(App.picks).length;
+  box.innerHTML=(m==='quiz'?`<div class="mn">${LESSON.quiz.map((_,i)=>`<button data-q="${i}" aria-current="${i===App.q}" class="${App.done.has(i)?'done':''}" aria-label="강의 문제 ${i+1}">${i+1}</button>`).join('')}<span>${App.done.size}/${LESSON.quiz.length} 확인</span><button data-submit class="${App.done.size===LESSON.quiz.length?'main':''}">결과 제출</button></div><p class="sit">${q.t}</p>`
+     :`<p class="sit"><b>내가 정한 조건:</b> ${LESSON.cond(T,S.view)}. ${LESSON.ownText(S.view)}</p>`)+
+   A.map((a,j)=>{const os=a.o||['up','eq','dn',...(q.unsure&&m==='quiz'?['?']:[])];return `<div class="q ${os.length>3?'wide':''}"><p id="q${j}">${a.q}</p><div class="seg" role="group" aria-labelledby="q${j}">${os.map(o=>{const p=App.picks[j]===o,c=App.checked?(o===a.a?'ok':p?'no':''):'';return `<button data-j="${j}" data-o="${esc(o)}" aria-pressed="${p}" class="${c}" ${App.checked?'disabled':''}>${label(a,o)}${App.checked&&o===a.a?' ✓':''}</button>`}).join('')}</div></div>`}).join('')+
+   (App.checked?`<p class="why" aria-live="polite"><b>예측 ${A.length}개 중 ${A.filter((a,j)=>App.picks[j]===a.a).length}개가 결과와 일치한다.</b> ${m==='quiz'?q.why:''}</p>`+
+      fbs(A).map(([t,n])=>`<p class="fb"><b>${n.join(', ')}:</b> ${t}</p>`).join('')+
+      `<div class="row">${m==='quiz'?(q.cases||[]).map((c,k)=>`<button data-case="${k}">${c[0]}</button>`).join('')+(App.q<LESSON.quiz.length-1?`<button class="main" data-q="${App.q+1}">다음 문제</button>`:'<button class="main" data-mode="own">내 조건으로 예측하기</button>'):`<button class="main" data-again>조건을 바꿔 다시 예측</button><button data-draw>조건 뽑기</button>`}<button data-cont>자유 조정으로 이어 보기</button></div>`
+    :`<div class="row"><button class="main" id="chk" ${n<A.length?'disabled':''}>그래프로 확인하기</button>${m==='own'?'<button data-draw>조건 뽑기</button>':''}${n<A.length?`<span class="eq">${A.length-n}개를 더 고른다</span>`:''}</div>`);}
+function drawLog(){const by={};for(const r of log)r.v.forEach((v,i)=>{(by[v]??=[0,0])[1]++;if(r.ok[i])by[v][0]++;});
+  $('log').innerHTML=log.length?`<div class="tal">${Object.entries(by).map(([k,[a,b]])=>`<span>${esc(k)}</span><b>${a}/${b}</b>`).join('')}</div><ul class="log">${log.slice(0,12).map(r=>`<li><span>${esc(r.t)}</span><b aria-label="${r.ok.map(o=>o?'일치':'불일치').join(', ')}">${r.ok.map(o=>o?'○':'×').join('')}</b></li>`).join('')}</ul>`:'<p class="wait">예측을 확인하면 항목별 일치 횟수가 쌓인다. 이 화면에만 남고 제출되지 않는다.</p>';}
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(!b)return;const d=b.dataset;
+  if(d.mode)setMode(d.mode);else if(d.q!=null)openQ(+d.q);
+  else if(d.j!=null){App.picks[d.j]=d.o;drawP();document.querySelector(`[data-j="${d.j}"][data-o="${CSS.escape(d.o)}"]`)?.focus();}
+  else if(b.id==='chk')check();
+  else if(d.case!=null)goTo({...S,...plain(LESSON.quiz[App.q].cases[+d.case][1])},900);
+  else if(d.cont!=null)setMode('free');else if(d.again!=null)again();
+  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+((c.min+c.step*Math.floor(Math.random()*(n+1)))/(c.m||1)).toFixed(4);LESSON.snap?.(T,c.k);}LESSON.lot?.(T);drawP();render();}
+  else if(d.view!=null){cancelAnimationFrame(anim);Object.assign(S,LESSON.base,{view:+d.view});setMode(App.mode);}
+  else if(d.ev!=null)goTo({...S,...plain(LESSON.events[+d.ev][1])});
+  else LESSON.click?.(b);});
+document.addEventListener('lab-reset',()=>{log=[];App.done.clear();Sub.reset();App.q=0;S={...LESSON.base};LESSON.onReset?.();setMode('quiz');drawLog();});
+function render(){LESSON.draw(S);renderControls();$('res').hidden=hiding();$('rd').hidden=App.mode==='own'&&App.checked&&fbs(App.shown).length>0;$('wait').hidden=!hiding();
+  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>typeof t[k]==='string'?S[k]===t[k]:Math.abs(S[k]-t[k])<1e-6));});
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===S.view));
+  document.querySelectorAll('[data-free]').forEach(b=>b.hidden=App.mode!=='free');}
+const rows=r=>$('rt').innerHTML=r.map(([n,a,b,c])=>`<tr><td>${n}</td><td>${a}</td><td class="now">${b}</td><td>${c}</td></tr>`).join('');
+const read=l=>$('rd').innerHTML=l.filter(Boolean).map(t=>`<li>${t}</li>`).join('');
+/* 주소 끝에 ?mode=own 또는 ?mode=free를 붙이면 그 활동으로 바로 열린다. */
+function start(){S={...LESSON.base};const m=new URLSearchParams(location.search).get('mode');setMode(['own','free'].includes(m)?m:'quiz');drawLog();new ResizeObserver(()=>{if(S.view||LESSON)render();}).observe($('mid'));
+  document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(render));document.querySelector('[data-ui=detail]').addEventListener('click',()=>requestAnimationFrame(render));}
+/* 검수용: 실제 화면이 쓰는 상태와 계산 함수를 그대로 내보낸다. */
+window.labTest={get S(){return{...S}},get App(){return App},get T(){return{...T}},get log(){return log},setFree(o){if(App.mode!=='free')setMode('free');Object.assign(S,o);render();}};
+/* 강의 문제 결과 파일. 첫 예측만 기록하며, 학번과 이름은 학생이 저장하는 파일에만 들어간다(서버로 보내지 않는다). */
+const newRun=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const Sub={open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null,
+  reset(){Object.assign(Sub,{open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null});},
+  record(q,A){Sub.tries[q]=(Sub.tries[q]||0)+1;Sub.made=null;if(!Sub.first[q])Sub.first[q]={at:Date.now(),v:A.map((a,j)=>[a.q,label(a,App.picks[j]),label(a,a.a),App.picks[j]===a.a?1:0])};},
+  left(){return LESSON.quiz.map((_,i)=>i).filter(i=>!Sub.first[i]);}};
+const when=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+function makeResult(id,name){const at=Sub.first.map(f=>f.at),o={v:1,lab:LAB.slug,ch:LAB.ch,t:LAB.title,id,name,run:Sub.run,s:Math.min(...at),e:Math.max(...at),r:Sub.first.map((f,i)=>({n:Sub.tries[i],v:f.v}))};
+  o.code=RESULT.sign(o);const all=o.r.flatMap(r=>r.v),ok=all.filter(v=>v[3]).length,td=s=>String(s).replace(/\|/g,'／');
+  const md=`# 강의 문제 결과: ${o.ch} ${o.t}\n\n- 학번: ${id}\n- 이름: ${name}\n- 강의 문제: ${o.r.length}/${LESSON.quiz.length} 완료\n- 첫 예측 일치: ${ok}/${all.length}\n- 예측한 시간: ${when(o.s)} ~ ${when(o.e)}\n- 확인코드: ${o.code}\n\n| 문제 | 항목 | 첫 예측 | 결과 | 일치 |\n|---|---|---|---|---|\n${o.r.flatMap((r,i)=>r.v.map(v=>`| ${i+1} | ${td(v[0])} | ${td(v[1])} | ${td(v[2])} | ${v[3]?'○':'×'} |`)).join('\n')}\n\n아래는 확인용 자료이다. 고치지 말고 그대로 제출한다.\n\n\`\`\`\n${JSON.stringify(o)}\n\`\`\`\n`;
+  return{md,file:`경제학원론_${o.ch}_${id}_${name.replace(/\s+/g,'')}.md`,ok,n:all.length};}
+function drawSubmit(){const L=Sub.left(),m=Sub.made;
+  $('pred').innerHTML=`<h2 style="margin:4px 0 6px">결과 제출</h2>`+(L.length?`<p class="sit">아직 확인하지 않은 문제가 있다. 모두 예측하고 확인하면 결과 파일을 만들 수 있다.</p><div class="row">${L.map(i=>`<button data-q="${i}">${i+1}번 문제로</button>`).join('')}</div>`
+   :`<form id="sf" autocomplete="off"><div class="sf"><label for="sid">학번</label><input id="sid" maxlength="20" inputmode="numeric" value="${esc(Sub.id)}" required><label for="snm">이름</label><input id="snm" maxlength="30" value="${esc(Sub.name)}" required></div><p class="fb" id="serr" role="alert" hidden></p><p class="lab-note">학번과 이름은 지금 저장하는 파일에만 들어가고 다른 곳으로 전송되지 않는다. 틀린 예측이 있어도 참여로 인정된다.</p><div class="row"><button class="main" type="submit">결과 파일 저장(.md)</button><button type="button" data-back>문제로 돌아가기</button></div></form>`+
+    (m?`<div aria-live="polite"><p class="why"><b>${esc(m.file)}</b> 파일을 만들었다. 이 파일을 과제 제출란에 올린다.</p><details class="lab-details"><summary>파일이 저장되지 않을 때</summary><p class="lab-note">아래 내용을 복사해 제출란에 붙여 넣는다.</p><textarea id="stx" readonly rows="5" aria-label="결과 파일 내용">${esc(m.md)}</textarea><div class="row"><button type="button" data-copy>내용 복사</button><span id="scp" role="status"></span></div></details></div>`:''));}
+document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();
+  const id=$('sid').value.normalize('NFC').trim(),nm=$('snm').value.normalize('NFC').trim().replace(/\s+/g,' '),bad=!/^[0-9A-Za-z-]{4,20}$/.test(id)?'학번을 숫자로 정확히 입력한다.':!/^[\p{L}][\p{L} .·'-]*$/u.test(nm)?'이름을 글자로 입력한다.':'';
+  Sub.id=id;Sub.name=nm;if(bad){$('serr').textContent=bad;$('serr').hidden=false;return;}
+  Sub.made=makeResult(id,nm);const a=document.createElement('a'),u=URL.createObjectURL(new Blob([Sub.made.md],{type:'text/markdown;charset=utf-8'}));a.href=u;a.download=Sub.made.file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);drawSubmit();});
+document.addEventListener('click',async e=>{const b=e.target.closest('main button');if(!b)return;
+  if(b.dataset.submit!=null){Sub.open=true;drawP();($('sid')||$('pred').querySelector('button'))?.focus();}
+  else if(b.dataset.back!=null){Sub.open=false;drawP();}
+  else if(b.dataset.copy!=null){const t=$('stx');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true;}catch{t.focus();t.select();try{ok=document.execCommand('copy');}catch{}}$('scp').textContent=ok?'복사했다.':'내용을 길게 눌러 직접 복사한다.';}});
+/* ───── 주제별 모형과 문제 ───── */
+/* 강의안의 한국 운동화 시장. 국내 균형 5만원·2백만 켤레, 국제가격 7만원이면 생산 3·소비 1, 3만원이면 생산 1·소비 3(백만 켤레)을 지나는 직선이다.
+   수요량 = (9 − P) ÷ 2 + dd, 공급량 = (P − 1) ÷ 2 + ds. 가격은 만원, 수량은 백만 켤레이므로 잉여 1은 100억원이다. 한국은 국제가격에 영향을 주지 못한다. */
+const cCS='#1f619c',cPS='#a5480f',cGAIN='#0a6e70',cPW='#7d5600';
+const z2=v=>{const h=Math.round(v*100);return nf(h/100,h%10?2:h%100?1:0);};
+const qD=(p,dd)=>Math.max(0,(9-p)/2+dd),qS=(p,ds)=>Math.max(0,(p-1)/2+ds);
+const trade=(pw,dd,ds)=>{const top=9+2*dd,bot=1-2*ds,b0=Math.max(0,bot),P0=5+dd-ds,Q0=2+(dd+ds)/2,
+  CS=p=>p>=top?0:50*(top-p)*qD(p,dd),PS=p=>p<=b0?0:50*(p-b0)*(qS(b0,ds)+qS(p,ds)),Qd=qD(pw,dd),Qs=qS(pw,ds),x=Qs-Qd;
+  return{top,bot,b0,P0,Q0,Qd,Qs,x,dir:Math.abs(x)<1e-6?'교역 없음':x>0?'수출':'수입',cs0:CS(P0),ps0:PS(P0),cs:CS(pw),ps:PS(pw),w0:CS(P0)+PS(P0),w:CS(pw)+PS(pw)};};
+const eok=v=>nf(v)+'억원',sg=v=>Math.round(v)?(v>0?'+':'')+nf(v)+'억원':'변화 없음';
+const chg=(a,b)=>{const m=mark(a,b,2);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${z2(Math.abs(b-a))}</span>`;};
+const LESSON={
+ base:{pw:7,dd:0,ds:0},first:()=>({pw:4,dd:1,ds:0}),
+ sliders:[{k:'pw',t:'국제가격',h:'세계시장에서 정해진 운동화 한 켤레의 가격이다.',u:'만원',c:cPW,min:1,max:9,step:1,lo:'1',hi:'9'},
+  {k:'dd',t:'국내 수요의 변화',h:'모든 가격에서 국내 수요량이 변하는 폭이다.',u:'백만 켤레',c:cCS,min:-2,max:2,step:1,lo:'−2',hi:'+2'},
+  {k:'ds',t:'국내 공급의 변화',h:'모든 가격에서 국내 공급량이 변하는 폭이다.',u:'백만 켤레',c:cPS,min:-2,max:2,step:1,lo:'−2',hi:'+2'}],
+ events:[['국제가격 7만원 (강의)',{pw:7,dd:0,ds:0}],['국제가격 3만원 (강의)',{pw:3,dd:0,ds:0}],['국제가격이 국내와 같음',{pw:5,dd:0,ds:0}],['국내 소비가 없음',{pw:9,dd:0,ds:0}],['국내 생산이 없음',{pw:1,dd:0,ds:0}],['국내 수요의 증가',{pw:6,dd:2,ds:0}],['국내 공급의 감소',{pw:7,dd:0,ds:-1}],['국내 공급의 증가',{pw:4,dd:0,ds:2}]],
+ get free(){return '<h2 style="margin:12px 0 0">사례 고르기</h2><div class="evs">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}</button>`).join('')+'</div>';},
+ cond:T=>`국제가격 ${nf(T.pw)}만원, 국내 수요 ${T.dd>0?'+':''}${nf(T.dd)}, 국내 공급 ${T.ds>0?'+':''}${nf(T.ds)}(백만 켤레)`,
+ ownText:()=>'교역을 하지 않을 때와 비교한다. 국내 수요와 공급은 정한 조건 그대로이다.',
+ own(T){const b=trade(T.pw,T.dd,T.ds),n=b.dir==='교역 없음',e=b.dir==='수출',p=`교역이 없을 때의 국내 가격은 ${nf(b.P0)}만원이고 국제가격은 ${nf(T.pw)}만원이다. `;
+  const f1=p+(n?'두 가격이 같아 수출하거나 수입할 이유가 없다.':e?'더 비싸게 팔 수 있으므로 수출한다.':'더 싸게 살 수 있으므로 수입한다.');
+  const f2=n?'가격이 변하지 않으므로 이득이나 손해를 보는 쪽이 없다.':e?'국내 가격이 국제가격까지 오른다. 비싸게 파는 생산자가 이득을 보고, 소비자는 더 비싸게 산다.':'국내 가격이 국제가격까지 내린다. 싸게 사는 소비자가 이득을 보고, 생산자는 더 싸게 판다.';
+  const f3=n?'교역이 일어나지 않으므로 총잉여도 그대로이다.':`이득을 보는 쪽의 증가가 다른 쪽의 감소보다 ${eok(b.w-b.w0)} 크다. 수출이든 수입이든 총잉여는 늘어난다.`;
+  return[{n:'교역의 방향',q:'교역의 방향은?',o:['수출','교역 없음','수입'],a:b.dir,fb:{'수출':f1,'교역 없음':f1,'수입':f1}},{n:'이득을 보는 쪽',q:'이득을 보는 쪽은?',o:['소비자','없음','생산자'],a:n?'없음':e?'생산자':'소비자',fb:{'소비자':f2,'없음':f2,'생산자':f2}},{n:'총잉여',q:'총잉여는?',a:n?'eq':'up',fb:{up:f3,eq:f3,dn:f3}}];},
+ quiz:[
+  {t:'강의에서 국제가격이 7만원일 때 운동화 2백만 켤레를 수출했다. 국제가격이 <b>6만원</b>으로 내려 국내 균형가격 5만원과의 차이가 절반이 된다. 7만원일 때와 비교한다.',set:{pw:6},
+   ask:[{n:'수출량',q:'수출량은?',o:['절반 초과','절반','절반 미만'],a:'절반',fb:{'절반 초과':'가격 차이가 절반이면 수출량도 절반이 된다.','절반 미만':'수요곡선과 공급곡선이 직선이므로 수출량은 가격 차이에 비례한다.'}},{n:'소비자잉여',q:'소비자잉여는?',a:'up',fb:{eq:'국내 소비자도 국제가격을 내고 산다. 가격이 7만원에서 6만원으로 내렸다.',dn:'가격이 내리면 소비자잉여는 커진다.'}},{n:'교역의 이득',q:'교역으로 늘어난 총잉여는?',o:['절반 초과','절반','절반 미만'],a:'절반 미만',fb:{'절반 초과':'이득은 삼각형 ‘라’의 넓이인데 밑변과 높이가 모두 줄어든다.','절반':'삼각형 ‘라’는 밑변뿐 아니라 높이도 절반이 되었다.'}}],
+   why:'수출량은 1백만 켤레로 절반이 되지만, 교역으로 늘어난 총잉여는 200억원에서 50억원으로 4분의 1이 된다. 가격 차이가 커질수록 교역의 이득은 더 빠르게 커진다.'},
+  {t:'국제가격이 7만원에서 <b>3만원</b>으로 크게 내린다. 국내 균형가격 5만원과의 차이는 2만원으로 같다. 7만원일 때와 비교한다.',set:{pw:3},
+   ask:[{n:'교역의 방향',q:'교역의 방향은?',o:['수출','교역 없음','수입'],a:'수입',fb:{'수출':'해외에서 3만원에 팔리는 운동화를 5만원에 만들어 팔 수 없다.','교역 없음':'국제가격이 국내 균형가격과 같을 때의 결과이다.'}},{n:'생산자잉여',q:'생산자잉여는?',a:'dn',fb:{up:'국내에서도 3만원에 팔아야 하므로 생산량과 가격이 모두 줄어든다.',eq:'국내 생산자도 국제가격으로 팔아야 한다.'}},{n:'총잉여',q:'총잉여는?',a:'eq',fb:{up:'소비자잉여가 800억원 늘지만 생산자잉여도 800억원 줄어든다.',dn:'줄어든 생산자잉여와 늘어난 소비자잉여의 크기가 같다.'}}],
+   why:'총잉여는 1,000억원으로 같다. 교역의 이득은 국제가격이 높은지 낮은지가 아니라 국내 가격과 얼마나 다른지에 달려 있다. 다만 이득을 보는 쪽이 생산자에서 소비자로 바뀐다.'},
+  {t:'이번에는 국제가격이 7만원에서 국내 균형가격과 같은 <b>5만원</b>으로 내린다. 7만원일 때와 비교한다.',set:{pw:5},
+   ask:[{n:'수출량',q:'수출량은?',o:['0이 된다','줄지만 남는다','변화 없음'],a:'0이 된다',fb:{'줄지만 남는다':'5만원에서는 국내 생산량과 국내 소비량이 2백만 켤레로 같다. 수출할 것이 남지 않는다.','변화 없음':'가격이 내리면 생산은 줄고 국내 소비는 늘어난다.'}},{n:'소비자잉여',q:'소비자잉여는?',a:'up',fb:{eq:'국내 소비자가 내는 가격이 7만원에서 5만원으로 내렸다.',dn:'가격이 내렸으므로 소비자는 이득을 본다.'}},{n:'총잉여',q:'총잉여는?',a:'dn',fb:{up:'소비자잉여는 300억원 늘지만 생산자잉여는 500억원 줄어든다.',eq:'수출로 얻던 이득 ‘라’가 사라진다.'}}],
+   why:'시장을 열어 두어도 두 가격이 같으면 교역이 일어나지 않는다. 총잉여는 1,000억원에서 교역이 없을 때와 같은 800억원으로 줄어든다. 교역은 가격이 다르기 때문에 생긴다.'},
+  {t:'국제가격이 6만원이어서 운동화를 1백만 켤레 수출하고 있다. 운동화의 인기가 높아져 <b>국내 수요가 모든 가격에서 2백만 켤레 늘어난다.</b>',from:{pw:6},set:{pw:6,dd:2},
+   ask:[{n:'국내 가격',q:'국내 가격은?',k:'p',a:'eq',fb:{up:'교역이 없을 때의 결과이다. 수입할 수 있으므로 국제가격보다 비싸게 팔 수 없다.',dn:'수요가 늘어 가격이 내릴 이유가 없다.'}},{n:'국내 생산량',q:'국내 생산량은?',a:'eq',fb:{up:'생산자가 받는 가격이 6만원 그대로이므로 생산량도 그대로이다.',dn:'공급곡선과 가격이 변하지 않았다.'}},{n:'교역의 방향',q:'교역의 방향은?',o:['수출','교역 없음','수입'],a:'수입',fb:{'수출':'국내 소비량이 3.5백만 켤레로 늘어 생산량 2.5백만 켤레보다 많아진다.','교역 없음':'수요가 1백만 켤레 늘었을 때의 결과이다.'}}],
+   why:'국내 가격은 국제가격으로 정해지므로 늘어난 수요는 교역량을 바꾼다. 1백만 켤레를 수출하던 나라가 1백만 켤레를 수입한다. 교역이 없었다면 가격이 5만원에서 7만원으로 올랐을 것이다.'},
+  {t:'국제가격은 7만원이고 2백만 켤레를 수출하고 있다. 재료비가 올라 <b>국내 공급이 모든 가격에서 1백만 켤레 줄어든다.</b>',set:{ds:-1},
+   ask:[{n:'수출량',q:'수출량은?',a:'dn',fb:{eq:'7만원에서 만들 수 있는 양이 3백만에서 2백만 켤레로 줄었다.',up:'생산이 줄면 해외에 팔 수 있는 양도 줄어든다.'}},{n:'소비자잉여',q:'소비자잉여는?',a:'eq',fb:{up:'가격과 수요곡선이 변하지 않았다.',dn:'교역이 없을 때의 결과이다. 국내 가격이 국제가격으로 정해져 있어 공급이 줄어도 오르지 않는다.'}},{n:'생산자잉여',q:'생산자잉여는?',a:'dn',fb:{eq:'가격은 그대로이지만 비용이 늘고 생산량이 줄었다.',up:'가격이 오르지 않으므로 늘어난 비용을 생산자가 모두 부담한다.'}}],
+   why:'국내 가격이 7만원 그대로이므로 소비자는 영향을 받지 않는다. 줄어든 공급은 수출량을 2백만에서 1백만 켤레로 줄이고, 생산자잉여는 900억원에서 400억원이 된다. 교역은 국내의 충격이 소비자에게 전달되는 것을 막는다.'}],
+ draw(S){const {pw,dd,ds}=S,b=trade(pw,dd,ds),quiz=App.mode==='quiz',q0=quiz?{...LESSON.base,...LESSON.quiz[App.q].from}:S,z=trade(q0.pw,q0.dd,q0.ds),ex=b.x>1e-6,im=b.x<-1e-6,on=ex||im;
+  const a=quiz?{P:q0.pw,Qd:z.Qd,Qs:z.Qs,x:z.x,cs:z.cs,ps:z.ps,w:z.w}:{P:b.P0,Qd:b.Q0,Qs:b.Q0,x:0,cs:b.cs0,ps:b.ps0,w:b.w0},th=document.querySelectorAll('#res thead th');
+  th[1].textContent=quiz?'처음':'교역 없음';th[2].textContent=quiz?'변화 후':'교역';
+  const x1=Math.max(5,b.Qd,b.Qs),y1=Math.max(10,b.top),g=Plot('c1',{x:[0,x1],y:[0,y1],xt:1,yt:1,lw:2.2,right:20,yl:'가격(만원)',xl:'수량(백만 켤레)'});
+  if(g){const {top,bot,b0,P0,Q0,Qd,Qs}=b,D=p=>(9-p)/2+dd,Sq=p=>(p-1)/2+ds,q0s=qS(b0,ds),lo=Math.min(P0,pw),hi=Math.max(P0,pw);
+   /* 가: 교역한 뒤에도 소비자의 몫(수입은 처음의 소비자잉여), 나: 옮겨 간 잉여, 다: 생산자의 몫, 라: 새로 생긴 잉여. 강의안의 구역과 같다 */
+   const A=[],put=(k,p,c,o,x,y,v)=>{if(v<.5)return;g.area(p,c,o);A.push([k,x,y,v,c]);},pU=ex?Math.min(pw,top):P0,pL=im?Math.max(pw,b0):P0;
+   put('가',[[0,top],[0,pU],[qD(pU,dd),pU]],cCS,.2,qD(pU,dd)/3,pU+(top-pU)/3,b.cs0&&(ex?b.cs:b.cs0));
+   if(ex)put('나',[[0,pU],[0,P0],[Q0,P0],[D(pU),pU]],cPS,.42,(D(pU)+Q0)/4,(pU+P0)/2,b.cs0-b.cs);
+   if(im)put('나',[[0,pL],[0,P0],[Q0,P0],[Sq(pL),pL]],cCS,.42,(Sq(pL)+Q0)/4,(pL+P0)/2,b.ps0-b.ps);
+   put('다',[[0,pL],[Sq(pL),pL],[q0s,b0],[0,b0]],cPS,.2,(Sq(pL)+q0s)/3.4,pL-(pL-b0)*.36,im?b.ps:b.ps0);
+   if(ex)put('라',pw>top?[[Q0,P0],[0,top],[0,pw],[Qs,pw]]:[[Q0,P0],[Qd,pw],[Qs,pw]],cGAIN,.34,pw>top?Qs*.5:(Q0+Qd+Qs)/3,(P0+2*pw)/3,b.w-b.w0);
+   if(im)put('라',pw<b0?[[Q0,P0],[q0s,b0],[0,pw],[Qd,pw]]:[[Q0,P0],[Qs,pw],[Qd,pw]],cGAIN,.34,pw<b0?Qd*.5:(Q0+Qd+Qs)/3,(P0+2*pw)/3,b.w-b.w0);
+   const shift=Math.abs(dd)>.02||Math.abs(ds)>.02;
+   if(Math.abs(dd)>.02)g.line([[0,9],[4.5,0]],'#9fb0b4',1.6,'stroke-dasharray="5 4"');if(Math.abs(ds)>.02)g.line([[0,1],[x1,1+2*x1]],'#9fb0b4',1.6,'stroke-dasharray="5 4"');
+   g.line([[0,top],[top/2,0]],cCS,3).line([[Math.max(0,-bot/2),Math.max(0,bot)],[x1,bot+2*x1]],cPS,3);
+   g.line([[0,P0],[Q0,P0]],'#6d7f85',1.3,'stroke-dasharray="3 3"');
+   if(on)for(const q of[Qd,Qs])if(q>.02)g.line([[q,0],[q,pw]],'#52666d',1.2,'stroke-dasharray="3 3"');
+   g.line([[0,pw],[x1,pw]],cPW,2.2,'stroke-dasharray="9 5"');
+   const kx=(g.W-g.L-g.R)/x1,ky=(g.H-g.B-g.T)/y1,f=g.fs;
+   /* 구역의 이름과 금액. 자리가 좁으면 이름만, 더 좁으면 적지 않는다. 다른 이름과 겹치면 뒤의 것을 뺀다 */
+   const box=[],hit=(X,Y,w,h)=>box.some(r=>Math.abs(r[0]-X)<(r[2]+w)/2&&Math.abs(r[1]-Y)<(r[3]+h)/2);
+   const pwL=`국제가격 ${z2(pw)}만원`,pwW=f*7.4,pwx=g.W-g.R-pwW/2,pwy=g.Y(pw)+(ex?1:-1)*f*.95;
+   g.raw(`<text x="${g.W-g.R-2}" y="${pwy+f*.35}" font-size="${f}" text-anchor="end" style="fill:${cPW};font-weight:700">${pwL}</text>`);box.push([pwx,pwy,pwW,f*1.2]);
+   /* 곡선 이름: 곡선의 끝에서 안쪽으로 옮기며 다른 이름과 겹치지 않는 자리를 찾는다 */
+   const name=(n,c,q0,fn,sx,sy)=>{for(let i=0;i<12;i++){const q=q0-i*.12,X=g.X(q)+sx*f,Y=g.Y(fn(q))+sy*f;if(i===11||!hit(X,Y,f*1.3,f*1.5)){g.raw(`<text class="m" x="${X}" y="${Y+f*.35}" font-size="${f*1.15}" text-anchor="middle" style="fill:${c}">${n}</text>`);box.push([X,Y,f*1.1,f*1.3]);return;}}};
+   name('S',cPS,Math.min(x1,(y1-bot)/2)-.12,q=>bot+2*q,-.95,-.3);name('D',cCS,Math.min(top/2-f/ky,x1-f*1.6/kx),q=>top-2*q,.85,-.6);
+   if(on&&Math.abs(b.x)*kx>f*2){const t=`${ex?'수출':'수입'} ${z2(Math.abs(b.x))}백만`;g.span(Qd,Qs,pw,'#40545b',t,im);box.push([g.X((Qd+Qs)/2),g.Y(pw)+(im?1:-1)*f*1.3,Math.max(Math.abs(b.x)*kx,f*6),f*1.3]);}
+   for(const [k,x,y,v,c] of A){const X=g.X(x),Y=g.Y(y),wide=k==='가'?qD(y,dd):k==='다'?qS(y,ds):k==='나'?(ex?D(y):Sq(y)):Math.abs(qS(y,ds)-qD(y,dd)),full=`${k} ${nf(v)}억`,fw=[...full].reduce((q,c)=>q+(c>'가'?.95:.58),0)*f,px=wide*kx,hh=k==='나'?Math.abs(pU-pL)*ky:f*2;if(hh<f*1.1)continue;
+    for(const [t,w] of[[full,fw],[k,f]])if(px>w+4&&!hit(X,Y,w,f*1.15)){g.raw(`<text x="${X}" y="${Y+f*.35}" font-size="${f}" text-anchor="middle" style="fill:${c==='#1f619c'?'#174a78':c==='#a5480f'?'#7c350a':'#075456'};font-weight:700">${t}</text>`);box.push([X,Y,w,f*1.15]);break;}}
+   if(on)g.dot(Q0,P0,'#8b9aa0',4.5).dot(Qd,pw,cCS,5).dot(Qs,pw,cPS,5);else g.dot(Q0,P0,'#153b45',6);
+   g.done(`국제가격 ${z2(pw)}만원, 국내 소비 ${z2(Qd)}백만 켤레, 국내 생산 ${z2(Qs)}백만 켤레, ${on?`${b.dir} ${z2(Math.abs(b.x))}백만 켤레`:'교역 없음'}. 총잉여 ${eok(b.w)}`);}
+  /* 잉여 막대 */
+  const M=Math.max(a.w,b.w,1),bw=$('bars').clientWidth-78,tw=s=>[...s].reduce((q,c)=>q+(c>'가'?13:7.5),14),seg=(v,c,n)=>{const px=v/M*bw,t=`${n} ${eok(v)}`;return v<.5?'':`<i style="width:${v/M*100}%;background:${c}">${px>tw(t)?t:px>tw(eok(v))?eok(v):''}</i>`;},bar=(n,o)=>`<div class="br"><span>${n}</span><div>${seg(o.cs,cCS,'소비자잉여')}${seg(o.ps,cPS,'생산자잉여')}</div></div>`;
+  const dc=b.cs-a.cs,dp=b.ps-a.ps,dw=b.w-a.w;
+  $('bars').innerHTML=bar(quiz?'처음':'교역 없음',a)+(quiz&&hiding()?'<div class="br"><span>변화 후</span><div></div></div>':bar(quiz?'변화 후':'교역',b))+`<p>${quiz&&hiding()?'교역이 없으면 소비자잉여와 생산자잉여는 400억원씩이다.':Math.abs(dc)<.5&&Math.abs(dp)<.5?'두 잉여가 모두 변하지 않는다.':`소비자잉여 ${sg(dc)}, 생산자잉여 ${sg(dp)}, 총잉여 ${sg(dw)}`}</p>`;
+  $('padbox').hidden=hiding();
+  if(!hiding()){let m=0;const G=[];for(let i=0;i<=80;i++){const p=1+i*.1,d=trade(p,dd,ds);G.push([p,d.w-d.w0]);m=Math.max(m,d.w-d.w0);}const t=m<=800?800:m<=1600?1600:m<=2400?2400:3200,h=Plot('pad',{x:[1,9],y:[0,t],xt:2,yt:t/2,lw:3.4,right:12,top:26,yl:'교역의 이득(억원)',xl:'국제가격(만원)'});
+   if(h)h.line([[b.P0,0],[b.P0,t]],'#6d7f85',1.4,'stroke-dasharray="3 3"').line(G,cGAIN,2.6).dot(pw,b.w-b.w0,cGAIN,5).done(`국제가격에 따른 교역의 이득. 현재 ${eok(b.w-b.w0)}`);}
+  const tr=x=>Math.abs(x)<1e-6?'없음':(x>0?'수출 ':'수입 ')+z2(Math.abs(x)),same=a.x*b.x>-1e-9,R=(n,x,y)=>[n,z2(x),z2(y),chg(x,y)],E=(n,x,y)=>[n,nf(x),nf(y),delta(x,y,0)];
+  rows([R('국내 가격(만원)',a.P,pw),R('국내 소비량(백만 켤레)',a.Qd,b.Qd),R('국내 생산량(백만 켤레)',a.Qs,b.Qs),['교역량(백만 켤레)',tr(a.x),tr(b.x),same?chg(Math.abs(a.x),Math.abs(b.x)):'<b>방향 전환</b>'],E(`<b style="color:${cCS}">소비자잉여(억원)</b>`,a.cs,b.cs),E(`<b style="color:${cPS}">생산자잉여(억원)</b>`,a.ps,b.ps),E(`<b style="color:${cGAIN}">총잉여(억원)</b>`,a.w,b.w)]);
+  const c0=b.cs-b.cs0,p0=b.ps-b.ps0;
+  read([on?`<b>${b.dir}:</b> 국제가격이 교역이 없을 때의 국내 가격 ${z2(b.P0)}만원보다 ${ex?'높아 해외에 판다':'낮아 해외에서 산다'}.`:`<b>교역 없음:</b> 국제가격이 국내 균형가격 ${z2(b.P0)}만원과 같다.`,
+   on?`<b>${ex?'생산자':'소비자'}의 이득:</b> ${eok(ex?p0:c0)} 늘어난다. ${(ex?-c0:-p0)>.5?`${ex?'소비자':'생산자'}의 손해 ${eok(ex?-c0:-p0)}보다 ${eok(b.w-b.w0)} 크므로 보상하고도 남는다. 그러나 보상이 저절로 이루어지지는 않는다.`:`${ex?'소비자':'생산자'}의 손해는 없다.`}`:null,
+   b.Qs<1e-6?'<b>국내 생산 없음:</b> 국제가격이 낮아 모두 수입한다.':b.Qd<1e-6?'<b>국내 소비 없음:</b> 국제가격이 높아 모두 수출한다.':null]);
+  const tm=v=>Math.abs(v)<.005?'':v>0?` + ${z2(v)}`:` − ${z2(-v)}`;
+  $('calc').innerHTML=`<p>교역이 없을 때: (9 − P) ÷ 2${tm(dd)} = (P − 1) ÷ 2${tm(ds)} → P = ${z2(b.P0)}만원, Q = ${z2(b.Q0)}백만 켤레</p><p>국내 소비량 = (9 − ${z2(pw)}) ÷ 2${tm(dd)} = ${z2((9-pw)/2+dd)}${(9-pw)/2+dd<-1e-9?' → 0':''}</p><p>국내 생산량 = (${z2(pw)} − 1) ÷ 2${tm(ds)} = ${z2((pw-1)/2+ds)}${(pw-1)/2+ds<-1e-9?' → 0':''}</p><p>교역의 이득 = 총잉여 ${nf(b.w)} − ${nf(b.w0)} = ${eok(b.w-b.w0)}</p>`;
+ }
+};
+Object.assign(window.labTest,{trade});
+start();
+</script></body></html>

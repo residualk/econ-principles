@@ -39,7 +39,9 @@ async function unzip(buf,src){const v=new DataView(buf),u=new Uint8Array(buf);le
     if(!d)bad.push(name);else if(kind==='zip')await unzip(d,name).catch(()=>bad.push(name));else add(new TextDecoder().decode(d),name);}}
 async function take(list){for(const f of list){if(/\.zip$/i.test(f.name))await unzip(await f.arrayBuffer(),f.name).catch(()=>bad.push(f.name));else if(/\.(md|txt)$/i.test(f.name))add(await f.text(),f.name);}draw();}
 const roster=()=>$('roster').value.split(/\r?\n/).map(l=>l.trim().split(/[\t,; ]+/)).filter(a=>/^[0-9A-Za-z-]{4,20}$/.test(a[0])&&/\d/.test(a[0])).map(a=>[a[0],a.slice(1).join(' ')]);
-function draw(){$('out').hidden=!subs.length&&!bad.length;const labs=[...new Map(subs.map(o=>[o.lab,o.ch])).entries()].sort((a,b)=>(parseInt(String(a[1]).replace(/\D/g,''))||0)-(parseInt(String(b[1]).replace(/\D/g,''))||0));
+/* 같은 장에 자료가 둘이면 제8장-1, 제8장-2로 적는다 */
+const chNo=c=>parseFloat(String(c).replace('-','.').replace(/[^\d.]/g,''))||0;
+function draw(){$('out').hidden=!subs.length&&!bad.length;const labs=[...new Map(subs.map(o=>[o.lab,o.ch])).entries()].sort((a,b)=>chNo(a[1])-chNo(b[1]));
   const R=roster(),names=new Map(R),ids=[...new Set([...names.keys(),...subs.map(o=>o.id).sort()])],runs=new Map();for(const o of subs)if(o.valid)(runs.get(o.run)??runs.set(o.run,new Set()).get(o.run)).add(o.id);
   const use=[];T1=ids.map(id=>{const mine=subs.filter(o=>o.id===id),notes=[],cells=labs.map(([lab,ch])=>{const a=mine.filter(o=>o.lab===lab).sort((x,y)=>(y.valid-x.valid)||(x.e-y.e));if(!a.length)return{s:'–',c:'no'};
       const o=a[0],all=o.valid?o.r.flatMap(r=>r.v):[];if(a.length>1)notes.push(`${ch} ${a.length}건 제출(처음 것 사용)`);if(!o.valid){notes.push(`${ch} 내용이 바뀐 파일`);return{s:'△',c:'warn'};}
