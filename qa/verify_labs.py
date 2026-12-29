@@ -2,7 +2,7 @@
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm','tax-incidence','externality']
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['market-shift','consumer-choice','price-and-firm','tax-incidence','externality','comparative-advantage','world-price']
 ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
@@ -140,6 +140,54 @@ with sync_playwright() as p:
         ok(r[0]==1 and abs(r[2]-abs(r[3]))<150 and r[1]==('#0a6e70' if r[3]>0 else '#a3245c'),f'9장 음영 {v},{x},{t},{pol}: {r}')
     print('9장 수입·지출 음영',n)
     ok(not bad,f'9장 곡선 이름 겹침 {len(bad)}: {bad[:40]}')
+    # 8장 비교우위: 각자 자신의 노동일수를 가장 줄이는 거래량을 따로 구하고, 적은 쪽에 맞춘다(화면의 공식과 다른 방법)
+    pg.set_viewport_size({'width':1366,'height':768});pg.goto(BASE+'comparative-advantage.html');n=0
+    def person(a,b,r):
+        """프로그램을 파는 양 z(음수면 사는 양)에 따른 노동일수. 240개씩 갖추고, 생산량은 음수가 될 수 없다."""
+        days=lambda z:(240+z)/a+(240-z*r)/b;lo,hi=-240,240/r;d=days(hi)-days(lo)
+        return days,(None if abs(d)<1e-9 else hi if d<0 else lo)
+    def bargain(w,r):
+        dk,zk=person(16,w,r);dj,zj=person(8,16,r);same=abs(w/16-2)<1e-9
+        if same or (zk and zj and zk*zj>0):z=0            # 둘 다 팔려고 하거나 둘 다 사려고 하면 교역이 없다
+        else:z=zk if zj is None else -zj if zk is None else math.copysign(min(abs(zk),abs(zj)),zk)
+        if zj is None and z and abs(z)>(240 if z>0 else 240/r):z=math.copysign(240 if z>0 else 240/r,z)
+        if zk is None and z and abs(z)>(240/r if z>0 else 240):z=math.copysign(240/r if z>0 else 240,z)
+        return dk(z),dj(-z),dk(0),dj(0),z
+    b=bargain(8,1);ok([round(v,6) for v in b]==[30,30,45,45,240],f'강의안 8장 처음 능력 {b}');b=bargain(24,1);ok([round(v,6) for v in b]==[25,45,25,45,0],f'강의안 8장 1대 1 거절 {b}')
+    b=bargain(24,1.8);ok(abs((b[2]-b[0])-(b[3]-b[1]))<1e-9,'8장 노동일수 이득이 같은 교역조건');b=bargain(24,1.75);ok(abs(b[4]-240/1.75)<1e-9 and [round(v,1) for v in b[:2]]==[23.6,42.9],f'8장 1.75 {b}')
+    for w,ri in itertools.product(range(8,49,4),range(10,61)):
+        r=round(ri*.05,2);e=bargain(w,r);g=pg.evaluate('([w,r])=>{const b=labTest.deal(w,r),o=LESSON.own({w,r});return[[b.dK,b.dJ,b.aK,b.aJ,b.s*b.n],o.map(a=>a.a),o.flatMap(a=>Object.values(a.fb)).join(" "),b.uK,b.uJ,b.K,b.J]}',[w,r]);n+=1
+        ok(all(abs(a-b)<1e-6 for a,b in zip(g[0],e)),f'비교우위 {w},{r}: {g[0]} {e}')
+        gk,gj=e[2]-e[0],e[3]-e[1];ok(g[1]==['없음' if w==32 else '프로그램' if w<32 else '웹사이트','dn' if gk>1e-9 else 'eq','dn' if gj>1e-9 else 'eq'],f'8장 정답 {w},{r}: {g[1]}');ok(gk>-1e-9 and gj>-1e-9,f'손해 보는 교역 {w},{r}')
+        for x,y in ((e[2],e[0]),(e[3],e[1])):ok((x-y<1e-9)==(f'{x:.1f}'==f'{y:.1f}'),f'표의 반올림 {w},{r} {x} {y}')
+        z=abs(e[4]);ok(abs(g[3]*z/w-gk)<1e-6 and abs(g[4]*z/16-gj)<1e-6 and (not z or abs(g[3]+g[4]-abs(w/16-2))<1e-9),f'1개당 이득 {w},{r}')
+        if w<32 and r>=1 and z:ok(abs(e[0]-(240+240/r)/16)<1e-9,f'엑셀과 경상의 노동일수 {w},{r}')
+        ok(not __import__('re').search(r'NaN|undefined',g[2]),f'8장 설명 {w},{r}')
+    print('8장 능력·교역조건 조합',n)
+    # 8장 국제가격: 국내 균형은 이분법, 잉여는 적분으로 구한다
+    pg.goto(BASE+'world-price.html');n=0
+    integ=lambda f,a,b,k=2000:0 if b<=a else sum(f(a+(b-a)*(i+.5)/k) for i in range(k))*(b-a)/k*100
+    def shoes(pw,dd,ds):
+        d=lambda p:max(0,4.5+dd-p/2);s=lambda p:max(0,p/2-.5+ds);p0=root(lambda p:4.5+dd-p/2-(p/2-.5+ds),0,14)
+        return p0,d(p0),d(pw),s(pw),integ(d,p0,14),integ(s,0,p0),integ(d,pw,14),integ(s,0,pw)
+    ok([round(v,1) for v in shoes(7,0,0)]==[5,2,1,3,400,400,100,900] and [round(v,1) for v in shoes(3,0,0)]==[5,2,3,1,400,400,900,100],'강의안 8장 운동화 숫자')
+    for pw,dd,ds in itertools.product(range(1,10),range(-2,3),range(-2,3)):
+        e=shoes(pw,dd,ds);g=pg.evaluate('([pw,dd,ds])=>{const b=labTest.trade(pw,dd,ds),o=LESSON.own({pw,dd,ds});return[[b.P0,b.Q0,b.Qd,b.Qs,b.cs0,b.ps0,b.cs,b.ps],o.map(a=>a.a),o.flatMap(a=>Object.values(a.fb)).join(" ")]}',[pw,dd,ds]);n+=1
+        ok(all(abs(a-b)<.05 for a,b in zip(g[0],e)),f'국제가격 {pw},{dd},{ds}: {g[0]} {e}');x=e[3]-e[2];dw=e[6]+e[7]-e[4]-e[5];y=abs(x)<1e-6
+        ok(g[1]==['교역 없음' if y else '수출' if x>0 else '수입','없음' if y else '생산자' if e[7]-e[5]>1 else '소비자','eq' if y else 'up'],f'8장 국제가격 정답 {pw},{dd},{ds}: {g[1]}');ok(y or dw>1,f'교역의 이득 {pw},{dd},{ds} {dw}');ok(not __import__('re').search(r'NaN|undefined',g[2]),'8장 설명')
+        # 네 구역의 음영 넓이가 잉여와 같은지 그림에서 직접 잰다
+        a=pg.evaluate("""([pw,dd,ds])=>{labTest.setFree({pw,dd,ds});const e=document.querySelector('#c1'),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,b=labTest.trade(pw,dd,ds),xm=Math.max(5,b.Qd,b.Qs),ym=Math.max(10,b.top),R={};
+          e.querySelectorAll('path[fill-opacity]').forEach(k=>{const P=k.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});const id=k.getAttribute('fill')+k.getAttribute('fill-opacity');R[id]=(R[id]||0)+Math.abs(A/2)*xm/W*ym/H*100;});return R;}""",[pw,dd,ds])
+        imp=x<-1e-6;exp_=x>1e-6;want={'#1f619c0.2':e[6] if exp_ else e[4],'#a5480f0.2':e[7] if imp else e[5],'#a5480f0.42':e[4]-e[6] if exp_ else 0,'#1f619c0.42':e[5]-e[7] if imp else 0,'#0a6e700.34':dw}
+        ok(all(abs(a.get(k,0)-v)<2.5 for k,v in want.items()),f'8장 음영 {pw},{dd},{ds}: {a} {want}')
+    print('8장 국제가격·수요·공급 조합',n)
+    # 8장: 조건 전체에서 그래프의 이름이 잘리거나 겹치지 않는지 확인한다
+    for slug,ids,grid in (('comparative-advantage','#c1 svg,#tl svg',"for(let w=8;w<=48;w+=4)for(let r=.5;r<3.01;r+=.1)R.push({w,r:+r.toFixed(2)})"),('world-price','#c1 svg',"for(let pw=1;pw<=9;pw++)for(let dd=-2;dd<=2;dd++)for(let ds=-2;ds<=2;ds++)R.push({pw,dd,ds})")):
+        for w in (1366,390):
+            pg.set_viewport_size({'width':w,'height':768 if w>999 else 900});pg.goto(BASE+slug+'.html');pg.click('text=자유 조정')
+            bad=pg.evaluate("""ids=>{const R=[],out=[];GRID;for(const o of R){labTest.setFree(o);for(const v of document.querySelectorAll(ids)){const B=v.getBoundingClientRect(),L=[...v.querySelectorAll('text:not(.tick):not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
+              L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+2)out.push([JSON.stringify(o),n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([JSON.stringify(o),n,m]);});});}}return out;}""".replace('GRID',grid),ids)
+            ok(not bad,f'{slug} {w} 이름 겹침·잘림 {len(bad)}: {bad[:25]}')
     pg.close()
     # 2. 강의 문제: 정답을 고르면 모두 일치하고, 실제 그래프 상태의 방향과도 맞는가. 모든 오답에 설명이 있는가
     for slug in SLUGS:
