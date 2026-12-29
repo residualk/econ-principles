@@ -131,8 +131,14 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':w,'height':768 if w>999 else 900});pg.click('text=자유 조정')
         for v in (1,2):
             pg.click(f'[data-view="{v}"]')
-            bad+=[[w,v]+z for z in pg.evaluate('''()=>{const R=[],E=document.querySelector('#c1');for(let x=0;x<=200;x+=20)for(let t=0;t<=200;t+=20){S.x=x;S.t=t;render();const B=E.querySelector('svg').getBoundingClientRect(),L=[...E.querySelectorAll('text')].filter(e=>/^(MB|MC|MSB|MSC|M. \\+.*|최적.*|사중손실)$/.test(e.textContent)).map(e=>[e.textContent,e.getBoundingClientRect()]);
-              L.forEach(([n,r],i)=>{if(r.right>B.right+1||r.left<B.left-1||r.top<B.top-1)R.push([x,t,n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)R.push([x,t,n,m]);});});}return R;}''')]
+            for pol in ('tax','sub')[:3-v]:bad+=[[w,v,pol]+z for z in pg.evaluate('''pol=>{const R=[],E=document.querySelector('#c1');for(let x=0;x<=200;x+=20)for(let t=0;t<=200;t+=20){S.x=x;S.t=t;S.pol=pol;render();const B=E.querySelector('svg').getBoundingClientRect(),L=[...E.querySelectorAll('text')].filter(e=>/^(MB|MC|MSB|MSC|M. \\+.*|최적.*|사중손실|(조세수입|세수|보조금 지출|지출) .*)$/.test(e.textContent)).map(e=>[e.textContent,e.getBoundingClientRect()]);
+              L.forEach(([n,r],i)=>{if(r.right>B.right+1||r.left<B.left-1||r.top<B.top-1)R.push([x,t,n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)R.push([x,t,n,m]);});});}return R;}''',pol)]
+    # 9장: 정부 수입·지출 음영의 넓이가 표의 금액과 같은지 확인한다
+    pg.set_viewport_size({'width':1366,'height':768});n=0
+    for v,x,t,pol in [(v,x,t,p) for v in (1,2) for x in (0,60,100,200) for t in (10,100,200) for p in (('tax','sub') if v==1 else ('tax',))]:
+        pg.click(f'[data-view="{v}"]');r=pg.evaluate('''([x,t,pol])=>{S.x=x;S.t=t;S.pol=pol;render();const e=document.querySelector('#c1'),k=[...e.querySelectorAll('path[fill-opacity="0.2"]')],c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,P=k[0].getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});return [k.length,k[0].getAttribute('fill'),Math.abs(A/2)*700/W*500/H,labTest.ext(S.view,x,t,pol).gov];}''',[x,t,pol]);n+=1
+        ok(r[0]==1 and abs(r[2]-abs(r[3]))<150 and r[1]==('#0a6e70' if r[3]>0 else '#a3245c'),f'9장 음영 {v},{x},{t},{pol}: {r}')
+    print('9장 수입·지출 음영',n)
     ok(not bad,f'9장 곡선 이름 겹침 {len(bad)}: {bad[:40]}')
     pg.close()
     # 2. 강의 문제: 정답을 고르면 모두 일치하고, 실제 그래프 상태의 방향과도 맞는가. 모든 오답에 설명이 있는가
