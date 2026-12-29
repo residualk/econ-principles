@@ -56,7 +56,7 @@ const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="e
 const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
 const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
 
-function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><small><span>${c.lo}</span><span>${c.u}</span><span>${c.hi}</span></small></div>`).join('');
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.step%1?1:0)}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
   for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
       if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
       else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};

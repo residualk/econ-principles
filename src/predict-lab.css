@@ -22,7 +22,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
 .sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
 .sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
-.sl input:disabled{opacity:.62}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
 .sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
 .modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}

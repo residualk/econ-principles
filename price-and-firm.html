@@ -49,7 +49,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
 .sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
 .sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
-.sl input:disabled{opacity:.62}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
 .sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
 .modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
@@ -90,7 +90,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 </style></head><body>
 <header class="lab-header"><h1>시장가격과 기업의 선택</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
 <main><div class="pl">
-<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div id="sl"></div><p class="lab-note" id="lock"></p><p class="lab-note">금액은 학습용 가상 수치이다. 임금은 하루 5시간 일한 일당이다.</p><div class="row"><button id="lr">장기균형까지 조정</button></div></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
+<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div id="sl"></div><p class="lab-note" id="lock"></p><p class="lab-note">금액은 학습용 가상 수치이다.</p><div class="row"><button id="lr">장기균형까지 조정</button></div></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
 <div id="mid"><section class="lab-panel grow"><div class="views" id="views"><button data-view="1" aria-pressed="true">단기: 가격과 생산량</button><button data-view="2" aria-pressed="false">장기: 진입과 퇴출</button></div><div id="v1"><p class="ct">개별 기업 <span>굵은 실선 구간이 단기 공급곡선이다</span></p><div class="ch" id="c1"></div><div id="bars"></div></div><div id="v2" hidden><div class="duo"><div><p class="ct">시장</p><div class="ch" id="c3"></div></div><div><p class="ct">개별 기업</p><div class="ch" id="c4"></div></div></div></div></section></div>
 <div id="side"><section class="lab-panel"><div class="modes" role="group" aria-label="활동 선택"><button data-mode="quiz" aria-pressed="true">강의 문제</button><button data-mode="own" aria-pressed="false">내 조건으로 예측</button><button data-mode="free" aria-pressed="false">자유 조정</button></div><div id="pred"></div></section>
 <section class="lab-panel"><h2>결과</h2><p class="wait" id="wait">예측을 고르고 확인하면 그래프가 움직이고 결과가 나타난다.</p><div id="res" hidden><table><thead><tr><th></th><th>처음</th><th>변화 후</th><th>변화</th></tr></thead><tbody id="rt"></tbody></table><ul class="read" id="rd"></ul><details class="lab-details"><summary>계산으로 확인</summary><div class="calc" id="calc"></div></details></div></section></div>
@@ -165,7 +165,7 @@ const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="e
 const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
 const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
 
-function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><small><span>${c.lo}</span><span>${c.u}</span><span>${c.hi}</span></small></div>`).join('');
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.step%1?1:0)}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
   for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
       if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
       else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
@@ -242,11 +242,11 @@ const prof=(p,w,fc)=>{const f=firm(w,fc),q=f.sup(p);return{q,pi:q?(p-f.atc(q))*q
 const LESSON={
  base:{view:1,p:LRP,w:72,fc:200,x:0,n:100},first:v=>v===1?{p:1.2,w:90}:{x:.3},
  snap(o,k){if(o.p!=null&&Math.abs(o.p-LRP)<.012)o.p=LRP;},
- sliders:[{view:1,k:'p',t:'시장가격',u:'원',m:1000,r:10,c:'var(--violet)',min:500,max:1800,step:50,lo:'500',hi:'1,800'},
-  {view:1,k:'w',t:'임금(가변비용)',u:'만원/일',m:.1,dg:1,c:'var(--rust)',min:5.4,max:10.8,step:.6,lo:'5.4',hi:'10.8'},
-  {view:1,k:'fc',t:'고정비용',u:'만원/일',m:.1,dg:1,c:'var(--green)',min:10,max:40,step:5,lo:'10',hi:'40'},
-  {view:2,k:'x',t:'시장수요의 변화',u:'지불의사액, 원',m:1000,r:10,c:'var(--blue)',min:-300,max:600,step:50,lo:'−300',hi:'+600'},
-  {view:2,k:'n',t:'시장에 있는 기업 수',u:'개',c:'var(--rust)',min:60,max:180,step:1,lo:'60',hi:'180',only:'free'}],
+ sliders:[{view:1,k:'p',t:'시장가격',h:'시장에서 정해지고 기업은 그대로 받아들인다.',u:'원',m:1000,r:10,c:'var(--violet)',min:500,max:1800,step:50,lo:'500',hi:'1,800'},
+  {view:1,k:'w',t:'임금(가변비용)',h:'근로자 한 명이 하루 5시간 일한 일당이다.',u:'만원/일',m:.1,dg:1,c:'var(--rust)',min:5.4,max:10.8,step:.2,lo:'5.4',hi:'10.8'},
+  {view:1,k:'fc',t:'고정비용',h:'생산량과 관계없이 드는 하루 비용이다.',u:'만원/일',m:.1,dg:1,c:'var(--green)',min:10,max:40,step:5,lo:'10',hi:'40'},
+  {view:2,k:'x',t:'시장수요의 변화',h:'+이면 소비자의 지불의사액이 커진다.',u:'지불의사액, 원',m:1000,r:10,c:'var(--blue)',min:-300,max:600,step:50,lo:'−300',hi:'+600'},
+  {view:2,k:'n',t:'시장에 있는 기업 수',h:'비용조건이 같은 기업의 수이다.',u:'개',c:'var(--rust)',min:60,max:180,step:1,lo:'60',hi:'180',only:'free'}],
  events:[['550원',{p:.55}],['750원',{p:.75}],['900원',{p:LRP}],['1,400원',{p:1.4}]],
  get free(){return '<div id="ev"><h2 style="margin:12px 0 0">강의에서 비교한 가격</h2><div class="evs" style="grid-template-columns:repeat(4,1fr)">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}</button>`).join('')+'</div><p class="lab-note">순서대로 조업중단, 손실 생산, 정상이윤, 이윤 구간이다.</p></div>';},
  cond:(T,v)=>v===1?`가격 ${pw(T.p)}, 임금 ${won(T.w)}, 고정비용 ${won(T.fc)}`:`시장수요 ${T.x>0?'+':''}${pw(T.x)}`,

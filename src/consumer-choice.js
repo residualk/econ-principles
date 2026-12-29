@@ -7,9 +7,9 @@ let seen={};
 const near=(v,a)=>a.reduce((x,y)=>Math.abs(y-v)<Math.abs(x-v)?y:x);
 const LESSON={
  base:{pj:50,ps:25,m:300},first:()=>({pj:75,ps:25,m:350}),onReset(){seen={};},
- sliders:[{k:'pj',t:'청바지 가격',u:'만원',m:.1,dg:1,c:'var(--blue)',min:2.5,max:15,step:2.5,lo:'2.5',hi:'15'},
-  {k:'ps',t:'스웨터 가격',u:'만원',m:.1,dg:1,c:'var(--rust)',min:2.5,max:5,step:2.5,lo:'2.5',hi:'5'},
-  {k:'m',t:'예산(소득)',u:'만원',m:.1,dg:1,c:'var(--green)',min:20,max:40,step:5,lo:'20',hi:'40'}],
+ sliders:[{k:'pj',t:'청바지 가격',h:'가격별 수요량을 이어 수요곡선을 그린다.',u:'만원',m:.1,dg:1,c:'var(--blue)',min:2.5,max:15,step:2.5,lo:'2.5',hi:'15'},
+  {k:'ps',t:'스웨터 가격',h:'청바지 수요에 영향을 주는 다른 재화의 가격이다.',u:'만원',m:.1,dg:1,c:'var(--rust)',min:2.5,max:5,step:2.5,lo:'2.5',hi:'5'},
+  {k:'m',t:'예산(소득)',h:'두 재화를 사는 데 쓸 수 있는 금액이다.',u:'만원',m:.1,dg:1,c:'var(--green)',min:20,max:40,step:5,lo:'20',hi:'40'}],
  events:[],
  cond:T=>`청바지 ${won(T.pj)}, 스웨터 ${won(T.ps)}, 소득 ${won(T.m)}`,
  ownText:()=>'최적 묶음은 강의 사례(청바지 3벌, 스웨터 6벌)와 비교해 어떻게 달라지는가?',

@@ -49,7 +49,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
 .sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
 .sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
-.sl input:disabled{opacity:.62}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
 .sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
 .modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
@@ -165,7 +165,7 @@ const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="e
 const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
 const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
 
-function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><small><span>${c.lo}</span><span>${c.u}</span><span>${c.hi}</span></small></div>`).join('');
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.step%1?1:0)}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
   for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
       if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
       else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
@@ -232,9 +232,9 @@ const P1=50,Q1=35,sg=v=>(v>0?'+':'')+nf(v);
 const FP={up:'가격을 올리는 힘은 초과수요이다. 이 사건은 기존 가격에서 초과공급을 만든다.',dn:'가격을 내리는 힘은 초과공급이다. 이 사건은 기존 가격에서 초과수요를 만든다.',eq:'기존 가격에서 수요량과 공급량이 달라지므로 가격은 그대로 있을 수 없다.'};
 const LESSON={
  base:{d:0,s:0,pp:50},first:()=>({d:5,s:-3}),
- sliders:[{k:'d',t:'수요곡선의 이동 폭',u:'억 배럴',c:'var(--blue)',min:-12,max:12,step:1,lo:'− 감소',hi:'증가 +'},
-  {k:'s',t:'공급곡선의 이동 폭',u:'억 배럴',c:'var(--rust)',min:-12,max:12,step:1,lo:'− 감소',hi:'증가 +'},
-  {k:'pp',t:'현재의 시장가격',u:'달러',c:'var(--violet)',min:25,max:85,step:1,lo:'하락',hi:'상승',only:'free'}],
+ sliders:[{k:'d',t:'수요곡선의 이동 폭',h:'+는 오른쪽, −는 왼쪽으로 이동한다.',u:'억 배럴',c:'var(--blue)',min:-12,max:12,step:1,lo:'− 감소',hi:'증가 +'},
+  {k:'s',t:'공급곡선의 이동 폭',h:'+는 오른쪽, −는 왼쪽으로 이동한다.',u:'억 배럴',c:'var(--rust)',min:-12,max:12,step:1,lo:'− 감소',hi:'증가 +'},
+  {k:'pp',t:'현재의 시장가격',h:'균형이 아닌 가격도 넣어 볼 수 있다.',u:'달러',c:'var(--violet)',min:25,max:85,step:1,lo:'하락',hi:'상승',only:'free'}],
  events:[['산유국의 생산 중단',{d:0,s:-8,pp:50}],['감염병 확산, 이동 급감',{d:-8,s:0,pp:50}],['프래킹 + 환경 우려',{d:-5,s:8,pp:50}],['신규 유전 가동',{d:0,s:8,pp:50}],['경기 회복, 이동 급증',{d:8,s:0,pp:50}],['감산 + 경기 회복',{d:6,s:-6,pp:50}]],
  get free(){return '<h2 style="margin:12px 0 0">사건 고르기</h2><div class="evs">'+this.events.map((e,i)=>`<button data-ev="${i}">${e[0]}${i<3?' (강의)':''}</button>`).join('')+'</div>';},
  cond:T=>`수요 ${sg(T.d)}, 공급 ${sg(T.s)}억 배럴`,
