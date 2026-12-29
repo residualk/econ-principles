@@ -161,7 +161,7 @@ with sync_playwright() as p:
         gk,gj=e[2]-e[0],e[3]-e[1];ok(g[1]==['없음' if w==32 else '프로그램' if w<32 else '웹사이트','dn' if gk>1e-9 else 'eq','dn' if gj>1e-9 else 'eq'],f'8장 정답 {w},{r}: {g[1]}');ok(gk>-1e-9 and gj>-1e-9,f'손해 보는 교역 {w},{r}')
         for x,y in ((e[2],e[0]),(e[3],e[1])):ok((x-y<1e-9)==(f'{x:.1f}'==f'{y:.1f}'),f'표의 반올림 {w},{r} {x} {y}')
         z=abs(e[4]);ok(abs(g[3]*z/w-gk)<1e-6 and abs(g[4]*z/16-gj)<1e-6 and (not z or abs(g[3]+g[4]-abs(w/16-2))<1e-9),f'1개당 이득 {w},{r}')
-        if w<32 and r>=1 and z:ok(abs(e[0]-(240+240/r)/16)<1e-9,f'엑셀과 경상의 노동일수 {w},{r}')
+        if w<32 and r>=1 and z:ok(abs(e[0]-(240+240/r)/16)<1e-9,f'강의 노트 방식과 경상의 노동일수 {w},{r}')
         ok(not __import__('re').search(r'NaN|undefined',g[2]),f'8장 설명 {w},{r}')
     print('8장 능력·교역조건 조합',n)
     # 8장 국제가격: 국내 균형은 이분법, 잉여는 적분으로 구한다
