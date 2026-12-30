@@ -76,14 +76,14 @@ const LESSON={
   $('h2').textContent='한계분석: 하루를 더 머물 때';$('k2').innerHTML=`<b style="color:${cMB}">파란 선</b>은 한계편익, <b style="color:${cMC}">주황 선</b>은 한계비용이다. 숫자는 그날의 순편익이다.${S.c==='s'?'':' 회색 점은 하루 평균 비용이다.'}`;
   $('mnt').innerHTML=(S.c==='s'?'하루를 더 머무는 비용이 늘 1,110달러라고 가정한다.':S.c==='t'?'2027년 어른 2명과 아이 2명의 입장권 합계이다.':`입장권 + 하루 숙박비 ${HT}달러 + 식비 ${FD}달러(주황 점선 아래)`)+' <button data-basis>산정 기준</button>';
   const al=[...b.net,...(moved?a.net:[])],sp=Math.max(...al)-Math.min(...al),u=sp>12000?5000:sp>5500?2000:sp>2600?1000:500,y0=u*Math.floor(Math.min(...al)/u),y1=u*Math.ceil((Math.max(...al)+sp*.14)/u),g=Plot('c1',{x:[0,11],y:[y0,y1],xt:1,yt:u,lw:y0<-9999||y1>9999?5.1:4.4,yl:'순편익(달러)',xl:'여행일수',xf:()=>''});
-  if(g){const kx=g.X(1)-g.X(0),wide=Math.max(...b.net.map(c=>nf(c).length))*g.fs*.66+4<kx;g.line([[0,0],[11,0]],'#52666d',1.4);if(moved)g.line(a.net.map((c,i)=>[i+.5,c]),cREF,2,'stroke-dasharray="6 5"');g.line(b.net.map((c,i)=>[i+.5,c]),cNOW,2.8);
+  if(g){const kx=g.X(1)-g.X(0),wide=Math.max(...b.net.map(c=>nf(c).length))*g.fs*.72+4<kx;g.line([[0,0],[11,0]],'#52666d',1.4);if(moved)g.line(a.net.map((c,i)=>[i+.5,c]),cREF,2,'stroke-dasharray="6 5"');g.line(b.net.map((c,i)=>[i+.5,c]),cNOW,2.8);
    b.net.forEach((c,i)=>{const on=i===b.n;g.dot(i+.5,c,cNOW,on?7:4);if(on||wide)lab(g,i+.5,c,nf(c),on?cNOW:'#40545b',-.8);tick(g,i+.5,i,on);});lab(g,b.n+.5,b.net[b.n],'최적',cNOW,1.6);g.done(`${CN[S.c]}: 최적의 여행일수 ${day(b.n)}, 순편익 ${us(b.top)}`);}
   const top=Math.max(S.v,...b.mc),h=Plot('c2',{x:[0,11],y:[0,500*Math.ceil((top+190)/500)],xt:1,yt:500,lw:4.4,yl:'달러',xl:'몇 번째 날',xf:()=>''});
   if(h){const kx=h.X(1)-h.X(0),sm=kx<h.fs*2.4?.84:1,ky=h.Y(0)-h.Y(1);for(let n=1;n<=10;n++){const m=b.mb[n],c=b.mc[n],w=b.gain[n];cell(h,n,n+1,0,m,cMB,.13);cell(h,n,n+1,Math.min(m,c),Math.max(m,c),w>=0?cDN:cUP,.38);}
    if(S.c==='r')h.line([[1,HT+FD],[11,HT+FD]],cMC,1.5,'stroke-dasharray="3 4"');
    if(S.c!=='s'){h.line(TC.slice(1).map((t,i)=>[i+1.5,t/(i+1)]),cREF,1.6,'stroke-dasharray="3 4"');for(let n=1;n<=10;n++)h.dot(n+.5,TC[n]/n,cREF,2.6);}
    for(let n=1;n<=10;n++){const m=b.mb[n],c=b.mc[n],w=b.gain[n];h.line([[n+.05,m],[n+.95,m]],cMB,3.4).line([[n+.05,c],[n+.95,c]],cMC,3.4);
-    const t=nf(w),hi=Math.max(m,c);if(t.length*h.fs*.6*sm<kx-1)lab(h,n+.5,hi,t,w>=0?cDN:cUP,-.5,sm);tick(h,n+.5,n,n<=b.n);}
+    const t=nf(w),hi=Math.max(m,c),z=[sm,.84].find(z=>t.length*h.fs*.72*z<kx);if(z)lab(h,n+.5,hi,t,w>=0?cDN:cUP,-.5,z);tick(h,n+.5,n,n<=b.n);}
    h.done(`5일째 한계편익 ${us(b.mb[5])}, 한계비용 ${us(b.mc[5])}`);}
   $('st').innerHTML=b.n?`${CN[S.c]}의 최적은 <b>${b.n}일</b>이고 순편익은 <b>${us(b.top)}</b>이다.`:`${CN[S.c]}: 며칠을 머물러도 순편익이 음(−)이므로 <b>가지 않는 것</b>이 최적이다.`;
   const bn=b.n,an=a.n;rows([txt('최적의 여행일수',an?an+'일':'안 간다',bn?bn+'일':'안 간다'),R('총편익(달러)',a.tb[an],b.tb[bn],0),R('총비용(달러)',a.TC[an]+(an?a.F:0),TC[bn]+(bn?b.F:0),0),R('<b>순편익(달러)</b>',a.top,b.top,0),R('5일째의 한계비용(달러)',a.mc[5],b.mc[5],0)]);
