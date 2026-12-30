@@ -249,41 +249,41 @@ with sync_playwright() as p:
         ok(all(abs(x*10000-y)<.01 for x,y in zip(g[0],c)) and all(abs(x*10000-(c[i+1]-c[i]))<.01 for i,x in enumerate(g[1])),f'3장 하숙방 {w},{a},{b}: {g[:2]} {c}')
         ok(g[3]==[win[0] if len(win)==1 else '둘 이상 같다','up' if c[3]>c[2] else 'dn' if c[3]<c[2] else 'eq','up' if m>550000 else 'dn' if m<550000 else 'eq'],f'3장 하숙방 정답 {w},{a},{b}: {g[3]} {win}');ok(not rx3.search(r'NaN|undefined|null',g[4]),'3장 하숙방 설명')
     print('3장 하숙방 조건',n);n=0
-    # 3장 디즈니 월드: 하루씩 방문할 파크를 정해 편익을 더하고, 0~10일을 모두 비교한다
-    TK=[0,25986,44349,61513,76961,84923,89228,91349,93940,95847,97905]
-    ok([round((TK[i]-TK[i-1])/100,2) for i in range(2,11)]==[183.63,171.64,154.48,79.62,43.05,21.21,25.91,19.07,20.58],'강의안 3장 티켓의 한계비용')
-    def stay(v,g_,r,f):
-        fun=[v-g_*i for i in range(4)];seen=[0]*4;b=0;out=[0];mb=[]
-        for d in range(1,11):
-            park=min(range(4),key=lambda i:(seen[i],i));x=fun[park]
-            for _ in range(seen[park]):x*=r/100
-            seen[park]+=1;b+=x;mb.append(x);out.append(b-TK[d]/100-f)
+    # 3장 디즈니 월드: 출처의 값에서 4인 가족의 비용을 다시 계산하고, 0~10일의 순편익을 하루씩 더해 모두 비교한다
+    ADULT=[174,365.96,540.04,684.81,732.73,780.09,806.22,833.34,854.25,874.46];TK=[0]+[int((2*a+2*a*.97)*1.065+.5) for a in ADULT];BED,EAT=round(187*1.135),round(2*62.78+2*25.82)
+    ok(TK==[0,730,1536,2266,2874,3075,3273,3383,3497,3585,3669] and (BED,EAT)==(212,177) and round((TK[4]+4*(BED+EAT))/4)==1108,f'3장 비용의 산정 {TK} {BED} {EAT}')
+    def daily(c,d):return 1110 if c=='s' else TK[d]-TK[d-1]+(BED+EAT if c=='r' else 0)
+    def stay(v,dec,f,c):
+        out=[0];mb=[];x=v;t=-f
+        for d in range(1,11):t+=max(0,x)-daily(c,d);out.append(t);mb.append(max(0,x));x-=dec
         return out,mb
-    base=stay(420,50,20,0)[0]
-    for v,g_,r,f in itertools.product(range(200,501,20),range(0,61,10),range(0,51,5),range(0,1001,100)):
-        o,mb=stay(v,g_,r,f);b=max(range(11),key=lambda i:o[i]);n+=1
-        g=pg.evaluate('T=>{const x=labTest.trip(T.v,T.g,T.r,T.F),o=LESSON.own(T,2);return[x.net,x.n,x.top,o.map(a=>a.a),/NaN|undefined|null/.test(o.flatMap(a=>Object.values(a.fb)).join(" "))]}',dict(v=v,g=g_,r=r,F=f)) if n%7==0 or f==0 else None
-        if g is None:continue
-        ok(all(abs(x-y)<1e-6 for x,y in zip(g[0],o)) and g[1]==b and abs(g[2]-o[b])<1e-6,f'3장 여행 {v},{g_},{r},{f}: {g[1:3]} {b} {o[b]}')
-        d5=round(o[5]-o[4],2);t=round(o[b],2)-round(base[8],2)
-        ok(g[3]==['가지 않는다' if b==0 else '8일보다 짧다' if b<8 else '8일' if b==8 else '8일보다 길다','up' if d5>0 else 'dn' if d5<0 else 'eq','up' if t>.004 else 'dn' if t<-.004 else 'eq'],f'3장 여행 정답 {v},{g_},{r},{f}: {g[3]} {b} {d5}');ok(not g[4],'3장 여행 설명')
+    top3=lambda o:max(range(11),key=lambda i:o[i])
+    for v,dec,f in itertools.product(range(1000,2501,50),range(50,301,50),range(0,3001,500)):
+        R={}
+        for c in 'str':
+            o,mb=stay(v,dec,f,c);R[c]=(top3(o),o,mb);n+=1;ok(sorted(o)[-1]>sorted(o)[-2],f'3장 여행 동점 {v},{dec},{f},{c}')
+            g=pg.evaluate('T=>{const x=labTest.trip(T.v,T.s,T.F,T.c);return[x.net,x.n,x.top]}',dict(v=v,s=dec,F=f,c=c));ok(all(abs(x-y)<1e-6 for x,y in zip(g[0],o)) and g[1]==top3(o) and abs(g[2]-max(o))<1e-6,f'3장 여행 {v},{dec},{f},{c}: {g[1:]} {top3(o)}')
+        g=pg.evaluate('T=>{const o=LESSON.own(T,2);return[o.map(a=>a.a),o.flatMap(a=>Object.values(a.fb)).join(" ")]}',dict(v=v,s=dec,F=f));m,b=R['s'][0],R['r'][0];d5=R['r'][2][4]-daily('r',5)
+        ok(g[0]==['가지 않는다' if m==0 else '4일보다 짧다' if m<4 else '4일' if m==4 else '4일보다 길다','짧다' if b<m else '길다' if b>m else '같다','up' if d5>0 else 'dn' if d5<0 else 'eq'],f'3장 여행 정답 {v},{dec},{f}: {g[0]} {m} {b} {d5}');ok(not rx3.search(r'NaN|undefined|null|-\d',g[1]),f'3장 여행 설명 {v},{dec},{f}: {g[1]}')
     print('3장 여행 조건',n)
     # 3장 문제와 해설에 적은 숫자
-    s20,m20=stay(420,50,20,0);s15,m15=stay(420,50,15,0);s0,_=stay(420,50,0,0);s10,_=stay(420,50,10,0);best3=lambda s:max(range(11),key=lambda i:s[i])
-    ok([best3(s0),best3(s10),best3(s15),best3(s20),best3(stay(420,50,20,500)[0]),best3(stay(420,50,20,800)[0])]==[4,4,8,8,8,0],'3장 문제의 최적 일수')
-    ok([round(m20[4],2),round(m20[8],2),round(m15[4],2),round(m15[8],2),round(s15[4]-s15[5],2),round(s15[8]-s15[5],2),round(s20[8],2),round(s20[8]-500,2),round(s20[8]-800,2),round(19.07-m20[8],2),round(TK[8]/800,2)-.005<117.43,round(TK[9]/900,2)]==[84,16.8,63,9.45,16.62,53.83,716.6,216.6,-83.4,2.27,True,106.5],f'3장 해설의 숫자 {m20[4],m15[8],s15[4]-s15[5],s15[8]-s15[5],s20[8]}')
+    ans3=lambda *z:(top3(stay(*z)[0]),max(stay(*z)[0]))
+    ok([ans3(1650,150,0,'s'),ans3(2000,150,0,'s'),ans3(1650,150,0,'r'),ans3(1650,150,0,'t')[0],ans3(1650,150,1500,'r'),ans3(1650,150,2500,'r')[0]]==[(4,1260),(6,3090),(8,2391),10,(8,891),0],'3장 문제의 최적 일수와 순편익')
+    ok([daily('r',1),daily('r',5),TK[5]-TK[4],stay(1650,150,0,'s')[1][4],stay(2000,150,0,'s')[1][4:7]]==[1119,590,201,1050,[1400,1250,1100]] and all(daily('r',d)<1110 for d in range(4,11)),'3장 해설의 숫자')
     ok([min(house(5000,0,0)),min(house(10000,50000,0)),house(10000,0,30000)]==[470000,600000,[590000,560000,580000,570000]] and [house(x,0,0).count(min(house(x,0,0))) for x in (6000,12000,16000,0)]==[2,2,2,1],'3장 하숙방 해설의 숫자')
-    # 3장 음영: 날마다의 순편익 넓이(이득은 초록, 손해는 주황)가 최적까지의 순편익과 맞는가. 이름이 잘리거나 겹치지 않는가
+    # 3장 음영: 이득(초록)과 손해(주황)의 넓이가 날마다의 순편익과 맞는가. 산정 기준 단추와 비용 단추가 작동하는가
     pg.click('[data-view="2"]')
-    for v,g_,r in itertools.product((200,300,420,500),(0,50,60),(0,10,15,20,50)):
-        o,_=stay(v,g_,r,0);d=[o[i+1]-o[i] for i in range(10)];pg.evaluate('o=>labTest.setFree(o)',dict(v=v,g=g_,r=r,F=0))
-        a=pg.evaluate("""()=>{const e=document.querySelector('#c2'),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,ym=100*Math.ceil((Math.max(S.v,259.86)+45)/100),R=[0,0];e.querySelectorAll('path[fill-opacity="0.38"]').forEach(k=>{const P=k.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number)),x=P.map(z=>z[0]),y=P.map(z=>z[1]);R[k.getAttribute('fill')==='#0a6e70'?0:1]+=(Math.max(...x)-Math.min(...x))*(Math.max(...y)-Math.min(...y))*11/W*ym/H;});return R;}""")
-        ok(abs(a[0]-sum(x for x in d if x>0))<6 and abs(a[1]+sum(x for x in d if x<0))<6,f'3장 음영 {v},{g_},{r}: {a} {d}')
+    for v,dec,c in itertools.product((1000,1650,2500),(50,150,300),'str'):
+        o,_=stay(v,dec,0,c);d=[o[i+1]-o[i] for i in range(10)];pg.evaluate('o=>labTest.setFree(o)',dict(v=v,s=dec,F=0,c=c))
+        a=pg.evaluate("""()=>{const e=document.querySelector('#c2'),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,x=labTest.trip(S.v,S.s,S.F,S.c),ym=500*Math.ceil((Math.max(S.v,...x.mc)+190)/500),R=[0,0];e.querySelectorAll('path[fill-opacity="0.38"]').forEach(k=>{const P=k.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number)),x=P.map(z=>z[0]),y=P.map(z=>z[1]);R[k.getAttribute('fill')==='#0a6e70'?0:1]+=(Math.max(...x)-Math.min(...x))*(Math.max(...y)-Math.min(...y))*11/W*ym/H;});return R;}""")
+        ok(abs(a[0]-sum(x for x in d if x>0))<40 and abs(a[1]+sum(x for x in d if x<0))<40,f'3장 음영 {v},{dec},{c}: {a} {d}')
+    pg.click('[data-cost="t"]');ok(pg.evaluate('S.c')=='t','3장 비용 단추');pg.click('[data-basis]');pg.wait_for_timeout(200);ok(pg.is_visible('#basis') and '2,874달러' in pg.inner_text('#cost'),'3장 산정 기준 보기');pg.click('[data-ui="detail"]')
+    pg.click('.modes [data-mode="own"]');ok(pg.is_hidden('#cw'),'3장 예측에서 비용 단추 숨김');pg.click('.modes [data-mode="free"]')
     for w in (1366,390):
         pg.set_viewport_size({'width':w,'height':768 if w>999 else 900})
         for v in (1,2):
             pg.click(f'[data-view="{v}"]')
-            bad=pg.evaluate("""v=>{const R=[],out=[];if(v===1)for(let w=0;w<=20;w+=2)for(const a of[-10,0,10])for(const b of[-5,-3,0,3,5])R.push({w:w/10,a,b});else for(const v of[200,300,420,500])for(const g of[0,50,60])for(const r of[0,10,15,20,30,50])for(const F of[0,500,1000])R.push({v,g,r,F});
+            bad=pg.evaluate("""v=>{const R=[],out=[];if(v===1)for(let w=0;w<=20;w+=2)for(const a of[-10,0,10])for(const b of[-5,-3,0,3,5])R.push({w:w/10,a,b});else for(const v of[1000,1300,1650,2000,2500])for(const s of[50,150,300])for(const F of[0,1500,3000])for(const c of['s','t','r'])R.push({v,s,F,c});
               for(const o of R){labTest.setFree(o);for(const g of document.querySelectorAll('#c1 svg,#c2 svg')){const B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text:not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
                L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+2)out.push([JSON.stringify(o),n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([JSON.stringify(o),n,m]);});});}}return out;}""",v)
             ok(not bad,f'3장 보기{v} {w} 이름 겹침·잘림 {len(bad)}: {bad[:16]}')
