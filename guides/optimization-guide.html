@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- src/build_posts.py가 만든 파일이다. src/posts.py를 고친다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>최적화: 총가치 분석과 한계분석 · 조작 매뉴얼</title><style>
+@page { size: A4; margin: 0; }
+* { box-sizing:border-box; } html { background:#eaf0f0; color:#183b44; }
+body { margin:0; font:10.6pt/1.50 "Malgun Gothic","Noto Sans CJK KR",sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+.sheet { width:210mm; min-height:297mm; margin:12px auto; background:white; padding:12mm 15mm 10mm; display:flex; flex-direction:column; }
+header,footer { display:flex; justify-content:space-between; gap:8px; color:#547079; font-size:9pt; }
+header { padding-bottom:3mm; border-bottom:1px solid #bdd4d1; }
+footer { border-top:1px solid #bdd4d1; padding-top:3mm; margin-top:auto; }
+h1 { font-size:19.5pt; line-height:1.25; margin:5mm 0 2mm; letter-spacing:-.6pt; }
+h2 { font-size:13pt; margin:4mm 0 1.5mm; color:#086c70; }
+h3 { font-size:11.5pt; margin:0 0 1mm; }
+p { margin:0 0 1.2mm; }
+.lead { color:#47626b; margin-bottom:2mm; }
+.link { font-size:9.5pt; margin-bottom:2mm; } a { color:#08777b; font-weight:700; } 
+.controls { padding-left:5mm; margin:0; } .controls li { margin-bottom:1.2mm; }
+article { border-left:2px solid #16877e; padding:1mm 0 1mm 3mm; margin-top:2mm; break-inside:avoid; }
+.purpose { color:#52666d; }
+.start,.result { background:#eaf6f3; border-radius:3px; padding:1.8mm 2.5mm; }
+.result { margin-top:1.5mm; margin-bottom:0; }
+@media print { html { background:white; } .sheet { margin:0; height:297mm; min-height:297mm; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .sheet:last-child {break-after:auto;} }
+@media screen and (max-width:800px) { .sheet {width:100%;min-height:0;margin:0;padding:20px;} footer {margin-top:18px;} }
+</style></head><body>
+<section class="sheet"><header><span>경제학원론 · 제3장 최적화</span><span>조작 매뉴얼</span></header><h1>최적화: 총가치 분석과 한계분석</h1><p class="lead">강의에서 본 하숙방과 디즈니 월드 여행을 바탕으로, 모든 대안을 비교하는 총가치 분석과 한 걸음씩 비교하는 한계분석이 같은 답에 이르는지 확인한다.</p><p class="link"><a href="https://residualk.github.io/econ-principles/optimization.html">시뮬레이터 열기</a>　<span>residualk.github.io/econ-principles/optimization.html</span></p><h2>화면 조작 방법</h2><ul class="controls"><li>활동 선택: ‘강의 문제’는 정해진 조건의 결과를, ‘내 조건으로 예측’은 직접 정한 조건의 결과를 먼저 고르고 확인한다. ‘자유 조정’은 예측 없이 그래프를 바로 움직인다.</li><li>사례 선택: ‘내 조건으로 예측’과 ‘자유 조정’에서 ‘하숙방’과 ‘디즈니 월드’ 가운데 하나를 고른다. 하숙방의 숫자와 디즈니 월드의 티켓 비용은 강의 자료이고, 여행의 편익과 항공료는 학습용 가상 수치이다.</li><li>하숙방: 시간당 기회비용(0~2만원), 모든 방의 임대료 변화, 외곽 방의 임대료 변화를 정한다.</li><li>디즈니 월드: 가장 좋아하는 파크의 편익, 선호 순서에 따른 편익의 차이, 다시 갈 때 남는 편익, 항공료를 정한다. 처음 4일은 네 파크를 좋아하는 순서대로 가고 5일째부터 같은 순서로 다시 간다.</li><li>그래프 읽기: 위 그래프는 총가치 분석, 아래 그래프는 한계분석이다. 회색 점선은 비교하는 조건이다. 아래 그래프의 숫자는 한 칸 더 옮기거나 하루를 더 머물 때의 변화이다.</li><li>결과 제출: 강의 문제를 모두 확인한 뒤 ‘결과 제출’을 누르고 학번과 이름을 넣으면 결과 파일(.md)이 저장된다. 이 파일을 과제 제출란에 올린다. ‘초기화’를 누르면 예측 기록이 지워지므로 먼저 저장한다.</li><li>메뉴: ‘상세 보기’는 계산 방법과 가정을 펼친다. ‘초기화’는 조건과 예측 기록을 모두 지우고 처음으로 돌아간다. ‘큰 글자’와 ‘전체 화면’도 쓸 수 있다.</li></ul><h2>강의 예제 다시 보기</h2><p class="start"><b>시작 조건</b>　‘자유 조정’에서 ‘하숙방’을 고르고 ‘1만원 (강의)’을 누른다. 총비용은 ‘외곽’에서 55만원으로 가장 적고, 한계비용은 −3만원, −1만원, +2만원이다.</p><article><h3>강의 예제: 기회비용의 상승</h3><p class="purpose">시간당 기회비용이 오르면 왜 가까운 방이 최적이 되는지 다시 본다.</p><p><b>조작</b>　‘1만 5천원 (강의)’을 누른다.</p><p><b>관찰</b>　위 그래프의 가장 낮은 점과 아래 그래프에서 부호가 바뀌는 곳을 비교한다.</p><p class="result"><b>확인</b>　최적이 ‘외곽’에서 ‘인근’으로 바뀐다. 외곽으로 옮기는 한계비용이 −1만원에서 +1만 5천원으로 바뀌는 곳과 같다.</p></article><article><h3>강의 예제: 여행일수</h3><p class="purpose">하루 평균 비용이 낮아지는데도 왜 끝까지 머물지 않는지 확인한다.</p><p><b>조작</b>　‘디즈니 월드’에서 ‘처음 조건’을 누른다.</p><p><b>관찰</b>　아래 그래프에서 회색 점과, 파란 선과 주황 선의 위치를 비교한다.</p><p class="result"><b>확인</b>　평균비용은 10일까지 계속 낮아지지만 최적은 8일이다. 9일째에는 한계비용 19.07달러가 한계편익 16.8달러보다 크다.</p></article><footer><span>최적화: 총가치 분석과 한계분석 · 기본 조작과 강의 예제</span><span>1 / 2</span></footer></section>
+<section class="sheet"><header><span>경제학원론 · 제3장 최적화</span><span>조작 매뉴얼</span></header><h1>더 살펴보기</h1><p class="lead">관심 있는 사례만 선택해서 확인한다.</p><article><h3>반대 방향: 낮은 기회비용</h3><p class="purpose">기회비용이 내려가 0이 되면 어떤 방이 최적인지 확인한다.</p><p><b>조작</b>　‘하숙방’에서 ‘5천원’, 이어서 ‘0원’을 누른다.</p><p><b>관찰</b>　세 이동의 한계비용이 모두 음(−)인지 본다.</p><p class="result"><b>확인</b>　두 경우 모두 ‘매우 외곽’이 최적이다. 0원이면 등교시간에 비용이 들지 않아 임대료만 비교하게 된다.</p></article><article><h3>똑같이 오른 임대료</h3><p class="purpose">모든 임대료가 오르면 선택이 바뀌는지 확인한다.</p><p><b>조작</b>　‘모든 임대료 5만원 상승’을 누른다. 이어서 ‘외곽만 3만원 상승’을 누른다.</p><p><b>관찰</b>　두 경우의 한계비용이 처음과 달라졌는지 비교한다.</p><p class="result"><b>확인</b>　모두 오르면 한계비용이 그대로여서 최적도 ‘외곽’ 그대로이다. 외곽만 오르면 최적이 ‘인근’으로 바뀐다.</p></article><article><h3>처음 손해에서 멈추면</h3><p class="purpose">한계분석만으로 최적을 놓치는 경우를 찾는다.</p><p><b>조작</b>　‘디즈니 월드’에서 ‘다시 가면 15%’, 이어서 ‘다시 가면 10%’를 누른다.</p><p><b>관찰</b>　5일째의 순편익과 최적의 일수를 비교한다.</p><p class="result"><b>확인</b>　두 경우 모두 5일째는 손해이다. 15%이면 뒤의 이득이 더 커서 8일이, 10%이면 그렇지 못해 4일이 최적이다.</p></article><article><h3>항공료와 두 가지 결정</h3><p class="purpose">며칠을 머물지와 갈지 말지를 나누어 생각한다.</p><p><b>조작</b>　‘항공료 500달러’, 이어서 ‘항공료 800달러’를 누른다.</p><p><b>관찰</b>　아래 그래프가 변하는지, 위 그래프가 0보다 높은지 본다.</p><p class="result"><b>확인</b>　아래 그래프는 변하지 않는다. 500달러이면 8일을 머물고, 800달러이면 8일을 머물러도 순편익이 −83.40달러이므로 가지 않는다.</p></article><h2>자유 탐색</h2><p class="start">구독 서비스, 시험공부 시간, 뷔페처럼 ‘조금 더’를 결정하는 사례를 하나 골라, 더할 때의 편익과 비용을 적고 어디에서 멈출지 정해 본다.</p><footer><span>최적화: 총가치 분석과 한계분석 · 추가 실험</span><span>2 / 2</span></footer></section>
+</body></html>

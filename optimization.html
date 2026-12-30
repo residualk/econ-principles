@@ -1,0 +1,360 @@
+<!doctype html>
+<!-- src/build.py가 만든 파일이다. 고칠 때는 src/를 고치고 다시 만든다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>최적화: 총가치 분석과 한계분석</title><meta name="description" content="하숙방 고르기와 여행일수 정하기에서 조건이 바뀌면 최적의 선택이 어떻게 달라지는지 버튼으로 예측하고, 총가치 분석과 한계분석의 그래프로 확인하는 경제학원론 제3장 시각화 자료입니다.">
+<style>
+/* Interactive Lab UI v1.0 — standalone responsive starter */
+:root{color-scheme:light;--bg:#f2f5f5;--card:#fff;--ink:#153b45;--muted:#52666d;--line:#d2dcdc;--accent:#087d80;--secondary:#b76849;font:13px/1.45 system-ui,"Malgun Gothic",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lab-header{background:#153b45;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;flex-wrap:wrap}.lab-header h1{font-size:19px;margin:0}.lab-actions{display:flex;gap:6px;flex-wrap:wrap}.lab-actions button{background:#28515a;color:#fff;border:1px solid #78969d;border-radius:4px;padding:5px 9px}
+.lab{max-width:1600px;margin:auto;padding:8px 12px}.lab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.lab-kpis>div,.lab-panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}.lab-kpis output{display:block;font-size:21px;font-weight:700;color:var(--accent)}.lab-grid{display:grid;grid-template-columns:240px minmax(0,1fr) 280px;gap:8px;align-items:start}.lab-panel h2{font-size:15px;margin:0 0 8px}.lab-panel p{margin:5px 0}.lab-input{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:5px;align-items:center;margin-bottom:9px}.lab-input label{grid-column:1/-1}.lab-input input{width:100%;min-width:0;accent-color:var(--accent)}.lab-panel svg,.lab-panel canvas{display:block;max-width:100%;height:auto;margin:auto}.lab-chart svg{width:100%;max-height:calc(100vh - 195px);min-height:150px}.lab-chart-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lab-panel table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.lab-panel td,.lab-panel th{padding:4px;border-bottom:1px solid var(--line);text-align:right}.lab-panel td:first-child,.lab-panel th:first-child{text-align:left}.lab-note{color:var(--muted);font-size:12px}.lab-details{margin-top:8px}.lab-large{font-size:15px}.lab-large .lab-panel h2{font-size:17px}
+@media(min-width:1000px){html:not(.embed):not(.detail) .lab-panel{max-height:calc(100dvh - 145px);overflow:auto}html:not(.detail) .lab-details:not([open]){display:block}}
+html.detail .lab-grid{grid-template-columns:240px minmax(0,1fr)}html.detail .lab-results{grid-column:2}html.detail .lab-chart svg{max-height:none}
+@media(max-width:999px){.lab-grid,html.detail .lab-grid{grid-template-columns:minmax(0,1fr)}html.detail .lab-results{grid-column:auto}.lab-chart svg{max-height:420px}.lab-panel{max-height:none;overflow:visible}}
+@media(max-width:599px){.lab-chart-pair{grid-template-columns:1fr}.lab-header h1{font-size:16px}.lab{padding:6px}.lab-input{grid-template-columns:minmax(0,1fr) 80px}}
+html.embed .lab-panel{max-height:none;overflow:visible}html.embed .lab-chart svg{max-height:440px}
+@media print{.lab-actions,.lab-controls{display:none}.lab-grid,html.detail .lab-grid{display:block}.lab-panel{break-inside:avoid;max-height:none!important;overflow:visible!important}}
+
+/* Embedded tablet: preserve readable charts and controls without stacking all panels. */
+@media screen and (min-width:680px) and (max-width:999px){
+  html.embed .lab-header{padding:6px 10px}
+  html.embed .lab-header h1{font-size:17px}
+  html.embed .lab{padding:8px 10px}
+  html.embed:not(.detail) .lab-grid{grid-template-columns:220px minmax(0,1fr)}
+  html.embed:not(.detail) .lab-results{grid-column:1/-1}
+  html.embed:not(.detail) .lab-chart svg{max-height:385px}
+  html.embed.detail .lab-grid{grid-template-columns:minmax(0,1fr)}
+  html.embed.detail .lab-chart svg{max-height:none}
+}
+/* 예측–확인 화면. 공통 lab-ui.css 뒤에 온다. */
+:root{--blue:#1f619c;--rust:#b5521b;--green:#087d80;--violet:#5142a0;--grid:#e3eaea;--wash:#eaf6f5}
+body{word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.pl{display:grid;grid-template-columns:270px minmax(0,1fr) 430px;grid-template-areas:"ctrl mid side";gap:8px;max-width:1680px;margin:auto;padding:8px 12px}
+#ctrl{grid-area:ctrl}#mid{grid-area:mid}#side{grid-area:side}
+#ctrl,#mid,#side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.pl .lab-panel{padding:11px 13px;max-height:none!important;overflow:visible!important}
+.pl .lab-panel h2{margin:0 0 7px}
+.pl .grow{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.pl button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:5px;padding:6px 9px;line-height:1.3}
+.pl button:hover:not(:disabled){border-color:var(--accent)}
+.pl button:disabled{cursor:default}
+.pl button.main{background:#0a6e70;border-color:#0a6e70;color:#fff;font-weight:700;padding:8px 14px}
+.pl button.main:disabled{background:#dfe7e7;border-color:#dfe7e7;color:#6b7c81}
+.ch{position:relative;flex:1 1 0;min-height:0}
+.ch svg{position:absolute;inset:0;max-width:none;margin:0;overflow:visible}
+.ct{font-weight:700;margin:0 0 3px}.ct span{font-weight:400;color:var(--muted)}
+.ch text{fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.ch text.tick,.ch text.ax{fill:var(--muted)}.ch text.m{font-family:"Times New Roman",Times,serif;font-style:italic;font-weight:700}
+.sl{margin-bottom:9px;--k:var(--accent)}
+.sl .top{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
+.sl label{font-weight:700}.sl input[type=number]{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 6px;text-align:right;font-weight:700;color:var(--k);background:#fff}
+.sl input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--k)}
+.sl input:disabled{opacity:.62}.pl .hp{margin:1px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4}
+.sl small{display:flex;justify-content:space-between;color:var(--muted);font-size:.92rem}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.modes button{padding:7px 2px;font-weight:700}.modes button[aria-pressed=true],.views button[aria-pressed=true]{background:#153b45;border-color:#153b45;color:#fff}
+.views{display:flex;gap:5px;margin-bottom:7px}.views button{flex:1;font-weight:700}
+.mn{display:flex;gap:5px;align-items:center;margin-bottom:8px}.mn button{min-width:31px;padding:5px}
+.mn button[aria-current=true]{border-color:#153b45;box-shadow:inset 0 0 0 1px #153b45;font-weight:700}.mn button.done{background:var(--wash);color:#086568}
+.mn{flex-wrap:wrap}.mn span{margin-left:auto;color:var(--muted)}.pl .mn button.main{padding:5px 11px}
+.sf{display:grid;grid-template-columns:52px minmax(0,1fr);gap:7px 9px;align-items:center}.sf label{font-weight:700}.sf input{border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;color:var(--ink);background:#fff;font-size:max(1em,14px)}#stx{width:100%;border:1px solid var(--line);border-radius:5px;font:12px/1.45 ui-monospace,Consolas,monospace;padding:6px}
+.sit{background:var(--wash);border-radius:6px;padding:9px 11px;margin:0 0 9px!important;line-height:1.6}
+.q{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.q p{margin:0!important;font-weight:700;line-height:1.35}.q.wide{display:block}.q.wide p{margin-bottom:4px!important}
+.seg{display:flex;gap:4px}.seg button{flex:1 1 0;padding:7px 2px}
+.seg button[aria-pressed=true]{border-color:#b5521b;background:#fdf1e9;font-weight:700;box-shadow:inset 0 0 0 1px #b5521b}
+.seg button.ok{border-color:#087d80;background:#e4f4f2;color:#075e60;font-weight:700;box-shadow:inset 0 0 0 1px #087d80}
+.seg button.no{border-color:#b5521b;background:#fff;color:#8c3f14;text-decoration:line-through;box-shadow:none}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.evs button{text-align:left}.evs button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);font-weight:700}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.fb{border-left:3px solid var(--secondary);padding:2px 0 2px 9px;margin:7px 0!important;line-height:1.55}
+.why{line-height:1.6;margin:8px 0 0!important}
+.pl table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.pl td,.pl th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right}
+.pl td:first-child,.pl th:first-child{text-align:left}#res table:first-child :is(th,td):not(:first-child){white-space:nowrap}.pl th{color:var(--muted);font-weight:600}
+.now{font-weight:700}.up{color:#a34613;font-weight:700}.dn{color:var(--blue);font-weight:700}.eq{color:var(--muted)}
+.read{margin:9px 0 0;padding-left:17px;line-height:1.6}.read li{margin-bottom:3px}
+.lab-details summary{cursor:pointer;font-weight:700;color:#086568;padding:3px 0}
+.calc{line-height:1.65}.calc td,.calc th{padding:3px}.calc tr.best td{background:var(--wash);font-weight:700}
+.wait{color:var(--muted);line-height:1.6;margin:0!important}
+.tal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0 0 6px}.tal b{font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;overflow:auto;max-height:130px}.m-free #logbox,.m-quiz #rd{display:none}.log li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:3px 0}.log b{white-space:nowrap;letter-spacing:1px}
+#explain{display:none}html.detail #explain{display:block;max-width:1656px;margin:0 auto 20px;padding:16px 20px;line-height:1.8}
+#explain h2{font-size:1.15rem;margin:0 0 6px}#explain h3{margin:12px 0 2px;font-size:1.03rem}#explain p{margin:0 0 5px;max-width:92ch}
+@media(min-width:1000px){.pl{height:calc(100dvh - 50px);min-height:640px}html.detail .pl,html.embed .pl{height:760px}#side,#ctrl{overflow:auto}#ctrl>*{flex:none}#logbox{flex:0 1 auto!important;min-height:112px;overflow:auto!important}}
+@media(min-width:1000px) and (max-height:820px){.pl .lab-panel{padding:8px 12px}.pl .lab-panel h2{margin-bottom:4px}.sit{padding:7px 10px;margin-bottom:7px!important;line-height:1.5}.q{margin-bottom:4px}.seg button{padding:5px 2px}.why,.fb,.read{line-height:1.45}.fb{margin:5px 0!important}.row{margin-top:6px}.modes,.mn{margin-bottom:6px}.pl td,.pl th{padding:3px}.sl{margin-bottom:6px}#pad{height:150px!important}}
+@media(min-width:1000px) and (max-width:1250px){.pl{grid-template-columns:232px minmax(0,1fr) 340px}.q{grid-template-columns:86px minmax(0,1fr)}}
+/* 세로로 긴 큰 화면: 그래프를 위에 넓게 두고 조건과 문제를 아래에 둔다(게시물의 iframe은 제외) */
+@media(min-width:1000px) and (max-aspect-ratio:11/10){html:not(.embed) .pl{height:auto;min-height:0;grid-template-columns:300px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side";align-items:start}html:not(.embed) #side,html:not(.embed) #ctrl{overflow:visible}html:not(.embed) #logbox{max-height:200px!important}html:not(.embed) .pl .grow,html:not(.embed) #v1,html:not(.embed) #v2,html:not(.embed) .duo{flex:none}html:not(.embed) #mid .ch{flex:none;height:clamp(420px,100dvh - 1080px,60vw)}html:not(.embed) #mid .duo .ch{height:clamp(390px,100dvh - 1180px,48vw)}}
+@media(max-width:999px){.pl{grid-template-columns:minmax(0,1fr) 258px;grid-template-areas:"mid mid" "side ctrl"}.pl .grow{flex:none}.ch{flex:none;height:350px}.duo .ch{height:300px}.m-free .pl{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"mid mid" "ctrl side"}}
+@media(max-width:679px){.pl,.m-free .pl{display:flex;flex-direction:column;padding:6px}#mid{order:1}#side{order:2}#ctrl{order:3}.m-free #ctrl{order:2}.m-free #side{order:3}.m-own #ctrl{order:2}.m-own #side{order:3}
+ .ch{height:310px}.pl button{min-height:40px}.sl input[type=range]{height:30px}.sl input[type=number]{font-size:16px;min-height:38px}.q{grid-template-columns:92px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.key{margin:0 0 2px;color:var(--muted)}.key b{white-space:nowrap}#st{margin:5px 0 0;padding:6px 10px;background:var(--wash);border-radius:6px}#mnt{margin:3px 0 0;color:var(--muted)}#mid .ch{min-height:120px}@media(min-width:1000px) and (max-aspect-ratio:11/10){html:not(.embed) #mid #c1,html:not(.embed) #mid #c2{height:clamp(250px,(100dvh - 1190px)/2,36vw)}}@media(max-width:999px){#c1{height:270px}#c2{height:250px}}@media(max-width:679px){#c1{height:260px}#c2{height:250px}}
+</style></head><body>
+<header class="lab-header"><h1>최적화: 총가치 분석과 한계분석</h1><div class="lab-actions"><button data-ui="detail" aria-pressed="false">상세 보기</button><button data-ui="large" aria-pressed="false">큰 글자</button><button data-ui="reset">초기화</button><button data-ui="full">전체 화면</button></div></header>
+<main><div class="pl">
+<div id="ctrl"><section class="lab-panel"><h2>실험 조건</h2><div class="views" id="vw" role="group" aria-label="사례 선택"><button data-view="1">하숙방</button><button data-view="2">디즈니 월드</button></div><div id="sl"></div><p class="lab-note" id="lock"></p><p class="lab-note">디즈니 월드의 티켓 비용은 강의 자료이고, 편익과 항공료는 학습용 가상 수치이다.</p></section><section class="lab-panel" id="logbox"><h2>예측 기록</h2><div id="log"></div></section></div>
+<div id="mid"><section class="lab-panel grow"><h2 id="h1"></h2><p class="key" id="k1"></p><div class="ch" id="c1"></div><p id="st" role="status"></p></section><section class="lab-panel grow"><h2 id="h2"></h2><p class="key" id="k2"></p><div class="ch" id="c2"></div><p id="mnt"></p></section></div>
+<div id="side"><section class="lab-panel"><div class="modes" role="group" aria-label="활동 선택"><button data-mode="quiz" aria-pressed="true">강의 문제</button><button data-mode="own" aria-pressed="false">내 조건으로 예측</button><button data-mode="free" aria-pressed="false">자유 조정</button></div><div id="pred"></div></section>
+<section class="lab-panel"><h2>결과</h2><p class="wait" id="wait">예측을 고르고 확인하면 그래프가 움직이고 결과가 나타난다.</p><div id="res" hidden><table><thead><tr><th></th><th>처음</th><th>변화 후</th><th>변화</th></tr></thead><tbody id="rt"></tbody></table><ul class="read" id="rd"></ul><details class="lab-details"><summary>계산으로 확인</summary><div class="calc" id="calc"></div></details></div></section></div>
+</div><section id="explain" class="lab-panel"><h2>계산 방법과 가정</h2><p>최적화는 순편익(편익에서 비용을 뺀 값)이 가장 큰 선택을 찾는 것이다. 총가치 분석은 모든 대안의 순편익을 계산해 비교하고, 한계분석은 한 대안에서 다음 대안으로 옮길 때 변하는 편익과 비용만 비교한다.</p><h3>하숙방</h3><p>강의안의 숫자를 그대로 쓴다. 한 달 등교시간은 매우 인근(Very Close) 5시간, 인근(Close) 10시간, 외곽(Far) 15시간, 매우 외곽(Very Far) 20시간이고 임대료는 54만원, 46만원, 40만원, 37만원이다. 다른 조건이 모두 같아 편익이 같다고 보므로 총비용이 가장 적은 방이 최적이다. 임대료의 변화는 강의안에 없는 가정이다.</p><p>최적의 방은 시간당 기회비용이 6천원, 1만 2천원, 1만 6천원일 때 바뀐다. 이 금액에서는 두 방의 총비용이 같다. 기회비용이 0이면 등교시간에 비용이 들지 않으므로 임대료가 가장 싼 방이 최적이다.</p><h3>디즈니 월드의 비용</h3><p>1~10일의 티켓 총비용은 강의안의 표와 같고 단위는 달러이다. 하루를 더할 때의 한계비용은 5일째부터 크게 줄어들지만 계속 줄어드는 것은 아니다. 8일째와 10일째에는 앞날보다 조금 크다.</p><h3>디즈니 월드의 편익</h3><p>강의안에는 편익이 없으므로 가정한 값이다. 처음 4일은 네 개의 테마파크를 좋아하는 순서대로 한 곳씩 간다. 첫 파크의 편익은 420달러이고 다음 파크로 갈 때마다 50달러씩 작아진다. 5일째부터는 한 번씩 갔던 파크를 같은 순서로 다시 가고, 편익은 직전 방문의 20%로 줄어든다. 그래서 9일째와 10일째에 세 번째 갈 때에는 처음의 4%가 된다. 숙박비와 식비는 넣지 않는다.</p><h3>한계분석에서 주의할 점</h3><p>옮길수록 한계비용이 커지거나 한계편익이 작아지면, 더 나아지지 않는 첫 지점이 최적이다. 그러나 이 사례처럼 한계비용이 갑자기 줄어들면 손해가 나는 날을 지나 다시 이득이 나올 수 있다. 이때는 총가치 분석으로 확인해야 한다.</p><h3>며칠을 머물든 같은 비용</h3><p>항공료는 하루를 더할 때의 비용이 아니므로 최적의 일수를 바꾸지 않는다. 다만 가장 좋은 일수의 순편익보다 크면 가지 않는 것이 최적이다. 이미 낸 항공료를 돌려받지 못하는 경우라면 가지 않아도 비용이 줄지 않는다. 여기서는 떠나기 전에 결정하므로 가지 않으면 항공료도 들지 않는다.</p></section></main>
+<script>
+/* UI only; model is supplied by the individual page. */
+(()=>{const root=document.documentElement,bar=document.querySelector('.lab-actions');let last=0;
+if(parent!==window)root.classList.add('embed');
+function report(force=false){if(parent===window)return;const h=Math.ceil(document.body.getBoundingClientRect().height);if(force||Math.abs(h-last)>2){last=h;parent.postMessage({type:'econviz-height',h},'*');}}
+bar?.addEventListener('click',e=>{const b=e.target.closest('button[data-ui]');if(!b)return;switch(b.dataset.ui){case 'detail':{const on=root.classList.toggle('detail');b.textContent=on?'한 화면 보기':'상세 보기';b.setAttribute('aria-pressed',String(on));document.querySelectorAll('.lab-details').forEach(d=>{if(on){d.dataset.wasOpen=String(d.open);d.open=true;}else{d.open=d.dataset.wasOpen==='true';delete d.dataset.wasOpen;}});break;}case 'large':{const on=root.classList.toggle('lab-large');b.setAttribute('aria-pressed',String(on));break;}case 'reset':document.dispatchEvent(new Event('lab-reset'));break;case 'full':if(document.fullscreenElement)document.exitFullscreen?.();else root.requestFullscreen?.().catch(()=>{});break;}requestAnimationFrame(()=>report());});
+if(window.ResizeObserver)new ResizeObserver(()=>report()).observe(document.body);
+window.addEventListener('resize',()=>report());window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='econviz-ping')report(true);});document.fonts?.ready.then(()=>report());report(true);
+window.bindLabNumber=(range,number,render)=>{const a=document.getElementById(range),b=document.getElementById(number);function sync(source){let v=Number(source.value);if(!Number.isFinite(v)||source.value===''){b.value=a.value;return;}v=Math.max(+a.min,Math.min(+a.max,v));a.value=String(v);b.value=a.value;render();}a.addEventListener('input',()=>sync(a));b.addEventListener('change',()=>sync(b));return ()=>sync(a);};
+})();
+</script>
+<script>
+const LAB={"slug": "optimization", "ch": "제3장", "title": "최적화: 총가치 분석과 한계분석"};
+/* 결과 파일의 확인코드. 학생 화면과 확인 페이지가 함께 쓴다. 브라우저에서 계산하므로 실수나 단순 수정만 걸러낸다. */
+const RESULT={salt:'econ-principles/1',
+  hash(s){let a=0xdeadbeef,b=0x41c6ce57;for(const c of new TextEncoder().encode(s)){a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+    const h=((a>>>0).toString(32)+(b>>>0).toString(32)).toUpperCase().padStart(10,'0').slice(0,10);return h.slice(0,5)+'-'+h.slice(5);},
+  sign(o){const {code,...r}=o;return RESULT.hash(RESULT.salt+JSON.stringify(r));},
+  /* 글 안의 결과 자료를 모두 찾는다. 읽을 수 없으면 빈 배열이다. */
+  parse(t){const out=[];for(const m of t.matchAll(/\{"v":1,"lab":.*?"code":"[0-9A-Z-]+"\}/g)){try{const o=JSON.parse(m[0]);if(typeof o.id==='string'&&typeof o.name==='string'&&Array.isArray(o.r))out.push(o);}catch{}}return out;}};
+/* 예측–확인 공통 모듈: 그래프, 조건 입력, 세 가지 활동, 예측 기록. 경제모형은 각 주제의 LESSON이 제공한다. */
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* 단조 3차 보간(PCHIP). 양 끝의 기울기는 끝 구간의 평균 기울기를 쓴다. */
+function pchip(xs,ys){const n=xs.length,h=[],d=[],m=[];
+  for(let i=0;i<n-1;i++){h[i]=xs[i+1]-xs[i];d[i]=(ys[i+1]-ys[i])/h[i];}
+  m[0]=d[0];m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++)if(d[i-1]*d[i]<=0)m[i]=0;else{const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];m[i]=(a+b)/(a/d[i-1]+b/d[i]);}
+  return x=>{if(x<=xs[0])return ys[0]+m[0]*(x-xs[0]);if(x>=xs[n-1])return ys[n-1]+m[n-1]*(x-xs[n-1]);
+    let i=0;while(x>xs[i+1])i++;const t=(x-xs[i])/h[i],t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1];};}
+function bisect(f,a,b){let fa=f(a);for(let i=0;i<60;i++){const c=(a+b)/2,fc=f(c);if((fc>0)===(fa>0)){a=c;fa=fc;}else b=c;}return(a+b)/2;}
+const nf=(v,d=0)=>(Math.abs(v)<.5*10**-d?0:v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+/* 모형 안의 금액 1은 천원이다. won: 문장용 금액(7만 2천 원), man: 그래프·표용 만원 단위(7.2), pw: 가격(10원 단위 반올림) */
+const man=v=>{const w=Math.round(v)/10;return nf(w,w%1?1:0);};
+const won=v=>{const w=Math.round(Math.abs(v)),m=Math.floor(w/10),r=w%10;return (v<0&&w?'−':'')+(m?nf(m)+'만 ':'')+(r?r+'천 ':'')+(w?'원':'0원');};
+const wp=v=>Math.round(v*100)*10,pw=v=>nf(wp(v))+'원';
+let gid=0;
+function Plot(id,o){
+  const el=$(id),W=el.clientWidth,H=el.clientHeight,fs=parseFloat(getComputedStyle(document.documentElement).fontSize)*(W>620?1.1:1),T=o.top??fs*2.1,L=fs*(o.lw??2.9),B=fs*2.9,R=o.right!=null?o.right*fs/13:fs*1.2;
+  if(!W||!H)return null;
+  const [x0,x1]=o.x,[y0,y1]=o.y,X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-B-T),cid='g'+(++gid),k=fs/14;
+  let s=`<defs><clipPath id="${cid}"><rect x="${L}" y="${T-2}" width="${W-L-R}" height="${H-B-T+2}"/></clipPath></defs>`,top='';
+  const xt=(W<430&&o.xt2)||o.xt,pts=p=>p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  for(let v=x0;v<=x1+1e-9;v+=xt)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--grid)"/><text class="tick" x="${X(v)}" y="${H-B+fs*1.2}" font-size="${fs*.93}" text-anchor="middle">${(o.xf||nf)(v)}</text>`;
+  for(let v=y0;v<=y1+1e-9;v+=o.yt)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="tick" x="${L-6}" y="${Y(v)+fs*.33}" font-size="${fs*.93}" text-anchor="end">${(o.yf||nf)(v)}</text>`;
+  s+=`<path d="M${L} ${T-3}V${H-B}H${W-R}" fill="none" stroke="#52666d" stroke-width="1.3"/><text class="ax" x="2" y="${fs*.95}" font-size="${fs*.95}">${o.yl}</text><text class="ax" x="${W-R}" y="${H-3}" font-size="${fs*.95}" text-anchor="end">${o.xl}</text>`;
+  const sub=t=>String(t).replace(/_(\w+|\*)/g,(m,a)=>`<tspan dy="${fs*.28}" font-size="${fs*.75}">${a}</tspan><tspan dy="${-fs*.28}">\u200b</tspan>`);
+  const g={X,Y,W,H,L,R,T,B,fs,
+    line(p,c,w=2.4,x=''){s+=`<path clip-path="url(#${cid})" d="${pts(p)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;return g},
+    fn(f,a,b,c,w,x,n=90){const p=[];for(let i=0;i<=n;i++){const u=a+(b-a)*i/n;p.push([u,f(u)]);}return g.line(p,c,w,x)},
+    area(p,c,op=.16){s+=`<path clip-path="url(#${cid})" d="${pts(p)}Z" fill="${c}" fill-opacity="${op}"/>`;return g},
+    drop(x,y,c='#8b9aa0'){s+=`<path d="M${L} ${Y(y)}H${X(x)}V${H-B}" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="3 3"/>`;return g},
+    dot(x,y,c,r=5,h=false){top+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${h?'#fff':c}" stroke="${h?c:'#fff'}" stroke-width="1.6"/>`;return g},
+    text(x,y,t,c,a='start',dx=0,dy=0,cl='',z=1){top+=`<text class="${cl}" x="${X(x)+dx*k}" y="${Y(y)+dy*k}" font-size="${fs*z}" text-anchor="${a}" style="${c?'fill:'+c:''}">${sub(t)}</text>`;return g},
+    raw(t){top+=t;return g},
+    span(xa,xb,y,c,t,below){const a=X(Math.min(xa,xb)),b=X(Math.max(xa,xb)),yy=Y(y),q=below?1:-1;if(b-a<3)return g;top+=`<path d="M${a} ${yy+q*4}v${q*5}H${b}v${-q*5}" fill="none" stroke="${c}" stroke-width="1.6"/><text x="${(a+b)/2}" y="${yy+q*(below?fs*1.75:fs*1.05)}" font-size="${fs}" text-anchor="middle" style="fill:${c};font-weight:700">${t}</text>`;return g},
+    arrow(xa,ya,xb,yb,c){const a=X(xa),b=Y(ya),e=X(xb),f=Y(yb),l=Math.hypot(e-a,f-b);if(l<13)return g;const u=(e-a)/l,v=(f-b)/l,z=8;top+=`<path d="M${a} ${b}L${e-u*z} ${f-v*z}" stroke="${c}" stroke-width="2.4"/><path d="M${e} ${f}L${e-u*z-v*z*.6} ${f-v*z+u*z*.6}L${e-u*z+v*z*.6} ${f-v*z-u*z*.6}Z" fill="${c}"/>`;return g},
+    done(label){el.innerHTML=`<svg role="img" aria-label="${esc(label)}" width="${W}" height="${H}">${s}${top}</svg>`}};
+  return g;}
+
+/* S: 그래프에 보이는 상태, T: '내 조건으로 예측'에서 정해 둔 조건(확인 전에는 그래프에 나타나지 않는다) */
+let S={},T={},anim=0,log=[];
+const App={mode:'quiz',q:0,picks:{},checked:false,done:new Set()};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const hiding=()=>App.mode!=='free'&&!App.checked;
+const sliders=()=>LESSON.sliders.filter(c=>(c.view==null||c.view===S.view)&&(!c.only||c.only===App.mode));
+const plain=o=>{const r={};for(const k in o)r[k]=o[k];return r;};
+function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.keys(t).filter(k=>typeof t[k]==='number'&&k!=='view');
+  for(const k in t)if(typeof t[k]==='string')S[k]=t[k];
+  if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
+  if(calm.matches||!ms){Object.assign(S,t);render();return;}
+  const from={...S},t0=performance.now();
+  const step=n=>{const u=Math.min(1,(n-t0)/ms),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);}
+const mark=(a,b,dg)=>{const r=v=>+v.toFixed(dg),d=r(b)-r(a);return Math.abs(d)<1e-9?'eq':d>0?'up':'dn';};
+const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${nf(Math.abs(+b.toFixed(dg)-+a.toFixed(dg)),dg)}${u}</span>`;};
+const OPT={p:{up:'▲ 상승',eq:'변화 없음',dn:'▼ 하락'},q:{up:'▲ 증가',eq:'변화 없음',dn:'▼ 감소'}};
+const label=(a,o)=>o==='?'?'알 수 없음':OPT[a.k||'q'][o]||o;
+
+function buildControls(){$('sl').innerHTML=sliders().map(c=>`<div class="sl" style="--k:${c.c}"><div class="top"><label for="r-${c.k}">${c.t}</label><input type="number" id="n-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.t} 직접 입력(${c.u})"></div><input type="range" id="r-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" ${c.h?`aria-describedby="h-${c.k}"`:''}><small><span>${c.lo}</span><span>${c.u}, ${nf(c.step,c.sd??(c.step%1?1:0))}씩</span><span>${c.hi}</span></small>${c.h?`<p class="hp" id="h-${c.k}">${c.h}</p>`:''}</div>`).join('');
+  for(const c of sliders()){const set=v=>{v=Math.max(c.min,Math.min(c.max,Math.round((v-c.min)/c.step)*c.step+c.min));v=+(v/(c.m||1)).toFixed(4);cancelAnimationFrame(anim);
+      if(App.mode==='own'){T[c.k]=v;if(App.checked||anyMoved())again(false);LESSON.snap?.(T,c.k);drawP();render();}
+      else{S[c.k]=v;LESSON.snap?.(S,c.k);render();}};
+    $('r-'+c.k).addEventListener('input',e=>set(+e.target.value));
+    $('n-'+c.k).addEventListener('change',e=>{if(e.target.value===''||!Number.isFinite(+e.target.value))renderControls(true);else set(+e.target.value);renderControls(true);});}}
+const anyMoved=()=>sliders().some(c=>Math.abs(S[c.k]-LESSON.base[c.k])>1e-9);
+function renderControls(force){const src=App.mode==='own'&&!App.checked?T:S,lock=App.mode==='quiz';
+  for(const c of sliders()){const r=$('r-'+c.k),n=$('n-'+c.k);const v=src[c.k]*(c.m||1),z=c.r?Math.round(v/c.r)*c.r:+v.toFixed(c.dg||0);r.value=+v.toFixed(4);if(force||document.activeElement!==n)n.value=z||0;r.disabled=n.disabled=lock;}
+  $('lock').textContent=lock?'강의 문제에서는 조건이 정해져 있다.':App.mode==='own'?'여기서 바꾼 조건은 예측을 확인할 때 그래프에 반영된다.':'조건을 바꾸면 그래프와 결과가 바로 바뀐다.';}
+
+const asks=()=>App.mode==='quiz'?LESSON.quiz[App.q].ask:LESSON.own(T,S.view);
+function setMode(m){Sub.open=false;cancelAnimationFrame(anim);const keep=App.mode==='own'&&!App.checked?null:S;App.mode=m;App.picks={};App.checked=false;
+  document.body.className='m-'+m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===m);
+  if(m==='quiz'){openQ(App.q);return;}
+  if(m==='own'){const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});T={...S,...LESSON.first?.(S.view)};}
+  else if(!keep)Object.assign(S,LESSON.base,S.view?{view:S.view}:{});
+  buildControls();drawP();render();}
+function openQ(i){Sub.open=false;App.q=i;App.picks={};App.checked=false;cancelAnimationFrame(anim);Object.assign(S,LESSON.base,LESSON.quiz[i].from||{});buildControls();drawP();render();}
+function again(draw=true){App.picks={};App.checked=false;const v=S.view;Object.assign(S,LESSON.base,v?{view:v}:{});if(draw){drawP();render();}}
+function check(){const A=asks();App.checked=true;const ok=A.map((a,j)=>App.picks[j]===a.a);
+  log.unshift({t:App.mode==='quiz'?'강의 문제 '+(App.q+1):LESSON.cond(T,S.view),v:A.map(a=>a.n||a.q),ok});
+  if(App.mode==='quiz'){App.done.add(App.q);Sub.record(App.q,A);}App.shown=A;drawP();drawLog();goTo({...S,...plain(App.mode==='quiz'?LESSON.quiz[App.q].set:LESSON.target?LESSON.target(T,S.view):T)},1100);}
+/* 틀린 항목의 설명. 이유가 같은 항목은 한 번만 적는다. */
+function fbs(A){const m=new Map();A.forEach((a,j)=>{const t=App.picks[j]!==a.a&&a.fb?.[App.picks[j]];if(t)m.set(t,[...(m.get(t)||[]),a.n||a.q]);});return[...m];}
+function drawP(){if(Sub.open&&App.mode==='quiz'){drawSubmit();return;}const m=App.mode,box=$('pred');if(m==='free'){box.innerHTML='<p class="wait">예측 없이 조건을 바꾸며 결과를 바로 본다. 먼저 결과를 짐작해 보려면 위에서 다른 활동을 고른다.</p>'+(LESSON.free||'');return;}
+  const q=LESSON.quiz[App.q],A=App.checked?App.shown:asks(),n=Object.keys(App.picks).length;
+  box.innerHTML=(m==='quiz'?`<div class="mn">${LESSON.quiz.map((_,i)=>`<button data-q="${i}" aria-current="${i===App.q}" class="${App.done.has(i)?'done':''}" aria-label="강의 문제 ${i+1}">${i+1}</button>`).join('')}<span>${App.done.size}/${LESSON.quiz.length} 확인</span><button data-submit class="${App.done.size===LESSON.quiz.length?'main':''}">결과 제출</button></div><p class="sit">${q.t}</p>`
+     :`<p class="sit"><b>내가 정한 조건:</b> ${LESSON.cond(T,S.view)}. ${LESSON.ownText(S.view)}</p>`)+
+   A.map((a,j)=>{const os=a.o||['up','eq','dn',...(q.unsure&&m==='quiz'?['?']:[])];return `<div class="q ${os.length>3?'wide':''}"><p id="q${j}">${a.q}</p><div class="seg" role="group" aria-labelledby="q${j}">${os.map(o=>{const p=App.picks[j]===o,c=App.checked?(o===a.a?'ok':p?'no':''):'';return `<button data-j="${j}" data-o="${esc(o)}" aria-pressed="${p}" class="${c}" ${App.checked?'disabled':''}>${label(a,o)}${App.checked&&o===a.a?' ✓':''}</button>`}).join('')}</div></div>`}).join('')+
+   (App.checked?`<p class="why" aria-live="polite"><b>예측 ${A.length}개 중 ${A.filter((a,j)=>App.picks[j]===a.a).length}개가 결과와 일치한다.</b> ${m==='quiz'?q.why:''}</p>`+
+      fbs(A).map(([t,n])=>`<p class="fb"><b>${n.join(', ')}:</b> ${t}</p>`).join('')+
+      `<div class="row">${m==='quiz'?(q.cases||[]).map((c,k)=>`<button data-case="${k}">${c[0]}</button>`).join('')+(App.q<LESSON.quiz.length-1?`<button class="main" data-q="${App.q+1}">다음 문제</button>`:'<button class="main" data-mode="own">내 조건으로 예측하기</button>'):`<button class="main" data-again>조건을 바꿔 다시 예측</button><button data-draw>조건 뽑기</button>`}<button data-cont>자유 조정으로 이어 보기</button></div>`
+    :`<div class="row"><button class="main" id="chk" ${n<A.length?'disabled':''}>그래프로 확인하기</button>${m==='own'?'<button data-draw>조건 뽑기</button>':''}${n<A.length?`<span class="eq">${A.length-n}개를 더 고른다</span>`:''}</div>`);}
+function drawLog(){const by={};for(const r of log)r.v.forEach((v,i)=>{(by[v]??=[0,0])[1]++;if(r.ok[i])by[v][0]++;});
+  $('log').innerHTML=log.length?`<div class="tal">${Object.entries(by).map(([k,[a,b]])=>`<span>${esc(k)}</span><b>${a}/${b}</b>`).join('')}</div><ul class="log">${log.slice(0,12).map(r=>`<li><span>${esc(r.t)}</span><b aria-label="${r.ok.map(o=>o?'일치':'불일치').join(', ')}">${r.ok.map(o=>o?'○':'×').join('')}</b></li>`).join('')}</ul>`:'<p class="wait">예측을 확인하면 항목별 일치 횟수가 쌓인다. 이 화면에만 남고 제출되지 않는다.</p>';}
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(!b)return;const d=b.dataset;
+  if(d.mode)setMode(d.mode);else if(d.q!=null)openQ(+d.q);
+  else if(d.j!=null){App.picks[d.j]=d.o;drawP();document.querySelector(`[data-j="${d.j}"][data-o="${CSS.escape(d.o)}"]`)?.focus();}
+  else if(b.id==='chk')check();
+  else if(d.case!=null)goTo({...S,...plain(LESSON.quiz[App.q].cases[+d.case][1])},900);
+  else if(d.cont!=null)setMode('free');else if(d.again!=null)again();
+  else if(d.draw!=null){again(false);for(const c of sliders())if(!c.fixed){const n=Math.round((c.max-c.min)/c.step);T[c.k]=+((c.min+c.step*Math.floor(Math.random()*(n+1)))/(c.m||1)).toFixed(4);LESSON.snap?.(T,c.k);}LESSON.lot?.(T);drawP();render();}
+  else if(d.view!=null){cancelAnimationFrame(anim);Object.assign(S,LESSON.base,{view:+d.view});setMode(App.mode);}
+  else if(d.ev!=null)goTo({...S,...plain(LESSON.events[+d.ev][1])});
+  else LESSON.click?.(b);});
+document.addEventListener('lab-reset',()=>{log=[];App.done.clear();Sub.reset();App.q=0;S={...LESSON.base};LESSON.onReset?.();setMode('quiz');drawLog();});
+function render(){LESSON.draw(S);renderControls();$('res').hidden=hiding();$('rd').hidden=App.mode==='own'&&App.checked&&fbs(App.shown).length>0;$('wait').hidden=!hiding();
+  document.querySelectorAll('[data-ev]').forEach(b=>{const t=LESSON.events[+b.dataset.ev][1];b.setAttribute('aria-pressed',Object.keys(t).every(k=>typeof t[k]==='string'?S[k]===t[k]:Math.abs(S[k]-t[k])<1e-6));});
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===S.view));
+  document.querySelectorAll('[data-free]').forEach(b=>b.hidden=App.mode!=='free');}
+const rows=r=>$('rt').innerHTML=r.map(([n,a,b,c])=>`<tr><td>${n}</td><td>${a}</td><td class="now">${b}</td><td>${c}</td></tr>`).join('');
+const read=l=>$('rd').innerHTML=l.filter(Boolean).map(t=>`<li>${t}</li>`).join('');
+/* 주소 끝에 ?mode=own 또는 ?mode=free를 붙이면 그 활동으로 바로 열린다. */
+function start(){S={...LESSON.base};const m=new URLSearchParams(location.search).get('mode');setMode(['own','free'].includes(m)?m:'quiz');drawLog();new ResizeObserver(()=>{if(S.view||LESSON)render();}).observe($('mid'));
+  document.querySelector('[data-ui=large]').addEventListener('click',()=>requestAnimationFrame(render));document.querySelector('[data-ui=detail]').addEventListener('click',()=>requestAnimationFrame(render));}
+/* 검수용: 실제 화면이 쓰는 상태와 계산 함수를 그대로 내보낸다. */
+window.labTest={get S(){return{...S}},get App(){return App},get T(){return{...T}},get log(){return log},setFree(o){if(App.mode!=='free')setMode('free');Object.assign(S,o);render();}};
+/* 강의 문제 결과 파일. 첫 예측만 기록하며, 학번과 이름은 학생이 저장하는 파일에만 들어간다(서버로 보내지 않는다). */
+const newRun=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const Sub={open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null,
+  reset(){Object.assign(Sub,{open:false,run:newRun(),first:[],tries:[],id:'',name:'',made:null});},
+  record(q,A){Sub.tries[q]=(Sub.tries[q]||0)+1;Sub.made=null;if(!Sub.first[q])Sub.first[q]={at:Date.now(),v:A.map((a,j)=>[a.q,label(a,App.picks[j]),label(a,a.a),App.picks[j]===a.a?1:0])};},
+  left(){return LESSON.quiz.map((_,i)=>i).filter(i=>!Sub.first[i]);}};
+const when=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+function makeResult(id,name){const at=Sub.first.map(f=>f.at),o={v:1,lab:LAB.slug,ch:LAB.ch,t:LAB.title,id,name,run:Sub.run,s:Math.min(...at),e:Math.max(...at),r:Sub.first.map((f,i)=>({n:Sub.tries[i],v:f.v}))};
+  o.code=RESULT.sign(o);const all=o.r.flatMap(r=>r.v),ok=all.filter(v=>v[3]).length,td=s=>String(s).replace(/\|/g,'／');
+  const md=`# 강의 문제 결과: ${o.ch} ${o.t}\n\n- 학번: ${id}\n- 이름: ${name}\n- 강의 문제: ${o.r.length}/${LESSON.quiz.length} 완료\n- 첫 예측 일치: ${ok}/${all.length}\n- 예측한 시간: ${when(o.s)} ~ ${when(o.e)}\n- 확인코드: ${o.code}\n\n| 문제 | 항목 | 첫 예측 | 결과 | 일치 |\n|---|---|---|---|---|\n${o.r.flatMap((r,i)=>r.v.map(v=>`| ${i+1} | ${td(v[0])} | ${td(v[1])} | ${td(v[2])} | ${v[3]?'○':'×'} |`)).join('\n')}\n\n아래는 확인용 자료이다. 고치지 말고 그대로 제출한다.\n\n\`\`\`\n${JSON.stringify(o)}\n\`\`\`\n`;
+  return{md,file:`경제학원론_${o.ch}_${id}_${name.replace(/\s+/g,'')}.md`,ok,n:all.length};}
+function drawSubmit(){const L=Sub.left(),m=Sub.made;
+  $('pred').innerHTML=`<h2 style="margin:4px 0 6px">결과 제출</h2>`+(L.length?`<p class="sit">아직 확인하지 않은 문제가 있다. 모두 예측하고 확인하면 결과 파일을 만들 수 있다.</p><div class="row">${L.map(i=>`<button data-q="${i}">${i+1}번 문제로</button>`).join('')}</div>`
+   :`<form id="sf" autocomplete="off"><div class="sf"><label for="sid">학번</label><input id="sid" maxlength="20" inputmode="numeric" value="${esc(Sub.id)}" required><label for="snm">이름</label><input id="snm" maxlength="30" value="${esc(Sub.name)}" required></div><p class="fb" id="serr" role="alert" hidden></p><p class="lab-note">학번과 이름은 지금 저장하는 파일에만 들어가고 다른 곳으로 전송되지 않는다. 틀린 예측이 있어도 참여로 인정된다.</p><div class="row"><button class="main" type="submit">결과 파일 저장(.md)</button><button type="button" data-back>문제로 돌아가기</button></div></form>`+
+    (m?`<div aria-live="polite"><p class="why"><b>${esc(m.file)}</b> 파일을 만들었다. 이 파일을 과제 제출란에 올린다.</p><details class="lab-details"><summary>파일이 저장되지 않을 때</summary><p class="lab-note">아래 내용을 복사해 제출란에 붙여 넣는다.</p><textarea id="stx" readonly rows="5" aria-label="결과 파일 내용">${esc(m.md)}</textarea><div class="row"><button type="button" data-copy>내용 복사</button><span id="scp" role="status"></span></div></details></div>`:''));}
+document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();
+  const id=$('sid').value.normalize('NFC').trim(),nm=$('snm').value.normalize('NFC').trim().replace(/\s+/g,' '),bad=!/^[0-9A-Za-z-]{4,20}$/.test(id)?'학번을 숫자로 정확히 입력한다.':!/^[\p{L}][\p{L} .·'-]*$/u.test(nm)?'이름을 글자로 입력한다.':'';
+  Sub.id=id;Sub.name=nm;if(bad){$('serr').textContent=bad;$('serr').hidden=false;return;}
+  Sub.made=makeResult(id,nm);const a=document.createElement('a'),u=URL.createObjectURL(new Blob([Sub.made.md],{type:'text/markdown;charset=utf-8'}));a.href=u;a.download=Sub.made.file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);drawSubmit();});
+document.addEventListener('click',async e=>{const b=e.target.closest('main button');if(!b)return;
+  if(b.dataset.submit!=null){Sub.open=true;drawP();($('sid')||$('pred').querySelector('button'))?.focus();}
+  else if(b.dataset.back!=null){Sub.open=false;drawP();}
+  else if(b.dataset.copy!=null){const t=$('stx');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true;}catch{t.focus();t.select();try{ok=document.execCommand('copy');}catch{}}$('scp').textContent=ok?'복사했다.':'내용을 길게 눌러 직접 복사한다.';}});
+/* ───── 주제별 모형과 문제 ───── */
+/* 보기 1: 강의안의 하숙방 네 곳. 한 달 등교시간 5·10·15·20시간, 임대료 54·46·40·37만원. 시간당 기회비용은 w(만원)이다.
+     a는 모든 방의 임대료 변화, b는 외곽 방만의 임대료 변화이다. 편익은 같으므로 총비용이 가장 작은 방이 최적이다.
+   보기 2: 강의안의 디즈니 월드 티켓 총비용(달러). 처음 4일은 네 파크를 좋아하는 순서대로 가고, 5일째부터 같은 순서로 다시 간다.
+     첫 파크의 편익은 v, 다음 파크로 갈수록 g씩 작다. 다시 갈 때마다 편익은 직전 방문의 r%가 된다. F는 며칠을 머물든 같은 항공료이다. v, g, r, F는 가정이다. */
+const RM=['매우 인근','인근','외곽','매우 외곽'],HR=[5,10,15,20],RT=[54,46,40,37],TC=[0,259.86,443.49,615.13,769.61,849.23,892.28,913.49,939.40,958.47,979.05];
+const cNOW='#0a6e70',cREF='#8b9aa0',cUP='#a5480f',cDN='#0a6e70',cMB='#1f619c',cMC='#a5480f';
+const mw=v=>nf(v,Math.abs(v-Math.round(v))>.04?1:0)+'만원',us=v=>nf(v,2).replace(/\.00$/,'')+'달러',sgn=(v,d)=>(v>1e-9?'+':'')+nf(v,d),least=c=>{const m=Math.min(...c);return c.map((x,i)=>x-m<1e-6?i:-1).filter(i=>i>=0);};
+function rooms(w,a,b){const time=HR.map(h=>h*w),rent=RT.map((r,i)=>r+a+(i===2?b:0)),c=time.map((t,i)=>t+rent[i]),mc=[1,2,3].map(i=>c[i]-c[i-1]),best=least(c);return{time,rent,c,mc,best,min:Math.min(...c)};}
+const bestName=x=>x.best.length>1?'둘 이상 같다':RM[x.best[0]];
+function trip(v,g,r,F){const mb=[0],net=[0],tb=[0];for(let n=1;n<=10;n++){const k=Math.floor((n-1)/4),i=(n-1)%4;mb[n]=(v-g*i)*(r/100)**k;tb[n]=tb[n-1]+mb[n];net[n]=tb[n]-TC[n]-F;}
+  const mc=TC.map((t,n)=>n?t-TC[n-1]:0),gain=mb.map((x,n)=>x-mc[n]),top=Math.max(...net);return{mb,tb,net,mc,gain,F,n:net.findIndex(x=>top-x<1e-6),top};}
+const T1=o=>rooms(o.w,o.a,o.b),T2=o=>trip(o.v,o.g,o.r,o.F),day=n=>n?n+'일':'가지 않는다';
+const LESSON={
+ base:{view:1,w:1,a:0,b:0,v:420,g:50,r:20,F:0},first:v=>v===1?{w:1.4,b:-2}:{r:10,F:200},
+ sliders:[{view:1,k:'w',t:'시간당 기회비용',h:'등교하는 1시간을 다른 데 쓰면 얻을 수 있는 가치이다.',u:'만원',c:cUP,min:0,max:2,step:.1,dg:1,lo:'0',hi:'2'},
+  {view:1,k:'a',t:'모든 방의 임대료 변화',h:'네 곳의 임대료가 똑같이 변한다.',u:'만원',c:cMB,min:-10,max:10,step:5,lo:'−10',hi:'+10'},
+  {view:1,k:'b',t:'외곽 방의 임대료 변화',h:'‘외곽’ 한 곳의 임대료만 변한다.',u:'만원',c:cMB,min:-5,max:5,step:1,lo:'−5',hi:'+5'},
+  {view:2,k:'v',t:'가장 좋아하는 파크의 편익',h:'첫날 하루의 편익이다.',u:'달러',c:cMB,min:200,max:500,step:20,lo:'200',hi:'500'},
+  {view:2,k:'g',t:'선호 순서에 따른 편익의 차이',h:'다음 파크로 갈 때마다 줄어드는 편익이다.',u:'달러',c:cMB,min:0,max:60,step:10,lo:'0',hi:'60'},
+  {view:2,k:'r',t:'다시 갈 때 남는 편익',h:'같은 파크의 직전 방문과 비교한 비율이다.',u:'%',c:cMB,min:0,max:50,step:5,lo:'0',hi:'50'},
+  {view:2,k:'F',t:'항공료',h:'며칠을 머물든 똑같이 든다.',u:'달러',c:cUP,min:0,max:1000,step:100,lo:'0',hi:'1,000'}],
+ events:[['1만원 (강의)',{view:1,w:1,a:0,b:0}],['1만 5천원 (강의)',{view:1,w:1.5,a:0,b:0}],['5천원',{view:1,w:.5,a:0,b:0}],['0원',{view:1,w:0,a:0,b:0}],['1만 2천원',{view:1,w:1.2,a:0,b:0}],['모든 임대료 5만원 상승',{view:1,w:1,a:5,b:0}],['외곽만 3만원 상승',{view:1,w:1,a:0,b:3}],['임금과 외곽 임대료가 함께 변함',{view:1,w:1.5,a:0,b:-4}],
+  ['처음 조건',{view:2,v:420,g:50,r:20,F:0}],['다시 가면 편익이 없음',{view:2,v:420,g:50,r:0,F:0}],['다시 가면 10%',{view:2,v:420,g:50,r:10,F:0}],['다시 가면 15%',{view:2,v:420,g:50,r:15,F:0}],['다시 가면 25%',{view:2,v:420,g:50,r:25,F:0}],['항공료 500달러',{view:2,v:420,g:50,r:20,F:500}],['항공료 800달러',{view:2,v:420,g:50,r:20,F:800}],['파크를 덜 좋아함',{view:2,v:260,g:50,r:20,F:0}]],
+ get free(){return '<h2 style="margin:12px 0 0">사례 고르기</h2><div class="evs">'+this.events.map((e,i)=>e[1].view===S.view?`<button data-ev="${i}">${e[0]}</button>`:'').join('')+'</div>';},
+ cond(T,v){const p=x=>(x>0?'+':'−')+Math.abs(x)+'만원';return v===1?`시간당 기회비용 ${mw(T.w)}${T.a?`, 모든 임대료 ${p(T.a)}`:''}${T.b?`, 외곽 임대료 ${p(T.b)}`:''}`:`첫 파크 ${T.v}달러, 차이 ${T.g}달러, 다시 가면 ${T.r}%, 항공료 ${nf(T.F)}달러`;},
+ ownText:v=>v===1?'강의의 조건(1만원)과 비교한다.':'처음 조건(최적은 8일)과 비교한다.',
+ own(T,v){const F=(o,f)=>Object.fromEntries(o.map(k=>[k,f])),U=['up','eq','dn'];
+  if(v===1){const b=T1(T),o=[...RM,'둘 이상 같다'],dr=b.rent[3]-b.rent[2],m=b.mc[2],
+    f1=`총비용은 가까운 방부터 ${b.c.map(c=>nf(c,1).replace('.0','')).join(', ')}만원이다.`,f2=`${T.w>.04?`등교시간의 비용이 ${mw(5*T.w)} 늘고`:'등교시간에는 비용이 들지 않고'} 임대료는 ${dr>0?mw(dr)+' 늘어난다':dr<0?mw(-dr)+' 줄어든다':'변하지 않는다'}.`,f3=`강의에서는 55만원, 이 조건에서는 ${mw(b.min)}이다.`;
+   return[{n:'최적의 방',q:'최적의 방은?',o,a:bestName(b),fb:F(o,f1)},{n:'외곽 → 매우 외곽',q:'외곽 → 매우 외곽: 총비용은?',a:mark(0,m,2),fb:F(U,f2)},{n:'가장 적은 총비용',q:'가장 적은 총비용은 강의보다?',a:mark(55,b.min,2),fb:F(U,f3)}];}
+  const b=T2(T),z=T2(LESSON.base),o=['가지 않는다','8일보다 짧다','8일','8일보다 길다'],a=!b.n?o[0]:b.n<8?o[1]:b.n===8?o[2]:o[3];
+  const f1=!b.n?'며칠을 머물러도 편익이 티켓 비용과 항공료를 합한 것보다 작다.':`순편익은 ${b.n}일에서 ${us(b.top)}로 가장 크다.${b.n>4&&b.gain[5]<0?' 5일째의 손해보다 그다음 날들의 이득이 더 크다.':''}`,f2=`5일째에는 가장 좋아하는 파크를 다시 간다. 편익은 ${us(b.mb[5])}, 한계비용은 ${us(b.mc[5])}이다.`,f3=!b.n?'가지 않으면 순편익은 0이다. 처음 조건에서는 716.60달러였다.':`처음 조건에서는 716.60달러, 이 조건에서는 ${us(b.top)}이다.`;
+  return[{n:'최적의 여행일수',q:'최적의 여행일수는?',o,a,fb:F(o,f1)},{n:'5일째의 순편익',q:'5일째 하루를 더하면 순편익은?',a:mark(0,b.gain[5],2),fb:F(U,f2)},{n:'가장 큰 순편익',q:'가장 큰 순편익은 처음 조건보다?',a:mark(z.top,b.top,2),fb:F(U,f3)}];},
+ quiz:[
+  {t:'강의에서 본 하숙방 네 곳이다. 시간당 기회비용이 1만원일 때 최적은 총비용이 55만원인 ‘외곽’이었다. 아르바이트 임금이 올라 <b>시간당 기회비용이 1만 5천원</b>이 되었다.',set:{w:1.5},
+   ask:[{n:'최적의 방',q:'최적의 방은?',o:RM,a:'인근',fb:{'매우 인근':'총비용이 61.5만원이다. 한 달에 5시간을 아끼려고 임대료 8만원을 더 내는 셈이다.','외곽':'총비용이 62.5만원으로 늘어난다. 등교시간이 길수록 비용이 더 많이 늘어난다.','매우 외곽':'등교시간 20시간의 비용만 30만원이다. 총비용이 67만원으로 가장 크다.'}},{n:'인근 → 외곽',q:'인근 → 외곽: 총비용은?',a:'up',fb:{eq:'시간의 비용은 7만 5천원 늘고 임대료는 6만원 줄어든다.',dn:'기회비용이 1만원일 때의 결과이다. 이제 5시간의 비용이 7만 5천원이다.'}}],
+   why:'5시간의 비용이 7만 5천원으로 커져, 임대료를 6만원 아끼려고 외곽으로 옮길 이유가 없다. 총가치로 비교해도 ‘인근’이 61만원으로 가장 적다. 두 방법의 답은 같다.'},
+  {t:'이번에는 반대이다. 방학이 되어 <b>시간당 기회비용이 5천원</b>으로 내려갔다. 기회비용이 1만원일 때의 최적은 ‘외곽’이었다.',set:{w:.5},
+   ask:[{n:'최적의 방',q:'최적의 방은?',o:RM,a:'매우 외곽',fb:{'매우 인근':'총비용이 56.5만원으로 가장 크다. 시간이 싸지면 가까운 방의 장점이 줄어든다.','인근':'총비용이 51만원이다. 더 멀리 옮기면 비용이 계속 줄어든다.','외곽':'총비용이 47.5만원이다. 한 칸 더 옮기면 5천원이 더 줄어든다.'}},{n:'외곽 → 매우 외곽',q:'외곽 → 매우 외곽: 총비용은?',a:'dn',fb:{up:'기회비용이 1만원일 때의 결과이다. 이제 5시간의 비용은 2만 5천원이다.',eq:'시간의 비용은 2만 5천원 늘고 임대료는 3만원 줄어든다.'}}],
+   why:'마지막 한 칸을 옮겨도 총비용이 5천원 줄어들어 ‘매우 외곽’이 최적이다. 기회비용이 6천원보다 낮으면 가장 먼 방이, 1만 6천원보다 높으면 가장 가까운 방이 최적이 된다.'},
+  {t:'시간당 기회비용은 다시 1만원이다. <b>네 곳의 임대료가 모두 5만원씩 올랐다.</b>',set:{a:5},
+   ask:[{n:'최적의 방',q:'최적의 방은?',o:RM,a:'외곽',fb:{'매우 인근':'가까운 방의 임대료도 똑같이 5만원 올랐다.','인근':'외곽으로 옮기면 여전히 총비용이 1만원 줄어든다.','매우 외곽':'옮기면 여전히 2만원이 더 든다.'}},{n:'외곽 → 매우 외곽',q:'외곽 → 매우 외곽: 한계비용은?',a:'eq',fb:{up:'두 방의 임대료가 똑같이 올라 차이는 3만원 그대로이다.',dn:'두 방의 임대료 차이는 변하지 않았다.'}},{n:'가장 적은 총비용',q:'가장 적은 총비용은?',a:'up',fb:{eq:'최적의 방은 그대로이지만 그 방의 임대료가 올랐다.',dn:'어느 방을 골라도 5만원을 더 내야 한다.'}}],
+   why:'총비용은 60만원으로 늘지만 최적은 그대로이다. 무엇을 골라도 똑같이 드는 비용은 한계비용을 바꾸지 않으므로 선택도 바꾸지 않는다.'},
+  {t:'시간당 기회비용은 1만원이다. 이번에는 <b>‘외곽’ 방의 임대료만 3만원 올라</b> 43만원이 되었다. 나머지 세 곳은 그대로이다.',set:{b:3},
+   ask:[{n:'최적의 방',q:'최적의 방은?',o:RM,a:'인근',fb:{'매우 인근':'총비용이 59만원이다. 인근으로 옮기면 3만원이 줄어든다.','외곽':'총비용이 55만원에서 58만원으로 올라 가장 적은 곳이 아니다.','매우 외곽':'총비용이 57만원이다. ‘인근’의 56만원보다 많다.'}},{n:'외곽 → 매우 외곽',q:'외곽 → 매우 외곽: 총비용은?',a:'dn',fb:{up:'처음 조건의 결과이다. 이제 임대료를 6만원 아낀다.',eq:'시간의 비용은 5만원 늘고 임대료는 6만원 줄어든다.'}}],
+   why:'마지막 한 칸의 한계비용이 −1만원이지만 ‘매우 외곽’은 최적이 아니다. 그 앞에서 늘어난 2만원을 되돌리지 못하기 때문이다. 줄었다가 늘고 다시 줄어드는 경우에는 총비용까지 비교해야 한다.'},
+  {t:'디즈니 월드의 파크 네 곳을 좋아하는 순서대로 하루씩 가고, 5일째부터 같은 순서로 다시 간다. 다시 가면 편익이 없다고 보아 4일이 최적이었는데, <b>다시 가도 20%의 편익이 남는다</b>고 바꾸어 본다.',from:{view:2,r:0},set:{view:2,r:20},
+   ask:[{n:'최적의 여행일수',q:'최적의 여행일수는?',o:['4일 그대로','8일','10일'],a:'8일',fb:{'4일 그대로':'5일째의 편익은 84달러로 한계비용 79.62달러보다 크다.','10일':'평균비용은 가장 낮지만 9일째부터 편익이 한계비용보다 작다.'}},{n:'9일째의 순편익',q:'9일째 하루를 더하면 순편익은?',a:'dn',fb:{up:'세 번째 가는 파크의 편익은 16.8달러, 한계비용은 19.07달러이다.',eq:'한계비용이 편익보다 2.27달러 크다.'}},{n:'하루 평균 비용',q:'하루 평균 비용은 8일보다 9일이?',o:['높다','같다','낮다'],a:'낮다',fb:{'높다':'117.43달러에서 106.50달러로 낮아진다.','같다':'9일째의 19.07달러는 그때까지의 평균보다 작다.'}}],
+   why:'네 파크를 두 번씩 가는 8일이 최적이다. 평균비용은 계속 낮아지지만, 며칠을 머물지는 하루를 더할 때의 편익과 비용으로 정한다.'},
+  {t:'다시 갈 때의 편익이 처음의 20%일 때 최적은 8일이었다. 이 비율이 <b>15%로 낮아졌다.</b> 5일째에 드는 한계비용은 79.62달러이다.',from:{view:2},set:{view:2,r:15},
+   ask:[{n:'5일째의 순편익',q:'5일째 하루를 더하면 순편익은?',a:'dn',fb:{up:'5일째의 편익은 420달러의 15%인 63달러이다.',eq:'편익 63달러가 한계비용 79.62달러보다 작다.'}},{n:'최적의 여행일수',q:'최적의 여행일수는?',o:['4일','8일 그대로','10일'],a:'8일 그대로',fb:{'4일':'5일째의 손해 16.62달러에서 멈추었다. 6~8일째의 이득은 모두 53.83달러이다.','10일':'9일째의 편익은 9.45달러로 한계비용 19.07달러보다 작다.'}}],
+   why:'5일째 하루는 손해이지만 6일째부터 티켓 값이 크게 싸져 8일이 여전히 최적이다. 처음 손해가 나는 곳에서 멈추면 4일을 고르게 된다. 한계비용이 들쭉날쭉하면 총가치로 확인해야 한다.'},
+  {t:'다시 갈 때의 편익은 20%이고 최적은 8일이다. 지금까지 빼놓았던 <b>항공료 500달러</b>를 비용에 넣는다. 항공료는 며칠을 머물든 똑같이 든다.',from:{view:2},set:{view:2,F:500},cases:[['항공료 800달러',{F:800}],['항공료 500달러',{F:500}]],
+   ask:[{n:'최적의 여행일수',q:'최적의 여행일수는?',o:['짧아진다','8일 그대로','길어진다'],a:'8일 그대로',fb:{'짧아진다':'하루를 줄여도 항공료는 줄지 않는다.','길어진다':'오래 머물러도 항공료는 돌려받지 못한다. 9일째의 편익이 한계비용보다 작은 것은 그대로이다.'}},{n:'가장 큰 순편익',q:'가장 큰 순편익은?',a:'dn',fb:{up:'비용이 늘었으므로 순편익은 늘지 않는다.',eq:'일수는 같아도 항공료만큼 비용이 늘어난다.'}}],
+   why:'항공료는 하루를 더할 때의 비용이 아니므로 일수를 바꾸지 않는다. 순편익만 716.60달러에서 216.60달러로 줄어든다. 그러나 800달러이면 순편익이 음(−)이 되어 가지 않는 것이 최적이다. 아래 단추로 확인한다.'}],
+ draw(S){const v=S.view,quiz=App.mode==='quiz',q0=quiz?{...LESSON.base,...LESSON.quiz[App.q].from}:{...LESSON.base,view:v},th=document.querySelectorAll('#res thead th'),nm=quiz?'처음':v===1?'강의':'처음 조건';
+  $('vw').hidden=quiz;th[1].textContent=nm;th[2].textContent=quiz?'변화 후':'지금';$('mnt').hidden=v!==2;
+  const b=(v===1?T1:T2)(S),a=(v===1?T1:T2)(q0),moved=(v===1?['w','a','b']:['v','g','r','F']).some(k=>Math.abs(S[k]-q0[k])>1e-9);
+  const tick=(g,x,t,on)=>g.raw(`<text class="tick" x="${g.X(x)}" y="${g.H-g.B+g.fs*1.25}" font-size="${g.fs*.93}" text-anchor="middle"${on?` style="fill:${cNOW};font-weight:700"`:''}>${t}</text>`),lab=(g,x,y,t,c,dy,z=1)=>g.raw(`<text x="${g.X(x)}" y="${g.Y(y)+dy*g.fs}" font-size="${g.fs*z}" text-anchor="middle" style="fill:${c};font-weight:700">${t}</text>`);
+  const cell=(g,x0,x1,lo,hi,c,o)=>g.area([[x0,lo],[x1,lo],[x1,hi],[x0,hi]],c,o),R=(n,x,y,d)=>[n,nf(x,d),nf(y,d),delta(x,y,d)],txt=(n,x,y)=>[`<b>${n}</b>`,x,y,x===y?'<span class="eq">변화 없음</span>':'<b>바뀜</b>'];
+  if(v===1){
+   $('h1').textContent='총가치 분석: 방마다의 총비용';$('k1').innerHTML=`<b style="color:${cNOW}">초록색</b>은 지금의 총비용이다.${moved?` 회색 점선은 ${quiz?'처음':'강의의'} 조건이다.`:''} 세로축은 0에서 시작하지 않는다.`;
+   $('h2').textContent='한계분석: 한 칸 더 멀리 옮길 때';$('k2').innerHTML=`<b style="color:${cDN}">초록색</b>은 총비용이 줄어드는 이동, <b style="color:${cUP}">주황색</b>은 늘어나는 이동이다.`;
+   const al=[...b.c,...(moved?a.c:[])],y0=5*Math.floor((Math.min(...al)-4)/5),y1=5*Math.ceil((Math.max(...al)+3)/5),g=Plot('c1',{x:[0,4],y:[y0,y1],xt:1,yt:y1-y0>30?10:5,lw:2.4,yl:'총비용(만원)',xl:'',xf:()=>''});
+   if(g){if(moved)g.line(a.c.map((c,i)=>[i+.5,c]),cREF,2,'stroke-dasharray="6 5"');g.line(b.c.map((c,i)=>[i+.5,c]),cNOW,2.8);
+    b.c.forEach((c,i)=>{const on=b.best.includes(i);if(moved)g.dot(i+.5,a.c[i],cREF,3.5);g.dot(i+.5,c,cNOW,on?7:4.5);lab(g,i+.5,c,nf(c,1).replace('.0',''),on?cNOW:'#40545b',-.75);if(on)lab(g,i+.5,c,'최적',cNOW,1.55);tick(g,i+.5,RM[i],on);});g.done(`총비용 ${RM.map((n,i)=>n+' '+mw(b.c[i])).join(', ')}`);}
+   const yb=Math.max(...b.mc.map(Math.abs))>6.5?16:8,h=Plot('c2',{x:[0,4],y:[-yb,yb],xt:1,yt:yb/2,lw:2.4,yl:'한계비용(만원)',xl:'',xf:()=>''});
+   if(h){b.mc.forEach((m,i)=>{const c=m>1e-6?cUP:cDN;cell(h,i+.75,i+1.25,Math.min(0,m),Math.max(0,m),c,.75);lab(h,i+1,m,Math.abs(m)<1e-6?'0':sgn(m,1).replace('.0',''),Math.abs(m)<1e-6?'#40545b':c,m>0||Math.abs(m)<1e-6?-.4:1.15);tick(h,i+1,['인근으로','외곽으로','매우 외곽으로'][i]);});h.line([[0,0],[4,0]],'#52666d',1.5);h.done(`한계비용 ${b.mc.map(m=>sgn(m,1)).join(', ')}만원`);}
+   $('st').innerHTML=b.best.length>1?`${b.best.map(i=>`‘${RM[i]}’`).join(', ')}의 총비용이 <b>${mw(b.min)}</b>으로 같다. 어느 곳을 골라도 된다.`:`최적의 방은 <b>‘${RM[b.best[0]]}’</b>이고 총비용은 <b>${mw(b.min)}</b>이다.`;
+   rows([txt('최적의 방',bestName(a),bestName(b)),R('가장 적은 총비용(만원)',a.min,b.min,1),R('매우 인근 → 인근(만원)',a.mc[0],b.mc[0],1),R('인근 → 외곽(만원)',a.mc[1],b.mc[1],1),R('외곽 → 매우 외곽(만원)',a.mc[2],b.mc[2],1)]);
+   const s=b.mc.map(m=>m>1e-6?1:m<-1e-6?-1:0),trap=s.some((x,i)=>x>0&&s.slice(i+1).some(y=>y<0));
+   read([b.best.length>1?'<b>한계비용이 0:</b> 옮겨도 총비용이 같으면 어느 방을 골라도 최적이다.':`<b>두 방법의 답:</b> ‘${RM[b.best[0]]}’${b.best[0]===0?'에서 멀어지면 총비용이 늘어난다':b.best[0]===3?'까지 옮길 때마다 총비용이 줄어든다':'까지는 옮길수록 줄고, 더 가면 늘어난다'}.`,trap?'<b>주의:</b> 한계비용의 부호가 늘었다가 다시 줄어드는 쪽으로 바뀐다. 처음 멈춘 곳이 최적인지 총비용으로 확인해야 한다.':null,Math.abs(S.a)>.05?`<b>똑같이 변한 임대료:</b> 한계비용을 바꾸지 않으므로 선택에 영향을 주지 않는다.`:null].map(x=>trap&&x&&x.startsWith('<b>두 방법')?null:x));
+   $('calc').innerHTML=RM.map((n,i)=>`<p>${n}: ${HR[i]} × ${nf(S.w,1)} + ${nf(b.rent[i],0)} = ${nf(b.c[i],1)}만원</p>`).join('')+`<p>한계비용 = 늘어난 등교시간의 비용 ${nf(5*S.w,1)} + 임대료의 변화(${[1,2,3].map(i=>sgn(b.rent[i]-b.rent[i-1],0)).join(', ')})</p>`;return;}
+  $('h1').textContent='총가치 분석: 일수에 따른 순편익';$('k1').innerHTML=`<b style="color:${cNOW}">초록색</b>은 총편익에서 티켓 비용과 항공료를 뺀 값이다.${moved?' 회색 점선은 처음 조건이다.':''}`;
+  $('h2').textContent='한계분석: 하루를 더 머물 때';$('k2').innerHTML=`<b style="color:${cMB}">파란 선</b>은 한계편익, <b style="color:${cMC}">주황 선</b>은 한계비용, 회색 점은 하루 평균 비용이다. 숫자는 그날의 순편익이다.`;
+  const al=[...b.net,...(moved?a.net:[])],sp=Math.max(...al)-Math.min(...al),u=sp>1300?500:200,y0=u*Math.floor(Math.min(...al)/u),y1=u*Math.ceil((Math.max(...al)+sp*.14)/u),g=Plot('c1',{x:[0,11],y:[y0,y1],xt:1,yt:u,lw:y0<-999?4.4:y1>999?3.9:3.3,yl:'순편익(달러)',xl:'여행일수',xf:()=>''});
+  if(g){const kx=g.X(1)-g.X(0),wide=Math.max(...b.net.map(c=>nf(c).length))*g.fs*.66+4<kx;g.line([[0,0],[11,0]],'#52666d',1.4);if(moved)g.line(a.net.map((c,i)=>[i+.5,c]),cREF,2,'stroke-dasharray="6 5"');g.line(b.net.map((c,i)=>[i+.5,c]),cNOW,2.8);
+   b.net.forEach((c,i)=>{const on=i===b.n;g.dot(i+.5,c,cNOW,on?7:4);if(on||wide)lab(g,i+.5,c,nf(c),on?cNOW:'#40545b',-.8);tick(g,i+.5,i,on);});lab(g,b.n+.5,b.net[b.n],'최적',cNOW,1.6);g.done(`최적의 여행일수 ${day(b.n)}, 순편익 ${us(b.top)}`);}
+  const top=Math.max(S.v,TC[1]),h=Plot('c2',{x:[0,11],y:[0,100*Math.ceil((top+45)/100)],xt:1,yt:100,lw:3.3,yl:'달러',xl:'몇 번째 날',xf:()=>''});
+  if(h){const kx=h.X(1)-h.X(0);for(let n=1;n<=10;n++){const m=b.mb[n],c=b.mc[n],w=b.gain[n];cell(h,n,n+1,0,m,cMB,.13);cell(h,n,n+1,Math.min(m,c),Math.max(m,c),w>=0?cDN:cUP,.38);}
+   h.line(TC.slice(1).map((t,i)=>[i+1.5,t/(i+1)]),cREF,1.6,'stroke-dasharray="3 4"');for(let n=1;n<=10;n++)h.dot(n+.5,TC[n]/n,cREF,2.6);
+   for(let n=1;n<=10;n++){const m=b.mb[n],c=b.mc[n],w=b.gain[n];h.line([[n+.05,m],[n+.95,m]],cMB,3.4).line([[n+.05,c],[n+.95,c]],cMC,3.4);
+    const t=nf(w,Math.abs(w)<9.95&&kx>h.fs*2.4?1:0),hi=Math.max(m,c),av=TC[n]/n,ya=h.Y(av),yy=h.Y(hi)-h.fs*.5,over=ya<yy+h.fs*.3&&ya>yy-h.fs*1.1;lab(h,n+.5,over?av:hi,t,w>=0?cDN:cUP,over?-.55:-.5,kx<h.fs*2.4?.84:1);
+    tick(h,n+.5,n,n<=b.n);}
+   h.done(`5일째 한계편익 ${us(b.mb[5])}, 한계비용 ${us(b.mc[5])}`);}
+  $('mnt').innerHTML=`1~4일째는 네 파크를 좋아하는 순서대로 처음 가고, 5~8일째는 두 번째, 9·10일째는 세 번째 간다.`;
+  $('st').innerHTML=b.n?`최적의 여행일수는 <b>${b.n}일</b>이고 순편익은 <b>${us(b.top)}</b>이다.`:'며칠을 머물러도 순편익이 음(−)이므로 <b>가지 않는 것</b>이 최적이다.';
+  const bn=b.n,an=a.n;rows([txt('최적의 여행일수',an?an+'일':'안 간다',bn?bn+'일':'안 간다'),R('총편익(달러)',a.tb[an],b.tb[bn],2),R('티켓 비용(달러)',TC[an],TC[bn],2),R('항공료(달러)',an?a.F:0,bn?b.F:0,2),R('<b>순편익(달러)</b>',a.top,b.top,2),R('5일째의 순편익(달러)',a.gain[5],b.gain[5],2)]);
+  const last=b.gain.map((x,i)=>i&&x>0?i:0).reduce((p,c)=>Math.max(p,c),0),neg=bn?b.gain.findIndex((x,i)=>i&&i<=bn&&x<0):-1;
+  read([neg>0?`<b>건너뛰어야 보이는 최적:</b> ${neg}일째는 ${us(-b.gain[neg])} 손해이지만 그 뒤의 이득이 더 크다. 손해가 나는 첫날에 멈추면 최적을 놓친다.`:bn?`<b>두 방법의 답:</b> ${bn}일째까지는 하루를 더할 때마다 순편익이 늘어난다.${bn<10?` ${bn+1}일째는 한계비용이 더 크다.`:''}`:null,!bn&&S.F>.5&&Math.max(...b.net.slice(1))+S.F>0?`<b>항공료의 역할:</b> 떠난다면 ${1+b.net.slice(1).indexOf(Math.max(...b.net.slice(1)))}일이 가장 좋지만, 그때의 순편익도 ${us(Math.max(...b.net.slice(1)))}이다.`:S.F>.5&&bn?'<b>항공료의 역할:</b> 순편익을 줄이지만 최적의 일수는 바꾸지 않는다.':null,bn&&bn<10?`<b>평균비용:</b> 10일까지 계속 낮아지지만 최적은 ${bn}일이다.`:null].slice(0,3));
+  const cum=b.mb.slice(1).map(x=>nf(x,1).replace('.0',''));
+  $('calc').innerHTML=`<p>날마다의 한계편익: ${cum.join(', ')}</p><p>날마다의 한계비용: ${b.mc.slice(1).map(x=>nf(x,2)).join(', ')}</p><p>${bn?`${bn}일의 순편익 = 총편익 ${nf(b.tb[bn],2)} − 티켓 ${nf(TC[bn],2)}${S.F?` − 항공료 ${nf(S.F)}`:''} = ${us(b.top)}`:`머물 때의 가장 큰 순편익 = ${us(Math.max(...b.net.slice(1)))}, 가지 않으면 0`}</p>`;
+ },
+ click(){}
+};
+Object.assign(window.labTest,{rooms,trip});
+start();
+</script></body></html>
