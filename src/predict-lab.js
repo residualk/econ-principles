@@ -50,7 +50,7 @@ function goTo(t,ms=800){cancelAnimationFrame(anim);t=plain(t);const ks=Object.ke
   if(t.view!=null&&t.view!==S.view){S.view=t.view;buildControls();}
   if(calm.matches||!ms){Object.assign(S,t);render();return;}
   const from={...S},t0=performance.now();
-  const step=n=>{const u=Math.min(1,(n-t0)/ms),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
+  const step=n=>{const u=Math.min(1,Math.max(0,(n-t0)/ms)),e=1-(1-u)**3;for(const k of ks)S[k]=from[k]+(t[k]-from[k])*e;if(u===1)Object.assign(S,t);render();if(u<1)anim=requestAnimationFrame(step);};
   anim=requestAnimationFrame(step);}
 const mark=(a,b,dg)=>{const r=v=>+v.toFixed(dg),d=r(b)-r(a);return Math.abs(d)<1e-9?'eq':d>0?'up':'dn';};
 const delta=(a,b,dg,u='')=>{const m=mark(a,b,dg);return m==='eq'?'<span class="eq">변화 없음</span>':`<span class="${m}">${m==='up'?'▲':'▼'} ${nf(Math.abs(+b.toFixed(dg)-+a.toFixed(dg)),dg)}${u}</span>`;};
