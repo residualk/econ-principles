@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -21,19 +23,34 @@ jobs:
         run: |
           python src/build.py --check
           python src/build_posts.py --check
+      # 바뀐 템플릿만 검수한다. 공통 엔진이나 검수의 공통 부분이 바뀌면 전체를 검수한다(qa/scope.py).
+      - name: Determine QA scope
+        id: scope
+        run: |
+          python qa/test_scope.py
+          python qa/scope.py
       - name: Install browser
+        if: ${{ steps.scope.outputs.labs != '' || steps.scope.outputs.posts != '' || steps.scope.outputs.submit != '' }}
         run: |
           sudo apt-get install -y fonts-noto-cjk
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
       - name: Verify models, predictions and layouts
-        run: python qa/verify_labs.py --shots qa-results
+        if: ${{ steps.scope.outputs.labs != '' }}
+        run: python qa/verify_labs.py --only '${{ steps.scope.outputs.labs }}' --shots qa-results
       - name: Verify submission files and checker
-        if: ${{ !cancelled() }}
-        run: python qa/verify_submit.py --shots qa-results
+        if: ${{ !cancelled() && steps.scope.outputs.submit != '' }}
+        run: python qa/verify_submit.py --only '${{ steps.scope.outputs.submit }}' --shots qa-results
       - name: Verify Tistory posts
-        if: ${{ !cancelled() }}
-        run: python qa/verify_posts.py
+        if: ${{ !cancelled() && steps.scope.outputs.posts != '' }}
+        run: python qa/verify_posts.py --only '${{ steps.scope.outputs.posts }}'
+      # 검수 방식을 고쳤을 때는 하나만 고르는 실행도 되는지 확인한다
+      - name: Prove targeted execution when QA policy changes
+        if: ${{ !cancelled() && steps.scope.outputs.policy == 'true' }}
+        run: |
+          python qa/verify_labs.py --only demand-sum
+          python qa/verify_submit.py --only demand-sum
+          python qa/verify_posts.py --only demand-sum
       - uses: actions/upload-artifact@v4
         if: always()
         with:

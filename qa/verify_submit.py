@@ -1,7 +1,9 @@
 """결과 제출과 확인 페이지 검수. 실제 화면에서 문제를 풀어 파일을 저장하고, 확인 페이지에 넣어 표를 비교한다."""
-import argparse,csv,functools,http.server,io,json,pathlib,re,struct,tempfile,threading,zipfile
+import argparse,csv,functools,http.server,io,json,pathlib,re,struct,sys,tempfile,threading,zipfile
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];ap=argparse.ArgumentParser();ap.add_argument('--shots');A=ap.parse_args();fail=[]
+ROOT=pathlib.Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
+from build import LABS
+ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--only',default='',help='쉼표로 적은 템플릿의 제출만 검수하고 확인 페이지는 건너뛴다');A=ap.parse_args();A.only='' if A.only=='all' else A.only;fail=[];CH={s:m.get('id',m['ch']) for s,m in LABS.items() if not A.only or s in A.only.split(',')}
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
 class H(http.server.SimpleHTTPRequestHandler):
@@ -29,7 +31,7 @@ with sync_playwright() as p:
     def page(w=1366,h=768):
         pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',accept_downloads=True);pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
     F={}
-    for slug,ch in (('equilibrium','제1장'),('optimization','제3장'),('market-shift','제4장'),('consumer-choice','제5장'),('price-and-firm','제6장'),('cost-curves','제6장-2'),('invisible-hand','제7장'),('tax-incidence','제10장'),('externality','제9장'),('demand-sum','제9장-2'),('coase-bargaining','제9장-3'),('comparative-advantage','제8장-1'),('world-price','제8장-2')):
+    for slug,ch in CH.items():
         for w,h in ((1366,768),(390,844)):
             pg=page(w,h);pg.goto(f'{B}/{slug}.html');pg.click('[data-submit]');ok(pg.locator('#sf').count()==0 and '아직 확인하지 않은' in pg.inner_text('#pred'),f'{slug} 미완료 안내')
             wrong={(0,0),(1,min(1,pg.evaluate('LESSON.quiz[1].ask.length')-1))};solve(pg,wrong);pg.click('[data-submit]')
@@ -41,6 +43,7 @@ with sync_playwright() as p:
             if SH:pg.evaluate("document.querySelector('#pred details').open=false");pg.screenshot(path=str(SH/f'submit-{slug}-{w}.png'))
             pg.click('[data-ui=reset]');ok(pg.evaluate('Sub.first.length===0&&Sub.id===""'),f'{slug} 초기화 후 기록 삭제');ok(not pg.err,f'{slug} {pg.err}');pg.close()
             F[slug]=t
+    if A.only:print(json.dumps({'제출 검사 실패':len(fail),'확인 페이지':'건너뜀'},ensure_ascii=False));raise SystemExit(bool(fail))
     # 블로그처럼 다른 주소의 iframe 안에서도 저장되는가
     pg=page(760,900);pg.goto(B2+'/README.md');pg.set_content(f'<iframe src="{B}/consumer-choice.html" style="width:100%;height:1100px;border:0"></iframe>');pg.wait_for_timeout(600);fr=pg.frames[1];solve(fr,{(0,0),(2,1)});f=submit(pg,fr,'2027010002','김 경상');ok(f.name.endswith('_2027010002_김경상.md'),'iframe 저장');k2=f.read_text(encoding='utf-8')
     f=submit(pg,fr,'2027010003','이진주');k3=f.read_text(encoding='utf-8');pg.close()   # 같은 화면에서 학번만 바꾸어 저장
@@ -65,5 +68,5 @@ with sync_playwright() as p:
     for b,n in (('#csv1','참여현황'),('#csv2','문항별결과')):
         with pg.expect_download() as d:pg.click(b)
         t=pathlib.Path(d.value.path()).read_bytes();ok(t.startswith(b'\xef\xbb\xbf') and n in d.value.suggested_filename,f'{n} 파일');R=list(csv.reader(io.StringIO(t.decode('utf-8-sig'))));ok(not any(re.match(r'[=+@-]',c) for r in R for c in r),f'{n} 수식');ok(len({len(r) for r in R})==1,f'{n} 열 수')
-    pg.click('#clear');ok(pg.locator('#out').is_hidden(),'모두 지우기');pg.evaluate("document.querySelector('details').open=true");pg.fill('#paste',F['consumer-choice']+'\n'+k4);pg.click('#addp');ok(pg.evaluate('subs.length')==2,'붙여 넣기');pg.fill('#paste','\n'.join(F.values()));pg.click('#addp');h=pg.evaluate("[...document.querySelectorAll('#t1 th')].map(c=>c.textContent)");ok(h[2:-2]==['제1장','제3장','제4장','제5장','제6장','제6장-2','제7장','제8장-1','제8장-2','제9장','제9장-2','제9장-3','제10장'],f'장 순서 {h}');ok(not pg.err,str(pg.err));br.close()
+    pg.click('#clear');ok(pg.locator('#out').is_hidden(),'모두 지우기');pg.evaluate("document.querySelector('details').open=true");pg.fill('#paste',F['consumer-choice']+'\n'+k4);pg.click('#addp');ok(pg.evaluate('subs.length')==2,'붙여 넣기');pg.fill('#paste','\n'.join(F.values()));pg.click('#addp');h=pg.evaluate("[...document.querySelectorAll('#t1 th')].map(c=>c.textContent)");ok(h[2:-2]==sorted(CH.values(),key=lambda c:[int(x) for x in re.findall(r'\d+',c)]),f'장 순서 {h}');ok(not pg.err,str(pg.err));br.close()
 print(json.dumps({'제출 검사 실패':len(fail)},ensure_ascii=False));raise SystemExit(bool(fail))

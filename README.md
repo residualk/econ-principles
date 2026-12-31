@@ -59,9 +59,11 @@ PPT 강의에서 다룬 기본 내용을 바탕으로, 학생이 반대 방향·
 ```
 python src/build.py --check
 python src/build_posts.py --check
-python qa/verify_labs.py
-python qa/verify_submit.py
-python qa/verify_posts.py
+python qa/verify_labs.py --only demand-sum
+python qa/verify_submit.py --only demand-sum
+python qa/verify_posts.py --only demand-sum
 ```
+
+**바뀐 템플릿만 검수한다.** `--only`에 템플릿 이름을 쉼표로 적고, 비우면 전체를 검수한다. GitHub에서는 `qa/scope.py`가 main과 비교해 고른다. 공통 엔진이나 검수의 공통 부분을 고치면 전체를, 기록 문서만 고치면 아무것도 검수하지 않는다. 새 템플릿의 검산은 `qa/verify_labs.py`에 `model_<이름>` 함수로 더한다.
 
 게시물 코드는 `templates/tistory-posts.html`을 브라우저에서 열어 복사한다.

@@ -42,7 +42,7 @@ const LESSON={
  draw(S){const {w,r}=S,b=deal(w,r),quiz=App.mode==='quiz'?LESSON.quiz[App.q]:null,q0=quiz?{...LESSON.base,...quiz.from}:S,ref=quiz&&!quiz.alone?deal(q0.w,q0.r):null;
   const solo={dK:b.aK,dJ:b.aJ,K:{p:GOAL,w:GOAL},J:{p:GOAL,w:GOAL}},a=ref||solo,th=document.querySelectorAll('#res thead th');th[1].textContent=ref?'처음':'혼자';th[2].textContent=ref?'변화 후':'교역';
   /* 생산가능곡선 */
-  const X1=w<=24.01?40:64,g=Plot('c1',{x:[0,X1],y:[0,26],xt:4,xt2:8,yt:4,lw:2.2,yl:'프로그램(개/일)',xl:'웹사이트(개/일)'});
+  const X1=w<=24.01?40:64,g=App.mode==='show'?Show.chart():Plot('c1',{x:[0,X1],y:[0,26],xt:4,xt2:8,yt:4,lw:2.2,yl:'프로그램(개/일)',xl:'웹사이트(개/일)'});
   if(g){const good=b.s>=0?[16,16]:[w,8],bad=b.s>=0?[w,8]:[16,16],E=[16+w,0];
    if(!b.none)g.area([[0,24],good,E,bad],cSAVE,.13).line([[0,24],bad,E],'#6d7f85',1.8,'stroke-dasharray="4 5"');
    g.line([[0,16],[w,0]],cK,2.2).line([[0,8],[16,0]],cJ,2.2).line([[0,24],good],b.s>=0?cJ:cK,3.6).line([good,E],b.s>=0?cK:cJ,3.6);
@@ -76,4 +76,55 @@ const LESSON={
   $('calc').innerHTML=`<p>경상의 기회비용 = ${nf(w)} ÷ 16 = 웹사이트 ${z2(b.oK)}개, 진주의 기회비용 = 16 ÷ 8 = 2개</p>`+(b.on?`<p>교환하는 프로그램: 240개와 240 ÷ ${z2(r)} = ${nf(GOAL/r)}개 가운데 적은 ${nf(b.n)}개</p>${F('경상의 노동일수',b.K,16,w,b.dK)}${F('진주의 노동일수',b.J,8,16,b.dJ)}<p>1개당 이득: 경상 |${z2(r)} − ${z2(b.oK)}| = ${z2(b.uK)}개, 진주 |2 − ${z2(r)}| = ${z2(b.uJ)}개</p>`:F('경상의 노동일수',b.K,16,w,b.dK)+F('진주의 노동일수',b.J,8,16,b.dJ));
  }
 };
-Object.assign(window.labTest,{deal});
+/* 단계별 설명(9단계, 세 부분). 두 사람의 생산가능곡선이 T에서 꺾이는 까닭을 한 시간씩 옮기며 보여 주고, 꺾인 곳의 두 기울기에서 교역조건의 범위까지 잇는다.
+   숫자는 강의안 6·10·11번과 같다. h는 웹사이트로 옮긴 시간(1~8은 진주, 9~16은 경상), v는 경상의 하루 웹사이트 능력이다. 강의 문제의 답이 되는 조건(교역조건 1.75·2·1.25, 능력 32·48)은 쓰지 않는다. */
+const Show={i:0,h:0,v:8,pick:'',parts:[['1부 왜 꺾이는가',0],['2부 교환',6],['3부 능력과 교역조건',7]],
+ path:(h,v)=>h<=8?[2*h,24-h]:[16+(h-8)*v/8,16-2*(h-8)],
+ S:[{h:0,v:8,ask:[['경상이에게','경상이에게 맡기면 프로그램을 더 많이 잃는다.'],['진주에게','맞다.']],t:'두 사람이 8시간 모두 프로그램만 만들면 경상 16개, 진주 8개로 24개이다(A). 웹사이트 2개가 필요하다면 <b>누구에게 맡길까?</b>'},
+  {h:1,v:8,n:'진주에게 맡기면',t:'웹사이트 2개를 만들려면 경상이는 2시간 동안 프로그램 4개를, 진주는 1시간 동안 1개를 포기한다. <b>진주에게 맡기면</b> 프로그램이 3개 더 남는다.'},
+  {h:8,v:8,t:'진주의 시간을 한 시간씩 옮긴다. 웹사이트가 2개 늘 때마다 프로그램은 1개씩만 줄어 선이 <b>완만하게</b> 내려간다.'},
+  {h:8,v:8,ask:[['전과 같이 0.5개','0.5개는 진주가 만들 때의 값이다.'],['2개','맞다.']],t:'T에서 진주의 8시간을 모두 썼다. 웹사이트를 더 만들려면 이제 경상이가 나서야 한다. 웹사이트 1개를 더 얻으려면 <b>프로그램을 몇 개 포기할까?</b>'},
+  {h:16,v:8,t:'경상이는 웹사이트 1개마다 프로그램 2개를 포기한다. 일하는 사람이 바뀌어 <b>기회비용이 0.5개에서 2개로</b> 커지므로 선이 가팔라진다. 그래서 T에서 꺾인다.'},
+  {h:16,v:8,c:[0,8],n:'경상이부터 맡기면',t:'순서를 바꾸어 경상이부터 맡기면 점선이 된다. 시작(A)과 끝(C)은 같지만, 웹사이트가 8개일 때 남는 프로그램은 20개가 아니라 8개이다. <b>기회비용이 작은 사람부터</b> 맡겨야 바깥쪽 선에 이른다.'},
+  {h:16,v:8,c:[8,0],n:'T에서는 하루에',bars:1,t:'T에서는 웹사이트와 프로그램을 하루에 16개씩 만든다. 30일이면 480개씩이므로 240개씩 바꾸어 나눈다. 혼자 만들면 45일 걸리던 일을 <b>두 사람 모두 30일</b>에 마친다.'},
+  {h:16,v:24,c:[3,0],n:'진주에게 맡기면',t:'경상이의 웹사이트 능력이 하루 8개에서 24개로 높아졌다. 그래도 웹사이트 6개를 만들려면 경상이는 프로그램 4개를, 진주는 3개를 포기한다. 여전히 <b>진주부터</b> 맡기므로 T는 그대로이고, 꺾임만 완만해진다.'},
+  {h:16,v:24,tl:1,t:'1대 1로 바꾸자고 하면 경상이는 거절한다. 혼자 25일이면 될 일이 30일 걸리기 때문이다. 프로그램 1개를 포기해 얻는 웹사이트는 T 앞에서 2개, T 뒤에서 1.5개이다. <b>이 두 기울기 사이</b>가 교역조건의 범위이다.'}],
+ chart(){const i=Show.i,{h,v}=Show,P=k=>Show.path(k,v),g=Plot('c1',{x:[0,20+v],y:[0,26],xt:4,xt2:8,yt:4,lw:2.2,yl:'프로그램(개/일)',xl:'웹사이트(개/일)'});if(!g)return null;
+  const p=P(h),T0=[16,16],C=[16+v,0],D='#153b45',gray='#6d7f85',dash='stroke-dasharray="4 5"';
+  /* 같은 수의 웹사이트를 얻는 데 포기하는 프로그램을 삼각형으로 나타낸다 */
+  const tri=(x,y,dx,dy,c)=>{g.line([[x,y],[x+dx,y],[x+dx,y-dy]],c,1.6);g.text(x,y,'웹 +'+dx,c,'start',3,-5).text(x+dx,y-dy/2,'−'+dy,c,'start',5,5);};
+  if(i===5)g.area([[0,24],T0,C,[v,8]],cSAVE,.13).line([[0,24],[v,8],C],gray,2.2,dash).line([[8,20],[8,8]],D,1.6,'stroke-dasharray="3 3"').dot(8,20,cJ,5).dot(8,8,cK,5).text(8,20,'20개','','start',9,-4).text(8,8,'8개','','end',-9,14);
+  if(i===7)g.line([T0,[24,0]],gray,2,dash).text(20,8,'전의 선',gray,'end',-7,12);
+  if(i===1)g.line([[0,24],[2,20]],cK,3.6).dot(2,20,cK,5).text(2,20,'경상이에게: 20개 남음',cK,'start',11,9).text(2,23,'진주에게: 23개 남음',cJ,'start',11,2);
+  if(h>0)g.line([[0,24],h<8?p:T0],cJ,4);if(h>8)g.line([T0,p],cK,4);
+  /* 한 시간마다 찍는 눈금 */
+  if(i>0&&i<6)for(let k=1;k<Math.min(16,Math.floor(h+1e-6)+1);k++)if(k!==8)g.dot(...P(k),k<8?cJ:cK,g.W<430?1.6:3);
+  if((i===2||i===3||i===4)&&h>=8)tri(6,21,2,1,cJ);if(i===4&&h>=11)tri(18,12,2,4,cK);
+  if(i===7&&v>23.9){tri(4,22,6,3,cJ);tri(22,12,6,4,cK);}
+  if(i===8)g.text(8,20,'1개로 웹 2개',cJ,'start',8,-6).text(28,8,'1개로 웹 1.5개',cK,'start',8,-6);
+  g.dot(0,24,D,5).text(0,24,'A','','start',9,-6,'m',1.1);
+  if(h>=8&&i>1){if(i===3)g.raw(`<circle cx="${g.X(16)}" cy="${g.Y(16)}" r="${g.fs*.95}" fill="none" stroke="${D}" stroke-width="2"/>`);g.dot(16,16,D,6).text(16,16,'T','','start',i===3?17:9,-7,'m',1.2);}
+  if(h>15.99)g.dot(...C,D,5).text(C[0],0,'C','','start',8,-7,'m',1.1);else if(h>0&&h!==8)g.dot(...p,h<8?cJ:cK,6);
+  g.done(`두 사람이 하루에 만들 수 있는 조합. ${h<16?`지금은 웹사이트 ${nf(p[0])}개와 프로그램 ${nf(p[1])}개`:`경상의 웹사이트 능력 ${nf(v)}개, 선은 웹사이트 16개와 프로그램 16개인 T에서 꺾인다`}`);return null;},
+ /* 두 사람의 8시간. 한 칸이 한 시간이다 */
+ cells(){const s=Show.S[Show.i],h=Math.floor(Show.h+1e-6),c=s.c||[Math.min(8,h),Math.max(0,h-8)],v=Show.v,web=2*c[0]+c[1]*v/8,pro=(8-c[0])+2*(8-c[1]);
+  const row=(n,k,col)=>`<span><b style="color:${col}">${n}</b></span>`+Array.from({length:8},(_,j)=>`<i${j<k?` class="on" style="background:${col}"`:''}>${j<k?'웹':'프'}</i>`).join('');
+  $('cells').innerHTML=`<div class="hrs">${row('진주',c[0],cJ)}${row('경상',c[1],cK)}</div><p>${s.n||(h?'지금은':'A에서는')} 웹사이트 <b>${nf(web)}개</b>, 프로그램 <b>${nf(pro)}개</b>를 만든다.</p>`;},
+ paint(){const s=Show.S[Show.i];S.w=s.v;S.r=1;render();},
+ go(i,pick=''){if(i<0||i>=Show.S.length)return;cancelAnimationFrame(anim);Show.i=i;Show.pick=pick;const s=Show.S[i],a=Show.h,b=Show.v;drawP();Show.paint();
+  const ms=Math.max(Math.abs(s.h-a)*260,Math.abs(s.v-b)*70);if(calm.matches||!ms){Show.h=s.h;Show.v=s.v;Show.paint();return;}
+  const t0=performance.now(),f=n=>{const u=Math.min(1,Math.max(0,(n-t0)/ms));Show.h=u===1?s.h:a+(s.h-a)*u;Show.v=u===1?s.v:b+(s.v-b)*u;Show.paint();if(u<1)anim=requestAnimationFrame(f);};anim=requestAnimationFrame(f);}};
+{const mode0=setMode,pred0=drawP,ren0=render,start0=start;
+ document.querySelector('.lab-actions').insertAdjacentHTML('afterbegin','<button id="show" aria-pressed="false">단계별 설명</button>');
+ setMode=m=>{const on=m==='show';$('show').setAttribute('aria-pressed',on);$('show').textContent=on?'설명 닫기':'단계별 설명';$('cellp').hidden=!on;if(!on){$('tlp').hidden=$('barp').hidden=false;$('key').hidden=false;mode0(m);return;}
+  Sub.open=false;cancelAnimationFrame(anim);App.mode='show';App.picks={};App.checked=true;App.shown=[];document.body.className='m-show';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',false);$('key').hidden=true;Show.h=0;Show.v=8;Show.go(0);};
+ drawP=()=>{if(App.mode!=='show'){pred0();return;}const i=Show.i,s=Show.S[i],n=Show.S.length,part=Show.parts.findLastIndex(p=>i>=p[1]),lead=Show.pick?`<b>${Show.pick}</b> `:'';
+  $('pred').innerHTML=`<div class="parts" role="group" aria-label="설명의 부분">${Show.parts.map(([t,k],j)=>`<button data-go="${k}" aria-pressed="${j===part}">${t}</button>`).join('')}</div><p class="stn">단계 ${i+1} / ${n}</p><p class="stt" aria-live="polite">${lead}${s.t}</p>`+(s.ask?`<div class="fork">${s.ask.map(a=>`<button data-pick="${a[1]}">${a[0]}</button>`).join('')}</div>`:'')
+   +`<div class="row"><button data-go="${i-1}" ${i?'':'disabled'}>이전</button>${i<n-1?`<button class="${s.ask?'':'main'}" data-go="${i+1}">다음</button>`:'<button class="main" data-mode="quiz">강의 문제로</button>'}</div>`;};
+ render=()=>{ren0();if(App.mode!=='show')return;const s=Show.S[Show.i];$('tlp').hidden=!s.tl;$('barp').hidden=!s.bars;$('cellp').hidden=!!s.tl;Show.cells();};
+ start=()=>{start0();if(new URLSearchParams(location.search).get('mode')==='show')setMode('show');};
+ $('show').addEventListener('click',()=>setMode(App.mode==='show'?'quiz':'show'));
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-pick]');if(!b||App.mode!=='show')return;const back=+b.dataset.go<Show.i;if(b.dataset.pick)Show.go(Show.i+1,b.dataset.pick);else Show.go(+b.dataset.go);const r=document.querySelectorAll('#pred .row button');(back&&Show.i?r[0]:r[1])?.focus();});
+ /* 발표용 리모컨과 방향키 */
+ document.addEventListener('keydown',e=>{if(App.mode!=='show'||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const d={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];if(d){e.preventDefault();Show.go(Show.i+d);}});}
+Object.assign(window.labTest,{deal,Show});
