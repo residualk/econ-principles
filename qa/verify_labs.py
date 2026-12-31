@@ -223,22 +223,40 @@ with sync_playwright() as p:
     for a,b in (('p0','p1'),('p1','p0')):
         for v in ('5','12.5'):pg.fill(f'#n-{a}',v);pg.press(f'#n-{a}','Tab');pg.fill(f'#n-{b}',v);pg.press(f'#n-{b}','Tab');ok(pg.input_value(f'#n-{b}')==('5.25' if v=='5' else '12.25') and pg.locator('#zn').is_visible(),f'5장 같은 가격 처리 {b} {v}')
     ok(pg.locator('#padbox').is_hidden() and pg.locator('#key').is_hidden() and '호탄력성' not in pg.inner_text('#ev') and pg.locator('#c1 path[fill-opacity]').count()==0,'5장 예측 전에 답이 보임')
-    # 5장 단계별 설명: 문장의 숫자가 화면의 계산과 같고, 강의 문제에 같은 조건이 없는지 확인한다
+    # 5장 단계별 설명: 두 그래프와 막대의 숫자를 분수로 따로 계산한 값과 비교하고, 앞 단계의 값이 남는지, 강의 문제에 같은 조건이 없는지 확인한다
     pg.goto(BASE+'elasticity.html?mode=show');n=pg.evaluate('LESSON.steps.length');used=pg.evaluate('LESSON.quiz.flatMap(q=>[q.set,...(q.cases||[]).map(c=>c[1])].map(x=>{const s={...LESSON.base,...q.from,...x};return s.view===2?"m"+s.e+","+s.r:"j"+s.p0+","+s.p1}))')
-    WANT=[['0.25','100%','25%'],['0.67','50%','33%'],['0.43'],['10만원','15만원'],['2.33','15만원','10만원'],['176,000원','209,000원']]
+    pp=lambda x:f'{round(float(x)*100)}%';f2=lambda x:f'{float(x):.2f}';num5=lambda x:f'{float(x):g}';ch5=lambda a,b,m:'변화 없음' if a==b else f'{m(abs(b-a))} '+('증가' if b>a else '감소');man=lambda x:f'{num5(x)}만원';won5=lambda x:f'{int(x*10000):,}원'
+    PAIR=[(5*H,5)]*4+[(15*H,10),(5*H,10)];TXT=[['100%','25%','0.25'],['0.67'],['0.43'],['5만원'],['2.33','5만원'],['10만원','0.25','4로'],['176,000원','209,000원']]
+    OV5="""()=>{const out=[];for(const id of ['s1','s2']){const g=document.querySelector('#'+id+' svg'),B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text')].filter(e=>e.textContent.trim()&&!e.classList.contains('ax')).map(e=>[e.textContent,e.getBoundingClientRect()]);
+      L.forEach(([n,r],i)=>{if(r.right>B.right+3||r.left<B.left-1||r.top<B.top-2||r.bottom>B.bottom+2)out.push([id,n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>2&&b>5)out.push([id,n,m]);});});}return out;}"""
+    AR5="""id=>{const e=document.getElementById(id),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,R={};e.querySelectorAll('path[fill-opacity]').forEach(x=>{const P=x.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});const f=x.getAttribute('fill');R[f[0]==='u'?'hx':f]=Math.abs(A/2)/W/H*(S.view===2?48:65);});return R;}"""
+    ok(n==7,'5장 단계 수')
     for i in range(n):
-        pg.wait_for_timeout(60);t=pg.inner_text('.stt');ev=pg.inner_text('#ev');s=pg.evaluate('labTest.S');ok(f'{i+1} / {n}' in pg.inner_text('.stn') and all(x in t for x in WANT[i]),f'5장 단계 {i+1} 문장 {t}')
-        if i<5:
-            a,b=Fr(s['p0']),Fr(s['p1']);e=arc5(a,jq(a),b,jq(b));z=start5(a,jq(a),b,jq(b));ok(f'{float(z if i<2 else e):.2f}' in ev,f'5장 단계 {i+1} 탄력성 {ev}');ok(('총수입' in pg.inner_text('#res'))==(i>2) and pg.locator('#padbox').is_visible()==(i>2),f'5장 단계 {i+1} 총수입을 보이는 때')
-        else:ok('19개' in pg.inner_text('#c1') and '176,000' in pg.inner_text('#res') and '탄력성 0.5' in pg.inner_text('#c1'),'5장 단계 6 비교')
-        ok(('m%g,%g'%(s['e'],s['r']) if s['view']==2 else 'j%g,%g'%(s['p0'],s['p1'])) not in used,f'5장 단계 {i+1}의 조건이 강의 문제에 있음');ok(pg.locator('#r-'+('e' if s['view']==2 else 'p0')).is_disabled(),'단계별 설명의 조건 잠금')
-        for w,h in ((1366,768),(1080,1760),(760,850),(390,844)):
-            pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(60);o=pg.evaluate(OVER);ok(o['x']<=2 and not o['bad'] and not o['txt'] and not o['nan'] and (w!=1366 or max(o['side'],o['ctrl'],o['y'])<=2),f'5장 단계 {i+1} {w} 화면 {o}')
-            if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/elasticity-show{i+1}-{w}.png',full_page=w<1000)
+        pg.wait_for_timeout(60);t=pg.inner_text('.stt');g=[pg.inner_text('#s1'),pg.inner_text('#s2')];rw=[pg.locator('#cmp .rw').nth(k).inner_text().split('\n') for k in range(pg.locator('#cmp .rw').count())];ok(f'{i+1} / {n}' in pg.inner_text('.stn') and all(x in t for x in TXT[i]),f'5장 단계 {i+1} 문장 {t}')
+        if i<6:
+            a,b=PAIR[i];D=[(a,jq(a),b,jq(b)),(b,jq(b),a,jq(a))];V=[start5(*D[0]),start5(*D[1]),arc5(*D[0])];ok(arc5(*D[0])==arc5(*D[1]),'호탄력성의 대칭')
+            ok(['j%g,%g'%(x[0],x[2]) in used for x in D]==[False,False],f'5장 단계 {i+1}의 조건이 강의 문제에 있음')
+            for k in range(3):ok((f2(V[k]) in rw[k])==(i>=k or i>=3) and ('?' in rw[k])==(i<k),f'5장 단계 {i+1} 막대 {k+1} {rw[k]}')
+            for k,(p,q,P,Q) in enumerate(D):
+                if i<3 and (k==0 or i>0):
+                    dp,dq=((p+P)/Fr(2),(q+Q)/Fr(2)) if i==2 else (p,q);w=[f'{num5(abs(P-p))} ÷ {num5(dp)} = {pp(abs(P-p)/dp)}',f'{num5(abs(Q-q))} ÷ {num5(dq)} = {pp(abs(Q-q)/dq)}',f'{pp(abs(Q-q)/dq)} ÷ {pp(abs(P-p)/dp)} = {f2(V[2] if i==2 else V[k])}',f'평균 {num5(dp)}' if i==2 else f'기준 {num5(dp)}']
+                    ok(all(x in g[k] for x in w) and '총수입' not in g[k],f'5장 단계 {i+1} 그래프 {k+1} {w} {g[k]}')
+                if i>2:
+                    lo,hi,s,l=min(p,P),max(p,P),min(q,Q),max(q,Q);z=pg.evaluate(AR5,f's{k+1}');gain,loss=((hi-lo)*s,lo*(l-s)) if P>p else (lo*(l-s),(hi-lo)*s)
+                    ok(f'총수입 {man(p*q)} → {man(P*Q)}' in g[k] and ch5(p*q,P*Q,man) in g[k] and abs(z['#b5521b']-float(gain))<.06 and abs(z['hx']-float(loss))<.06,f'5장 단계 {i+1} 총수입 {k+1} {z}')
+                    gu=lambda e:'변화 없음' if e==1 else '증가' if (e<1)==(P>p) else '감소';real=ch5(p*q,P*Q,man);hit=real.endswith(gu(V[k]));ok(rw[k][-2]==gu(V[k]) and rw[k][-1]==('✓ ' if hit else '✗ ')+real and hit==(i!=5) and real.endswith(gu(V[2])),f'5장 단계 {i+1} 짐작과 실제 {rw[k]}')
+            if i==1:ok(f2(V[0]) in g[0] and f2(V[1]) in g[1],'5장 앞 단계의 탄력성이 그래프에 남음')
+        else:
+            for k,e in enumerate((Fr(2),H)):P=Fr(11,10);Q=mq(e,P);ok('m%g,%g'%(e,10) not in used and f2(arc5(Fr(1),Fr(20),P,Q)) in rw[k] and f'200,000원 → {won5(P*Q)}' in g[k] and rw[k][-1]=='✓ '+ch5(Fr(20),P*Q,won5),f'5장 단계 7 머그컵 {rw[k]} {g[k]}')
+        ok(pg.locator('#ctrl').is_hidden() and pg.locator('#res').is_hidden() and pg.locator('#c1').is_hidden(),'5장 단계별 설명에 조건·결과표가 보임')
+        for w,h in ((1366,768),(1920,1080),(1080,1760),(760,850),(390,844)):
+            pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(60);o=pg.evaluate(OVER);ov=pg.evaluate(OV5);ok(o['x']<=2 and not o['bad'] and not o['txt'] and not o['nan'] and (w<1100 or max(o['side'],o['y'])<=2) and not ov,f'5장 단계 {i+1} {w} 화면 {o} {ov}')
+            hh=pg.evaluate("['w1','w2','cmp'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return[r.top,r.bottom,r.left,r.right]})");ok(hh[2][0]>=max(hh[0][1],hh[1][1])-1 and (hh[1][0]>=hh[0][1]-1 if w<680 else hh[1][2]>=hh[0][3]-1),f'5장 단계 {i+1} {w} 칸 겹침 {hh}')
+            if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/elasticity-show{i+1}-{w}.png',full_page=w<1100)
         pg.set_viewport_size({'width':1366,'height':768})
         if i<n-1:pg.keyboard.press('PageDown') if i%2 else pg.click('[data-step="1"]')
     pg.click('#pred .main');ok(pg.evaluate('App.mode+App.q+App.done.size')=='quiz00' and pg.locator('#res').is_hidden() and pg.inner_text('#show')=='단계별 설명','단계별 설명에서 강의 문제로')
-    pg.click('#show');pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowLeft');pg.keyboard.press('ArrowLeft');ok('1 / 6' in pg.inner_text('.stn'),'방향키');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.locator('#show[aria-pressed=false]').count()==1,'단계별 설명에서 초기화');ok(not pg.err,f'5장 {pg.err}')
+    pg.click('#show');pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowLeft');pg.keyboard.press('ArrowLeft');ok('1 / 7' in pg.inner_text('.stn'),'방향키');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.locator('#show[aria-pressed=false]').count()==1,'단계별 설명에서 초기화');ok(not pg.err,f'5장 {pg.err}')
     ok(all(('id="show"' in (ROOT/f'{s}.html').read_text(encoding='utf-8'))==(s=='elasticity') for s in SLUGS),'단계별 설명은 탄력성에만')
     pg.set_viewport_size({'width':1440,'height':900})
     # 10장: 세금 쐐기를 이분법으로 풀고 잉여를 직접 적분해, 화면의 공식과 비교한다

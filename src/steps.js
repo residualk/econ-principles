@@ -2,9 +2,9 @@
    주소 끝에 ?mode=show를 붙이면 바로 열린다. 공통 엔진(predict-lab.js)의 함수를 감싸서 쓰므로 다른 템플릿은 달라지지 않는다. */
 const Steps={i:0,now:()=>LESSON.steps[Steps.i],
   go(i){const L=LESSON.steps;if(i<0||i>=L.length)return;Steps.i=i;const t=L[i].s,x={...LESSON.base,...t},same=Object.keys(x).every(k=>S[k]===x[k]);
-    /* 새 단계는 처음 점에서 출발해 움직인다 */
-    if(!same){cancelAnimationFrame(anim);Object.assign(S,x,x.view===1?{p1:x.p0}:{r:0});buildControls();}
-    drawP();if(same)render();else goTo(x,900);}};
+    /* move가 있는 단계는 처음 점에서 출발해 움직인다 */
+    const go=!same||L[i].move;if(go){cancelAnimationFrame(anim);Object.assign(S,x,x.view===1?{p1:x.p0}:{r:0});buildControls();}
+    drawP();if(go)goTo(x,900);else render();}};
 {const mode0=setMode,pred0=drawP,ctl0=renderControls,start0=start,bar=document.querySelector('.lab-actions');
  bar.insertAdjacentHTML('afterbegin','<button id="show" aria-pressed="false">단계별 설명</button>');
  setMode=m=>{$('show').setAttribute('aria-pressed',m==='show');$('show').textContent=m==='show'?'설명 닫기':'단계별 설명';if(m!=='show'){mode0(m);return;}
