@@ -159,6 +159,90 @@ def model_consumer_choice(pg):
         pg.evaluate('o=>labTest.setFree(o)',dict(pj=pj,ps=ps,m=300));got=[[float(x) for x in r] for r in pg.evaluate("[...document.querySelectorAll('#mb tr')].slice(1).map(r=>[...r.cells].slice(1).map(c=>c.textContent))")]
         want=[[(T[i]-T[i-1])/(pr/10) for i in range(1,9)] for T,pr in ((Tj,pj),(Ts,ps))];ok(all(abs(a-b)<=.0501 for g,w in zip(got,want) for a,b in zip(g,w)),f'만원당 한계편익 {pj},{ps} {got}')
     print('5장 가격·소득 조합',n)
+def model_elasticity(pg):
+    # 5장 탄력성: 분수로 정의식을 그대로 계산해 화면의 값, 정답, 표, 음영의 넓이와 비교한다
+    import re
+    from fractions import Fraction as Fr
+    pg.set_viewport_size({'width':1366,'height':768});pg.goto(BASE+'elasticity.html');n=0
+    def arc5(p,q,P,Q):return (Fr(abs(Q-q))/((Q+q)/Fr(2)))/(Fr(abs(P-p))/((P+p)/Fr(2)))
+    def start5(p,q,P,Q):return (Fr(abs(Q-q))/q)/(Fr(abs(P-p))/p)
+    way=lambda a,b:'eq' if a==b else 'up' if b>a else 'dn';jq=lambda p:5-Fr(2,5)*p;mq=lambda e,p:20*(1-e*(p-1))
+    H=Fr(1,2);ok([jq(Fr(k,2)) for k in (5,10,15,20,25)]==[4,3,2,1,0] and start5(5*H,4,5,3)==Fr(1,4) and start5(5,3,5*H,4)==Fr(2,3) and arc5(5*H,4,5,3)==Fr(3,7),'강의안 5장 14번 숫자')
+    ok([int(P*mq(e,P)*10000) for e,P in ((Fr(2),Fr(11,10)),(H,Fr(11,10)),(Fr(1),Fr(11,10)),(Fr(1),Fr(101,100)))]==[176000,209000,198000,199980],'강의안 5장 16번 숫자')
+    CATS={-1:'1보다 작다',0:'1이다',1:'1보다 크다'};AREA5="""()=>{const e=document.querySelector('#c1'),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,k=S.view===2?80:84,R={};e.querySelectorAll('path[fill-opacity]').forEach(x=>{const P=x.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});R[x.getAttribute('fill')]=Math.abs(A/2)/W/H*k;});return R;}"""
+    ZERO=re.compile(r'NaN|undefined|null|Infinity');diff=0
+    def check5(tag,o,p,q,P,Q,want,k):
+        g=pg.evaluate("""([o,v])=>{App.mode==='free'||labTest.setFree({});const b=v===2?labTest.mug(o.e,o.r):labTest.jean(o.p0,o.p1),a=LESSON.own(o,v);labTest.setFree({view:v,...o});return[[b.q,b.Q,b.R0,b.R1,b.gain,b.loss],b.e,a.map(x=>x.a),a.flatMap(x=>Object.values(x.fb)).join(' '),document.querySelector('main').textContent,[...document.querySelectorAll('#rt td')].map(x=>x.textContent),document.querySelector('#ev .chip b')?.textContent]}""",[o,2 if 'e' in o else 1])
+        a=arc5(p,q,P,Q) if P!=p else None;lo,hi,s,l=min(p,P),max(p,P),min(q,Q),max(q,Q);gain,loss=((hi-lo)*s,lo*(l-s)) if P>p else (lo*(l-s),(hi-lo)*s)
+        ok(all(abs(x-float(y))<1e-9 for x,y in zip(g[0],(q,Q,p*q,P*Q,gain,loss))) and (g[1] is None if a is None else abs(g[1]-float(a))<1e-9),f'{tag} 값 {g[:2]}');ok(gain-loss==P*Q-p*q,f'{tag} 늘고 준 금액')
+        ok(g[2]==want(a),f'{tag} 정답 {g[2]} {want(a)}');ok(not ZERO.search(g[3]) and not ZERO.search(g[4]),f'{tag} 글 {g[3][:80]}')
+        num=lambda t:float(t.replace(',','').replace('−','-'));ok(abs(num(g[5][10])-float(P*Q*k))<1e-6 and abs(num(g[5][6])-float(Q))<1e-6 and abs(num(g[5][9])-float(p*q*k))<1e-6,f'{tag} 표 {g[5]}')
+        if a is not None:
+            ok((a>1)==((P>p)==(P*Q<p*q)) if P*Q!=p*q else a==1,f'{tag} 호탄력성과 총수입의 방향');sh=num(g[6]);ok(abs(sh-float(a))<.0051 and (sh==1)==(a==1),f'{tag} 화면의 호탄력성 {g[6]} {float(a)}')
+            z=pg.evaluate(AREA5);ok(abs(z.get('#b5521b',0)-float(gain))<.04 and abs(z.get('url(#hx)',0)-float(loss))<.04,f'{tag} 음영 {z} {float(gain)} {float(loss)}')
+        return a
+    pg.click('.modes [data-mode="free"]')
+    for i,j in itertools.product(range(51),range(51)):
+        p,P=Fr(i,4),Fr(j,4);q,Q=jq(p),jq(P);n+=1
+        a=check5(f'5장 청바지 {i/4}→{j/4}',dict(p0=i/4,p1=j/4),p,q,P,Q,lambda a:[way(q,Q),'1이다' if a is None else CATS[(a>1)-(a<1)],way(p*q,P*Q)],1)
+        if a is not None and p and q:diff+=((start5(p,q,P,Q)>1)-(start5(p,q,P,Q)<1))!=((a>1)-(a<1))
+    print('5장 청바지 가격 조합',n,'· 처음 점 기준이면 방향이 어긋나는 경우',diff);n=0;diff=0;pg.click('[data-view="2"]')
+    for i,r in itertools.product(range(31),range(-20,21)):
+        e,P=Fr(i,10),1+Fr(r,100);Q=mq(e,P);n+=1
+        a=check5(f'5장 머그컵 {i/10},{r}',dict(e=i/10,r=r),Fr(1),Fr(20),P,Q,lambda a:[way(20,Q),'같다' if not r or e==1 else '작다' if e<1 else '크다',way(20,P*Q)],10000)
+        if a is not None:diff+=((a>1)-(a<1))!=((e>1)-(e<1))
+    print('5장 머그컵 탄력성·가격 변화율 조합',n,'· 1만원에서 잰 값과 방향이 어긋나는 경우',diff)
+    ok(max(range(12501),key=lambda k:Fr(k,1000)*jq(Fr(k,1000)))==6250 and Fr(25,4)*jq(Fr(25,4))==Fr(15625,1000),'5장 총수입이 가장 큰 가격')
+    ok([float(x) for x in (jq(3),3*jq(3),jq(8),8*jq(8))]==[3.8,11.4,1.8,14.4] and [round(float(arc5(a,jq(a),b,jq(b))),2) for a,b in ((5,3),(10,8),(5,Fr(15,2)))]==[.47,2.57,1] and [int(P*mq(e,P)*10000) for e,P in ((Fr(2),Fr(9,10)),(H,Fr(9,10)),(Fr(0),Fr(6,5)),(Fr(1),Fr(9,10)),(H,Fr(6,5)),(Fr(2),Fr(6,5)),(Fr(9,10),Fr(6,5)),(Fr(9,10),Fr(21,20)))]==[216000,189000,240000,198000,216000,144000,196800,200550],'5장 탄력성 문제와 해설의 숫자')
+    # 5장 탄력성: 조건 전체에서 그래프의 이름이 잘리거나 겹치지 않는지 확인한다
+    for w in (1366,390):
+        pg.set_viewport_size({'width':w,'height':768 if w>999 else 900})
+        for v in (1,2):
+            pg.click(f'[data-view="{v}"]');bad=pg.evaluate("""v=>{const R=[],out=[];if(v===1)for(let a=0;a<=12.5;a+=.5)for(let b=0;b<=12.5;b+=.25)R.push({p0:a,p1:b});else for(let e=0;e<=30;e+=2)for(let r=-20;r<=20;r+=2)R.push({e:e/10,r});
+              for(const o of R){labTest.setFree(o);for(const g of document.querySelectorAll('#c1 svg,#pad svg')){const B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text:not(.tick):not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
+               L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+2)out.push([JSON.stringify(o),n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([JSON.stringify(o),n,m]);});});}}return out;}""",v)
+            ok(not bad,f'5장 탄력성 보기{v} {w} 이름 겹침·잘림 {len(bad)}: {bad[:14]}')
+    # 5장 탄력성: 가격이 그대로인 조건은 예측에서 고를 수 없고 이유를 알린다
+    pg.set_viewport_size({'width':1366,'height':768});pg.click('.modes [data-mode="own"]');pg.fill('#n-e','1');pg.fill('#n-r','0');pg.press('#n-r','Tab');ok(pg.input_value('#n-r')=='1' and pg.locator('#zn').is_visible(),'5장 변화율 0 처리');pg.fill('#n-r','7');pg.press('#n-r','Tab');ok(pg.locator('#zn').is_hidden(),'5장 안내 사라짐')
+    pg.click('[data-view="1"]')
+    for a,b in (('p0','p1'),('p1','p0')):
+        for v in ('5','12.5'):pg.fill(f'#n-{a}',v);pg.press(f'#n-{a}','Tab');pg.fill(f'#n-{b}',v);pg.press(f'#n-{b}','Tab');ok(pg.input_value(f'#n-{b}')==('5.25' if v=='5' else '12.25') and pg.locator('#zn').is_visible(),f'5장 같은 가격 처리 {b} {v}')
+    ok(pg.locator('#padbox').is_hidden() and pg.locator('#key').is_hidden() and '호탄력성' not in pg.inner_text('#ev') and pg.locator('#c1 path[fill-opacity]').count()==0,'5장 예측 전에 답이 보임')
+    # 5장 단계별 설명: 두 그래프와 막대의 숫자를 분수로 따로 계산한 값과 비교하고, 앞 단계의 값이 남는지, 강의 문제에 같은 조건이 없는지 확인한다
+    pg.goto(BASE+'elasticity.html?mode=show');n=pg.evaluate('LESSON.steps.length');used=pg.evaluate('LESSON.quiz.flatMap(q=>[q.set,...(q.cases||[]).map(c=>c[1])].map(x=>{const s={...LESSON.base,...q.from,...x};return s.view===2?"m"+s.e+","+s.r:"j"+s.p0+","+s.p1}))')
+    pp=lambda x:f'{round(float(x)*100)}%';f2=lambda x:f'{float(x):.2f}';num5=lambda x:f'{float(x):g}';ch5=lambda a,b,m:'변화 없음' if a==b else f'{m(abs(b-a))} '+('증가' if b>a else '감소');man=lambda x:f'{num5(x)}만원';won5=lambda x:f'{int(x*10000):,}원'
+    PAIR=[(5*H,5)]*4+[(15*H,10),(5*H,10)];TXT=[['100%','25%','0.25'],['0.67'],['0.43'],['5만원'],['2.33','5만원'],['10만원','0.25','4로'],['176,000원','209,000원']]
+    OV5="""()=>{const out=[];for(const id of ['s1','s2']){const g=document.querySelector('#'+id+' svg'),B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text')].filter(e=>e.textContent.trim()&&!e.classList.contains('ax')).map(e=>[e.textContent,e.getBoundingClientRect()]);
+      L.forEach(([n,r],i)=>{if(r.right>B.right+3||r.left<B.left-1||r.top<B.top-2||r.bottom>B.bottom+2)out.push([id,n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>2&&b>5)out.push([id,n,m]);});});}return out;}"""
+    AR5="""id=>{const e=document.getElementById(id),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2,R={};e.querySelectorAll('path[fill-opacity]').forEach(x=>{const P=x.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});const f=x.getAttribute('fill');R[f[0]==='u'?'hx':f]=Math.abs(A/2)/W/H*(S.view===2?48:65);});return R;}"""
+    ok(n==7,'5장 단계 수')
+    for i in range(n):
+        pg.wait_for_timeout(60);t=pg.inner_text('.stt');g=[pg.inner_text('#s1'),pg.inner_text('#s2')];rw=[pg.locator('#cmp .rw').nth(k).inner_text().split('\n') for k in range(pg.locator('#cmp .rw').count())];ok(f'{i+1} / {n}' in pg.inner_text('.stn') and all(x in t for x in TXT[i]),f'5장 단계 {i+1} 문장 {t}')
+        if i<6:
+            a,b=PAIR[i];D=[(a,jq(a),b,jq(b)),(b,jq(b),a,jq(a))];V=[start5(*D[0]),start5(*D[1]),arc5(*D[0])];ok(arc5(*D[0])==arc5(*D[1]),'호탄력성의 대칭')
+            ok(['j%g,%g'%(x[0],x[2]) in used for x in D]==[False,False],f'5장 단계 {i+1}의 조건이 강의 문제에 있음')
+            for k in range(3):ok((f2(V[k]) in rw[k])==(i>=k or i>=3) and ('?' in rw[k])==(i<k),f'5장 단계 {i+1} 막대 {k+1} {rw[k]}')
+            for k,(p,q,P,Q) in enumerate(D):
+                if i<3 and (k==0 or i>0):
+                    dp,dq=((p+P)/Fr(2),(q+Q)/Fr(2)) if i==2 else (p,q);w=[f'{num5(abs(P-p))} ÷ {num5(dp)} = {pp(abs(P-p)/dp)}',f'{num5(abs(Q-q))} ÷ {num5(dq)} = {pp(abs(Q-q)/dq)}',f'{pp(abs(Q-q)/dq)} ÷ {pp(abs(P-p)/dp)} = {f2(V[2] if i==2 else V[k])}',f'평균 {num5(dp)}' if i==2 else f'기준 {num5(dp)}']
+                    ok(all(x in g[k] for x in w) and '총수입' not in g[k],f'5장 단계 {i+1} 그래프 {k+1} {w} {g[k]}')
+                if i>2:
+                    lo,hi,s,l=min(p,P),max(p,P),min(q,Q),max(q,Q);z=pg.evaluate(AR5,f's{k+1}');gain,loss=((hi-lo)*s,lo*(l-s)) if P>p else (lo*(l-s),(hi-lo)*s)
+                    ok(f'총수입 {man(p*q)} → {man(P*Q)}' in g[k] and ch5(p*q,P*Q,man) in g[k] and abs(z['#b5521b']-float(gain))<.06 and abs(z['hx']-float(loss))<.06,f'5장 단계 {i+1} 총수입 {k+1} {z}')
+                    gu=lambda e:'변화 없음' if e==1 else '증가' if (e<1)==(P>p) else '감소';real=ch5(p*q,P*Q,man);hit=real.endswith(gu(V[k]));ok(rw[k][-2]==gu(V[k]) and rw[k][-1]==('✓ ' if hit else '✗ ')+real and hit==(i!=5) and real.endswith(gu(V[2])),f'5장 단계 {i+1} 짐작과 실제 {rw[k]}')
+            if i==1:ok(f2(V[0]) in g[0] and f2(V[1]) in g[1],'5장 앞 단계의 탄력성이 그래프에 남음')
+        else:
+            for k,e in enumerate((Fr(2),H)):P=Fr(11,10);Q=mq(e,P);ok('m%g,%g'%(e,10) not in used and f2(arc5(Fr(1),Fr(20),P,Q)) in rw[k] and f'200,000원 → {won5(P*Q)}' in g[k] and rw[k][-1]=='✓ '+ch5(Fr(20),P*Q,won5),f'5장 단계 7 머그컵 {rw[k]} {g[k]}')
+        ok(pg.locator('#ctrl').is_hidden() and pg.locator('#res').is_hidden() and pg.locator('#c1').is_hidden(),'5장 단계별 설명에 조건·결과표가 보임')
+        for w,h in ((1366,768),(1920,1080),(1080,1760),(760,850),(390,844)):
+            pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(60);o=pg.evaluate(OVER);ov=pg.evaluate(OV5);ok(o['x']<=2 and not o['bad'] and not o['txt'] and not o['nan'] and (w<1100 or max(o['side'],o['y'])<=2) and not ov,f'5장 단계 {i+1} {w} 화면 {o} {ov}')
+            hh=pg.evaluate("['w1','w2','cmp'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return[r.top,r.bottom,r.left,r.right]})");ok(hh[2][0]>=max(hh[0][1],hh[1][1])-1 and (hh[1][0]>=hh[0][1]-1 if w<680 else hh[1][2]>=hh[0][3]-1),f'5장 단계 {i+1} {w} 칸 겹침 {hh}')
+            if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/elasticity-show{i+1}-{w}.png',full_page=w<1100)
+        pg.set_viewport_size({'width':1366,'height':768})
+        if i<n-1:pg.keyboard.press('PageDown') if i%2 else pg.click('[data-step="1"]')
+    pg.click('#pred .main');ok(pg.evaluate('App.mode+App.q+App.done.size')=='quiz00' and pg.locator('#res').is_hidden() and pg.inner_text('#show')=='단계별 설명','단계별 설명에서 강의 문제로')
+    pg.click('#show');pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowLeft');pg.keyboard.press('ArrowLeft');ok('1 / 7' in pg.inner_text('.stn'),'방향키');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.locator('#show[aria-pressed=false]').count()==1,'단계별 설명에서 초기화');ok(not pg.err,f'5장 {pg.err}')
+    ok(all(('const Steps=' in (ROOT/f'{s}.html').read_text(encoding='utf-8'))==(s=='elasticity') for s in LABS),'src/steps.js는 탄력성에만')
 def model_price_and_firm(pg):
     pg.goto(BASE+'price-and-firm.html');n=0;LRP=pg.evaluate('labTest.LRP')
     atc=min((CUM[q]+200)/q for q in range(1,1800));ok(abs(atc-LRP)<2e-4,f'최저 평균총비용 {atc} {LRP}')
