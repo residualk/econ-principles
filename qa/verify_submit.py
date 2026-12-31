@@ -29,10 +29,10 @@ with sync_playwright() as p:
     def page(w=1366,h=768):
         pg=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',accept_downloads=True);pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));return pg
     F={}
-    for slug,ch in (('equilibrium','제1장'),('optimization','제3장'),('market-shift','제4장'),('consumer-choice','제5장'),('price-and-firm','제6장'),('invisible-hand','제7장'),('tax-incidence','제10장'),('externality','제9장'),('coase-bargaining','제9장-3'),('comparative-advantage','제8장-1'),('world-price','제8장-2')):
+    for slug,ch in (('equilibrium','제1장'),('optimization','제3장'),('market-shift','제4장'),('consumer-choice','제5장'),('price-and-firm','제6장'),('cost-curves','제6장-2'),('invisible-hand','제7장'),('tax-incidence','제10장'),('externality','제9장'),('coase-bargaining','제9장-3'),('comparative-advantage','제8장-1'),('world-price','제8장-2')):
         for w,h in ((1366,768),(390,844)):
             pg=page(w,h);pg.goto(f'{B}/{slug}.html');pg.click('[data-submit]');ok(pg.locator('#sf').count()==0 and '아직 확인하지 않은' in pg.inner_text('#pred'),f'{slug} 미완료 안내')
-            wrong={(0,0),(1,1)};solve(pg,wrong);pg.click('[data-submit]')
+            wrong={(0,0),(1,min(1,pg.evaluate('LESSON.quiz[1].ask.length')-1))};solve(pg,wrong);pg.click('[data-submit]')
             pg.fill('#sid','12');pg.fill('#snm','홍길동');pg.click('#sf .main');ok(pg.locator('#serr').is_visible(),f'{slug} 학번 검사');pg.click('[data-back]')
             f=submit(pg,pg,'2027010001','홍길동');t=f.read_text(encoding='utf-8');o=json.loads(re.search(r'\{"v":1.*\}',t)[0]);n=pg.evaluate('LESSON.quiz.reduce((s,q)=>s+q.ask.length,0)');nq=pg.evaluate('LESSON.quiz.length')
             ok(f.name==f'경제학원론_{ch}_2027010001_홍길동.md',f'파일 이름 {f.name}');ok(f'첫 예측 일치: {n-2}/{n}' in t and f'{nq}/{nq} 완료' in t,f'{slug} 첫 예측 기록');ok([r['n'] for r in o['r']]==[2,2]+[1]*(nq-2),f'{slug} 시도 횟수');ok(o['ch']==ch and o['e']>=o['s'],f'{slug} 자료')
@@ -65,5 +65,5 @@ with sync_playwright() as p:
     for b,n in (('#csv1','참여현황'),('#csv2','문항별결과')):
         with pg.expect_download() as d:pg.click(b)
         t=pathlib.Path(d.value.path()).read_bytes();ok(t.startswith(b'\xef\xbb\xbf') and n in d.value.suggested_filename,f'{n} 파일');R=list(csv.reader(io.StringIO(t.decode('utf-8-sig'))));ok(not any(re.match(r'[=+@-]',c) for r in R for c in r),f'{n} 수식');ok(len({len(r) for r in R})==1,f'{n} 열 수')
-    pg.click('#clear');ok(pg.locator('#out').is_hidden(),'모두 지우기');pg.evaluate("document.querySelector('details').open=true");pg.fill('#paste',F['consumer-choice']+'\n'+k4);pg.click('#addp');ok(pg.evaluate('subs.length')==2,'붙여 넣기');pg.fill('#paste','\n'.join(F.values()));pg.click('#addp');h=pg.evaluate("[...document.querySelectorAll('#t1 th')].map(c=>c.textContent)");ok(h[2:-2]==['제1장','제3장','제4장','제5장','제6장','제7장','제8장-1','제8장-2','제9장','제9장-3','제10장'],f'장 순서 {h}');ok(not pg.err,str(pg.err));br.close()
+    pg.click('#clear');ok(pg.locator('#out').is_hidden(),'모두 지우기');pg.evaluate("document.querySelector('details').open=true");pg.fill('#paste',F['consumer-choice']+'\n'+k4);pg.click('#addp');ok(pg.evaluate('subs.length')==2,'붙여 넣기');pg.fill('#paste','\n'.join(F.values()));pg.click('#addp');h=pg.evaluate("[...document.querySelectorAll('#t1 th')].map(c=>c.textContent)");ok(h[2:-2]==['제1장','제3장','제4장','제5장','제6장','제6장-2','제7장','제8장-1','제8장-2','제9장','제9장-3','제10장'],f'장 순서 {h}');ok(not pg.err,str(pg.err));br.close()
 print(json.dumps({'제출 검사 실패':len(fail)},ensure_ascii=False));raise SystemExit(bool(fail))
