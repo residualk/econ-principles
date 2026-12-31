@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- src/build_posts.py가 만든 파일이다. src/posts.py를 고친다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>비용곡선, 평균과 한계 · 조작 매뉴얼</title><style>
+@page { size: A4; margin: 0; }
+* { box-sizing:border-box; } html { background:#eaf0f0; color:#183b44; }
+body { margin:0; font:10.6pt/1.50 "Malgun Gothic","Noto Sans CJK KR",sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+.sheet { width:210mm; min-height:297mm; margin:12px auto; background:white; padding:12mm 15mm 10mm; display:flex; flex-direction:column; }
+header,footer { display:flex; justify-content:space-between; gap:8px; color:#547079; font-size:9pt; }
+header { padding-bottom:3mm; border-bottom:1px solid #bdd4d1; }
+footer { border-top:1px solid #bdd4d1; padding-top:3mm; margin-top:auto; }
+h1 { font-size:19.5pt; line-height:1.25; margin:5mm 0 2mm; letter-spacing:-.6pt; }
+h2 { font-size:13pt; margin:4mm 0 1.5mm; color:#086c70; }
+h3 { font-size:11.5pt; margin:0 0 1mm; }
+p { margin:0 0 1.2mm; }
+.lead { color:#47626b; margin-bottom:2mm; }
+.link { font-size:9.5pt; margin-bottom:2mm; } a { color:#08777b; font-weight:700; } 
+.controls { padding-left:5mm; margin:0; } .controls li { margin-bottom:1.2mm; }
+article { border-left:2px solid #16877e; padding:1mm 0 1mm 3mm; margin-top:2mm; break-inside:avoid; }
+.purpose { color:#52666d; }
+.start,.result { background:#eaf6f3; border-radius:3px; padding:1.8mm 2.5mm; }
+.result { margin-top:1.5mm; margin-bottom:0; }
+@media print { html { background:white; } .sheet { margin:0; height:297mm; min-height:297mm; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .sheet:last-child {break-after:auto;} }
+@media screen and (max-width:800px) { .sheet {width:100%;min-height:0;margin:0;padding:20px;} footer {margin-top:18px;} }
+</style></head><body>
+<section class="sheet"><header><span>경제학원론 · 제6장 판매자와 유인</span><span>조작 매뉴얼</span></header><h1>비용곡선, 평균과 한계</h1><p class="lead">강의에서 본 치즈 포장 회사의 생산표를 바탕으로, 근로자를 한 명씩 늘릴 때 비용표와 네 비용곡선이 어떻게 만들어지는지 확인하고, 일당과 고정비용이 달라지면 곡선이 어떻게 움직이는지 비교한다.</p><p class="link"><a href="https://residualk.github.io/econ-principles/cost-curves.html">시뮬레이터 열기</a>　<span>residualk.github.io/econ-principles/cost-curves.html</span></p><h2>화면 조작 방법</h2><ul class="controls"><li>활동 선택: ‘강의 문제’는 정해진 조건의 결과를, ‘내 조건으로 예측’은 직접 정한 조건의 결과를 먼저 고르고 확인한다. ‘자유 조정’은 예측 없이 그래프를 바로 움직인다.</li><li>단계별 설명: 위쪽의 ‘단계별 설명’을 누르면 근로자가 한 명씩 늘면서 표와 곡선이 그려지고 여섯 곳에서 멈춘다. ‘다음’ 단추나 방향키로 넘긴다.</li><li>비용곡선의 조건: 근로자 수(0~39명), 일당(5만 4천~10만 8천 원), 고정비용(0~40만 원)을 정한다. 일당과 고정비용은 만원 단위로 넣는다. 자유 조정의 ‘한 명 더 고용’은 근로자를 한 명씩 늘린다.</li><li>그래프와 표 읽기: MC는 한계비용, ATC는 평균총비용, AVC는 평균가변비용, AFC는 평균고정비용이다. 점 하나가 표의 한 행이다. 아래 표는 지금의 행과 바로 앞의 행을 비교한다.</li><li>평균과 한계: 간식을 하나씩 더 살 때 새로 산 간식의 가격(점)과 그때까지의 평균(선)을 비교한다.</li><li>결과 제출: 강의 문제를 모두 확인한 뒤 ‘결과 제출’을 누르고 학번과 이름을 넣으면 결과 파일(.md)이 저장된다. 이 파일을 과제 제출란에 올린다. ‘초기화’를 누르면 예측 기록이 지워지므로 먼저 저장한다.</li><li>메뉴: ‘상세 보기’는 계산 방법과 가정을 펼친다. ‘초기화’는 조건과 예측 기록을 모두 지우고 처음으로 돌아간다. ‘큰 글자’와 ‘전체 화면’도 쓸 수 있다.</li></ul><h2>강의 예제 다시 보기</h2><p class="start"><b>시작 조건</b>　‘자유 조정’의 ‘비용곡선’에서 ‘4명 (강의)’를 누른다. 일당 7만 2천 원, 고정비용 20만 원이다.</p><article><h3>강의 예제: 근로자를 한 명씩 늘리기</h3><p class="purpose">한계비용과 평균비용이 언제 방향을 바꾸는지 다시 본다.</p><p><b>조작</b>　‘한 명 더 고용’을 여섯 번 눌러 10명까지 늘린다.</p><p><b>관찰</b>　누를 때마다 표의 한계비용과 두 평균비용의 방향을 본다.</p><p class="result"><b>확인</b>　한계비용은 5명째부터, 평균가변비용은 6명째부터 오르지만 평균총비용은 10명까지 내려간다. 10명째의 한계비용은 900원, 평균총비용은 902.8원이다.</p></article><article><h3>반대 방향: 근로자를 줄이기</h3><p class="purpose">너무 많은 근로자가 생산량을 줄이는 경우를 본다.</p><p><b>조작</b>　‘39명 (강의)’를 누른 다음 근로자를 38명으로 줄인다.</p><p><b>관찰</b>　총생산량과 총비용을 비교한다.</p><p class="result"><b>확인</b>　한 명을 줄이면 총생산량은 1,834개에서 1,934개로 늘고 총비용은 7만 2천 원 줄어든다.</p></article><footer><span>비용곡선, 평균과 한계 · 기본 조작과 강의 예제</span><span>1 / 2</span></footer></section>
+<section class="sheet"><header><span>경제학원론 · 제6장 판매자와 유인</span><span>조작 매뉴얼</span></header><h1>더 살펴보기</h1><p class="lead">관심 있는 사례만 선택해서 확인한다.</p><article><h3>고정비용의 증가</h3><p class="purpose">움직이는 곡선과 움직이지 않는 곡선을 구별한다.</p><p><b>조작</b>　근로자를 17명으로 두고 고정비용을 20만 원에서 40만 원으로 올린다.</p><p><b>관찰</b>　MC와 ATC의 위치, ATC가 가장 낮은 생산량을 비교한다.</p><p class="result"><b>확인</b>　MC는 1,500원 그대로이고 ATC는 990.3원에서 1,129.3원으로 오른다. ATC가 가장 낮은 생산량은 1,019개에서 1,161개로 늘어난다.</p></article><article><h3>고정비용이 없는 회사</h3><p class="purpose">두 평균비용의 차이가 무엇인지 확인한다.</p><p><b>조작</b>　‘고정비용이 0원’을 누른다.</p><p><b>관찰</b>　ATC와 AVC의 위치를 본다.</p><p class="result"><b>확인</b>　두 곡선이 겹친다. 두 평균의 차이는 평균고정비용이다. 가장 낮은 생산량도 558개로 같다.</p></article><article><h3>평균과 같은 값을 더하기</h3><p class="purpose">평균이 움직이지 않는 경우를 찾는다.</p><p><b>조작</b>　‘평균과 한계’에서 ‘500원 오렌지 (강의)’를 누르고, 산 간식의 수를 4개로 한 다음 네 번째 가격을 1,000원, 1,500원, 2,000원으로 바꾼다.</p><p><b>관찰</b>　네 번째 가격을 앞의 평균 1,500원과 비교한다.</p><p class="result"><b>확인</b>　평균은 1,375원, 1,500원, 1,625원이 된다. 앞의 평균과 같은 값을 더할 때에만 변하지 않는다.</p></article><h2>자유 탐색</h2><p class="start">일당 5만 4천 원, 고정비용 20만 원에서 두 비용이 모두 두 배가 되면 ATC가 가장 낮은 생산량은 달라질까? 먼저 짐작한 다음 확인하고 이유를 생각한다. 가격에 따른 생산량과 이윤은 ‘시장가격과 기업의 선택’에서 이어서 본다.</p><footer><span>비용곡선, 평균과 한계 · 추가 실험</span><span>2 / 2</span></footer></section>
+</body></html>

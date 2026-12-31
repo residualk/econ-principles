@@ -1,8 +1,9 @@
 """게시물 제작기와 게시물 화면 검수. 실제 티스토리가 아니라, 복사한 코드를 로컬 페이지에 넣어 확인한다."""
-import functools,http.server,json,pathlib,sys,threading
+import argparse,functools,http.server,json,pathlib,sys,threading
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 from posts import POSTS
+ap=argparse.ArgumentParser();ap.add_argument('--only',default='',help='쉼표로 적은 템플릿의 게시물만 검수한다');ONLY=ap.parse_args().only
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(ROOT)));threading.Thread(target=srv.serve_forever,daemon=True).start();B=f'http://127.0.0.1:{srv.server_port}'
@@ -12,6 +13,7 @@ def ok(c,m):
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--no-sandbox']);pg=br.new_page();pg.goto(B+'/templates/tistory-posts.html')
     for i,s in enumerate(POSTS):
+        if ONLY and s not in ONLY.split(','):continue
         for mode in ['','?mode=own','?mode=free']:
             pg.select_option('#topic',str(i));pg.select_option('#mode',mode);code=pg.input_value('#code')
             ok(f'https://residualk.github.io/econ-principles/{s}.html{mode}"' in code,f'{s} 주소');ok(f'guides/{s}-guide.pdf' in code and (ROOT/f'guides/{s}-guide.pdf').exists(),f'{s} 매뉴얼')
