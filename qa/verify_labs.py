@@ -262,7 +262,7 @@ with sync_playwright() as p:
         g=pg.evaluate('([q,a])=>{const b=labTest.publ(q,a),o=LESSON.own({q,a},2);labTest.setFree({q,a});return[[b.s,b.mc,b.Qo],o.map(x=>x.a),o.flatMap(x=>Object.values(x.fb)).join(" ")]}',[q,a]);ok(all(abs(x-y)<1e-6 for x,y in zip(g[0],(s,40+10*q,Qo))),f'9장 위로 {q},{a}: {g[0]} {s},{Qo}')
         W=lambda z:area9(lambda x:val(80,x)+val(a,x)-40-10*x,0,z,600);ok(all(W(Qo)>=W(max(0,Qo+e))-1e-3 for e in (-1,-.2,.2,1)),f'9장 효율적인 수량 {a}')
         ok(g[1]==[two(val(80,q),val(a,q)),'같다' if abs(s-40-10*q)<1e-6 else '크다' if s>40+10*q else '작다',sgn(4,Qo,1)],f'9장 위로 정답 {q},{a}: {g[1]}');ok(not rx9.search(r'NaN|undefined|null',g[2]),f'9장 설명 {g[2]}')
-        t=[num(x) for x in pg.evaluate(now)];ok(all(abs(x-y)<=.0501 for x,y in zip(t,(q,val(80,q),val(a,q),s,40+10*q,Qo))),f'9장 위로 표 {q},{a}: {t}')
+        t=[num(x) for x in pg.evaluate(now)];ok(all(abs(x-y)<=.0501 for x,y in zip(t,(val(80,q),val(a,q),s,40+10*q,Qo))),f'9장 위로 표 {q},{a}: {t}')
         L=pg.evaluate("sumV(80,S.a)");ok(all(abs(y-val(80,x)-val(a,x))<1e-6 for x,y in L),f'9장 위로 곡선 {a}: {L}')
     def free9(hj,hk):
         u,v=max(0,80-hk),max(0,80-hj);Q=cross(lambda z:val(u,z)+val(v,z));TC=area9(lambda x:40+10*x,0,Q);rk,rj=val(u,Q),val(v,Q);pj=TC*rj/(rk+rj) if Q>0 else 0;b=area9(lambda x:val(80,x),0,Q)
