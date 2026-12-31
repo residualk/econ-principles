@@ -784,6 +784,17 @@ def model_world_price(pg):
         ok(all(abs(a.get(k,0)-v)<2.5 for k,v in want.items()),f'8장 음영 {pw},{dd},{ds}: {a} {want}')
     print('8장 국제가격·수요·공급 조합',n)
     names8(pg,'world-price','#c1 svg',"for(let pw=1;pw<=9;pw++)for(let dd=-2;dd<=2;dd++)for(let ds=-2;ds<=2;ds++)R.push({pw,dd,ds})")
+# 움직임: 화면 시각(n)을 직접 넣어 강의 문제의 모든 움직임을 확인한다. 시각이 시작보다 앞서면 처음 값에 머물고, 중간에는 두 값 사이에 있고, 끝에는 정한 값이 되어야 한다
+MOVE="""()=>{const raf=requestAnimationFrame,out=[];let f=null,cnt=0;
+ const num=o=>Object.keys(o).filter(k=>typeof o[k]==='number'&&k!=='view');
+ try{LESSON.quiz.forEach((q,i)=>{for(const to of [q.set,...(q.cases||[]).map(c=>c[1])]){
+   openQ(i);const a={...S},b={...S,...to},ks=num(b).filter(k=>a[k]!==b[k]);window.requestAnimationFrame=g=>{f=g;return 0;};f=null;goTo(b,1000);if(!f){out.push([i+1,'움직이지 않음']);continue;}
+   const t=performance.now(),go=(d,why,bad)=>{const g=f;f=null;g(t+d);cnt++;const k=ks.find(bad);if(k)out.push([i+1,why,k,a[k],S[k],b[k]]);if(document.querySelector('main').innerHTML.includes('NaN'))out.push([i+1,why,'NaN']);};
+   for(const d of [-1200,-50])go(d,'시작 전',k=>S[k]!==a[k]);
+   go(300,'중간',k=>!(Math.min(a[k],b[k])<S[k]&&S[k]<Math.max(a[k],b[k])));
+   go(1500,'끝',k=>S[k]!==b[k]);if(f)out.push([i+1,'멈추지 않음']);}});}
+ finally{window.requestAnimationFrame=raf;openQ(0);}
+ return[cnt,out];}"""
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--no-sandbox'])
     def page(w=1440,h=900,**k):
@@ -830,6 +841,8 @@ with sync_playwright() as p:
             if A.shots:pg.screenshot(path=f'{A.shots}/{slug}-{w}-detail.png',full_page=True)
             ok(pg.locator('#explain').is_visible(),f'{slug} 상세 설명');pg.click('[data-ui=reset]');ok(pg.evaluate('labTest.log.length===0&&labTest.App.mode==="quiz"&&JSON.stringify(labTest.S)===JSON.stringify({...LESSON.base,...LESSON.quiz[0].from})'),f'{slug} 초기화')
             ok(not pg.err,f'{slug} {w} {pg.err}');pg.close()
+        # 움직임의 첫 순간과 끝
+        pg=page();pg.goto(BASE+slug+'.html');pg.emulate_media(reduced_motion='no-preference');pg.wait_for_timeout(100);c,bad=pg.evaluate(MOVE);ok(c>=4*pg.evaluate('LESSON.quiz.length') and not bad,f'{slug} 움직임 {c}장면 가운데 {len(bad)}곳 {bad[:3]}');ok(not pg.err,f'{slug} 움직임 {pg.err}');note.append(f'{slug} 움직임 {c}장면');pg.close()
         # 3. iframe 높이 전달과 ping 응답
         for w in (760,390,1100):
             pg=page(w,900);pg.goto(BASE+'README.md');pg.set_content(f'<body style="margin:0"><iframe id=f src="{BASE}{slug}.html" style="width:100%;height:850px;border:0"></iframe><script>window.m=[];addEventListener("message",e=>m.push(e.data))</script>');pg.wait_for_timeout(500)
