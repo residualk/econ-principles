@@ -2,7 +2,7 @@
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['equilibrium','optimization','market-shift','consumer-choice','price-and-firm','tax-incidence','externality','invisible-hand','comparative-advantage','world-price']
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['demand-sum','equilibrium','optimization','market-shift','consumer-choice','price-and-firm','tax-incidence','externality','invisible-hand','comparative-advantage','world-price']
 ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
@@ -231,6 +231,80 @@ with sync_playwright() as p:
         ok(r[0]==1 and abs(r[2]-abs(r[3]))<150 and r[1]==('#0a6e70' if r[3]>0 else '#a3245c'),f'9장 음영 {v},{x},{t},{pol}: {r}')
     print('9장 수입·지출 음영',n)
     ok(not bad,f'9장 곡선 이름 겹침 {len(bad)}: {bad[:40]}')
+    # 9장 합산: 수요를 0.01만원·0.001개씩 훑어 두 사람을 따로 세고, 공급량은 이분법으로, 편익과 사중손실은 구간을 나눈 합으로 구한다
+    pg.set_viewport_size({'width':1366,'height':768});pg.goto(BASE+'demand-sum.html');n=0;rx9=__import__('re');pg.click('text=자유 조정')
+    val=lambda a,q:max(0.,a-10*q)
+    def buys(a,p):   # 지불의사가 가격보다 큰 동안 0.001개씩 더 산다
+        lo,hi=0,20000
+        while lo<hi:
+            m=(lo+hi)//2
+            if val(a,m/1000)>p+1e-9:lo=m+1
+            else:hi=m
+        return lo/1000
+    cross=lambda F:0. if F(0)<=40 else root(lambda q:F(q)-40-10*q,0,20)
+    area9=lambda f,a,b,k=4000:0 if b<=a else sum(f(a+(b-a)*(i+.5)/k) for i in range(k))*(b-a)/k
+    # 강의안: 제4장 10번의 표(철수·영희)와 제9장 7번의 네 차트
+    ok([600-100*p_+1200-200*p_ for p_ in (5,4,3,2,1)]==[300,600,900,1200,1500],'강의안 4장 10번 표')
+    G=pg.evaluate('[Array.from({length:17},(_,q)=>80-5*q).map(p=>labTest.priv(p,80).q),Array.from({length:9},(_,q)=>labTest.publ(q,80)).map(b=>[b.k,b.j,b.s])]');ok(all(abs(a-q)<1e-9 for q,a in enumerate(G[0])) and G[1]==[[80-10*q,80-10*q,160-20*q] for q in range(9)],f'강의안 9장 7번 차트 {G}')
+    num=lambda t:float(t.replace(',','').replace('−','-'));now="[...document.querySelectorAll('#rt .now')].map(e=>e.textContent)"
+    two=lambda k,j:'두 사람' if k>1e-6 and j>1e-6 else '경상만' if k>1e-6 else '진주만' if j>1e-6 else '없다'
+    for pr,a in itertools.product(range(0,121,10),repeat=2):
+        k,j,j0=buys(80,pr),buys(a,pr),buys(80,pr);n+=1
+        g=pg.evaluate('([p,a])=>{const b=labTest.priv(p,a),o=LESSON.own({p,a},1);labTest.setFree({p,a});return[[b.k,b.j,b.q],o.map(x=>x.a),o.flatMap(x=>Object.values(x.fb)).join(" ")]}',[pr,a]);ok(all(abs(x-y)<.0011 for x,y in zip(g[0],(k,j,k+j))),f'9장 옆으로 {pr},{a}: {g[0]} {k},{j}')
+        # 꺾이는 가격: 시장수요의 기울기가 바뀌는 곳을 1만원씩 훑어 찾는다
+        Q=[buys(80,z)+buys(a,z) for z in range(0,131)];kk=[z for z in range(1,130) if abs(Q[z-1]-2*Q[z]+Q[z+1])>.02 and Q[z]>.02]
+        ok(g[1]==[two(k,j),sgn(k+j0,k+j,1),'꺾이지 않는다' if not kk else '80만원' if kk==[80] else '80만원보다 낮다' if len(kk)==1 and kk[0]<80 else '?'],f'9장 옆으로 정답 {pr},{a}: {g[1]} {kk}');ok(not rx9.search(r'NaN|undefined|null',g[2]),f'9장 설명 {g[2]}')
+        t=[num(x) for x in pg.evaluate(now)];ok(all(abs(x-y)<=.0511 for x,y in zip(t,(pr,a,k,j,k+j))),f'9장 옆으로 표 {pr},{a}: {t}')
+        L=pg.evaluate("sumH(S.a)");ok(all(abs(x-buys(80,y)-buys(a,y))<.0021 for x,y in L),f'9장 옆으로 곡선 {a}: {L}')
+    pg.click('[data-view="2"]')
+    for q,a in itertools.product(range(0,13),range(0,121,10)):
+        s=val(80,q)+val(a,q);Qo=cross(lambda z:val(80,z)+val(a,z));n+=1
+        g=pg.evaluate('([q,a])=>{const b=labTest.publ(q,a),o=LESSON.own({q,a},2);labTest.setFree({q,a});return[[b.s,b.mc,b.Qo],o.map(x=>x.a),o.flatMap(x=>Object.values(x.fb)).join(" ")]}',[q,a]);ok(all(abs(x-y)<1e-6 for x,y in zip(g[0],(s,40+10*q,Qo))),f'9장 위로 {q},{a}: {g[0]} {s},{Qo}')
+        W=lambda z:area9(lambda x:val(80,x)+val(a,x)-40-10*x,0,z,600);ok(all(W(Qo)>=W(max(0,Qo+e))-1e-3 for e in (-1,-.2,.2,1)),f'9장 효율적인 수량 {a}')
+        ok(g[1]==[two(val(80,q),val(a,q)),'같다' if abs(s-40-10*q)<1e-6 else '크다' if s>40+10*q else '작다',sgn(4,Qo,1)],f'9장 위로 정답 {q},{a}: {g[1]}');ok(not rx9.search(r'NaN|undefined|null',g[2]),f'9장 설명 {g[2]}')
+        t=[num(x) for x in pg.evaluate(now)];ok(all(abs(x-y)<=.0501 for x,y in zip(t,(q,val(80,q),val(a,q),s,40+10*q,Qo))),f'9장 위로 표 {q},{a}: {t}')
+        L=pg.evaluate("sumV(80,S.a)");ok(all(abs(y-val(80,x)-val(a,x))<1e-6 for x,y in L),f'9장 위로 곡선 {a}: {L}')
+    def free9(hj,hk):
+        u,v=max(0,80-hk),max(0,80-hj);Q=cross(lambda z:val(u,z)+val(v,z));TC=area9(lambda x:40+10*x,0,Q);rk,rj=val(u,Q),val(v,Q);pj=TC*rj/(rk+rj) if Q>0 else 0;b=area9(lambda x:val(80,x),0,Q)
+        return Q,TC-pj,pj,b-TC+pj,b-pj,area9(lambda x:2*val(80,x)-40-10*x,Q,4)
+    L9=free9(30,0);pg.click('[data-view="3"]')
+    for hj,hk in itertools.product(range(0,81,10),repeat=2):
+        e=free9(hj,hk);n+=1
+        g=pg.evaluate("""([hJ,hK])=>{const b=labTest.ride(hJ,hK),o=LESSON.own({hJ,hK},3);labTest.setFree({hJ,hK});const E=document.querySelector('#c3'),c=E.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2;let D=0;E.querySelectorAll('path[fill-opacity="0.36"]').forEach(k=>{const P=k.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});D+=Math.abs(A/2)*8/W*160/H;});
+          return[[b.Q,b.pk,b.pj,b.nk,b.nj,b.dwl],o.map(x=>x.a),o.flatMap(x=>Object.values(x.fb)).join(" "),D]}""",[hj,hk]);ok(all(abs(x-y)<.002 for x,y in zip(g[0],e)),f'9장 무임승차 {hj},{hk}: {g[0]} {e}');ok(abs(g[3]-e[5])<1.2,f'9장 사중손실 음영 {hj},{hk}: {g[3]} {e[5]}');ok(min(e[1:5])>-1e-6 and abs(e[3]+e[4]+e[5]-240)<1e-3,f'9장 순편익의 합 {hj},{hk}: {e}')
+        ok(g[1]==['4개 그대로' if e[0]>3.999 else '0개가 된다' if e[0]<1e-6 else '줄지만 남는다',sgn(L9[5],e[5],1),'같다' if abs(e[4]-e[3])<.05 else '진주' if e[4]>e[3] else '경상'],f'9장 무임승차 정답 {hj},{hk}: {g[1]} {e}');ok(not rx9.search(r'NaN|undefined|null',g[2]),f'9장 설명 {g[2]}')
+        t=[num(x) for x in pg.evaluate(now)];ok(all(abs(x-y)<=.0511 for x,y in zip(t,e)),f'9장 무임승차 표 {hj},{hk}: {t} {e}')
+    print('9장 합산·무임승차 조건',n)
+    # 9장 합산: 문제와 해설, 매뉴얼에 적은 숫자
+    r9=lambda *z:[round(x) for x in free9(*z)];ok([r9(0,0),r9(30,0),r9(0,30),r9(30,30),r9(80,0),r9(60,60)]==[[4,120,120,120,120,0],[3,118,47,77,148,15],[3,47,118,148,77,15],[2,50,50,90,90,60],[2,100,0,40,140,60],[0,0,0,0,0,240]],f'9장 합산 해설 숫자 {r9(30,0)}')
+    ok([buys(80,40)+buys(50,40),buys(110,90)+buys(80,90),buys(110,80)+buys(80,80),buys(110,70)+buys(80,70),2*buys(80,20)]==[5,2,3,5,12] and cross(lambda z:val(80,z))==cross(lambda z:val(80,z)+val(0,z)) and abs(cross(lambda z:val(80,z))-2)<1e-9,'9장 합산 문제 숫자')
+    # 9장 합산: 확인하기 전에는 3·4번의 합이 보이지 않는다. 5번의 사례 단추
+    pg.click('.modes [data-mode="quiz"]')
+    for q,h in ((2,'160만원'),(3,'100만원')):
+        pg.click(f'.mn [data-q="{q}"]');t=pg.inner_text('#mid');ok('효율' not in t and h not in t and '더한다' not in t and '확인한 뒤에' in t and pg.locator('#padbox').is_hidden(),f'9장 합산 {q+1}번 예측 전 답 노출')
+    pg.click('.mn [data-q="4"]');[pg.click(f'[data-j="{j}"] >> nth=0') for j in (0,1)];pg.click('#chk');pg.click('[data-case="0"]');pg.wait_for_timeout(60);ok(pg.evaluate('S.view')==1 and '방에 다는' in pg.inner_text('#c0'),'9장 합산 사례 단추');pg.click('[data-case="1"]');pg.wait_for_timeout(60);ok(pg.evaluate('S.view===2&&S.q===2&&S.a===0'),'9장 합산 사례 단추 되돌리기')
+    # 9장 합산: 조건 전체에서 이름의 겹침과 잘림
+    LAP="""ids=>{const out=[];for(const g of document.querySelectorAll(ids)){if(!g.getClientRects().length)continue;const B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text:not(.tick):not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+2)out.push([n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([n,m]);});});}return out;}"""
+    must={1:['시장수요량'],2:['효율적인 수량','한계비용'],3:['효율적인 수량','한계비용']}
+    for w in (1366,760,390):
+        pg.set_viewport_size({'width':w,'height':768 if w>999 else 900});pg.click('.modes [data-mode="free"]')
+        for v,(x,y,X,Y) in {1:('p','a',range(0,121,10),range(0,121,10)),2:('q','a',range(13),range(0,121,10)),3:('hJ','hK',range(0,81,10),range(0,81,10))}.items():
+            pg.click(f'[data-view="{v}"]');bad=[]
+            for i,j in itertools.product(X,Y):
+                pg.evaluate('o=>labTest.setFree(o)',{x:i,y:j});bad+=[[i,j]+z for z in pg.evaluate(LAP,'#c1 svg,#c2 svg,#c3 svg')];t=pg.evaluate("document.querySelector('#c3').textContent")
+                bad+=[[i,j,m,'빠짐'] for m in must[v] if m not in t and not (v==1 and i>=max(80,j))]
+            ok(not bad,f'9장 합산 보기{v} {w} 이름 {len(bad)}: {bad[:12]}')
+    # 9장 단계별 설명: 여는 방법, 넘기기, 두 방법의 값. 강의 문제의 조건과 겹치지 않는다
+    for w,h in ((1366,768),(1440,900),(1300,760),(1080,1760),(760,850),(390,844)):
+        sp=page(w,h);sp.goto(BASE+'demand-sum.html?mode=show');sp.wait_for_timeout(150);ok(sp.evaluate('App.mode')=='show' and sp.locator('#ctrl').is_hidden() and sp.locator('#barbox').is_hidden() and sp.is_disabled('[data-step="-1"]'),f'단계별 설명 열기 {w}')
+        for i,(z,c,d) in enumerate(((2,0,0),(2,1,0),(2,1,1),(5,1,1),(5,1,1))):
+            o=sp.evaluate(OVER);bad=sp.evaluate(LAP,'#s1 svg,#s2 svg');ok(not bad and not o['nan'] and o['x']<=2 and not o['bad'] and not o['txt'],f'단계별 설명 {w} {i+1}: {bad} {o}');ok(w<1366 or o['y']<=2,f'단계별 설명 {w} {i+1} 한 화면 초과 {o["y"]}')
+            a,b=sp.inner_text('#s1h'),sp.inner_text('#s2h');ok((f'= {round(2*buys(80,80-10*z))}개' in a)==bool(c) and (f'= {round(2*val(80,z))}만원' in b)==bool(d),f'단계별 설명 값 {i+1} {a} {b}');ok(sp.inner_text('.stn')==f'단계 {i+1} / 5','단계 표시')
+            if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);sp.screenshot(path=f'{A.shots}/demand-sum-{w}-show{i+1}.png',full_page=w<1000)
+            if i<4:(sp.click('[data-step="1"]') if i%2 else sp.keyboard.press(('ArrowRight','PageDown')[i//2]));sp.wait_for_timeout(60)
+        ok('P = 80 − 5Q' in sp.inner_text('#s1') and 'P = 160 − 20Q' in sp.inner_text('#s2'),f'단계별 설명 곡선 이름 {w}');sp.keyboard.press('PageUp');sp.keyboard.press('ArrowLeft');sp.wait_for_timeout(60);ok(sp.inner_text('.stn')=='단계 3 / 5','뒤로 넘기기');sp.click('#show');ok(sp.evaluate('App.mode')=='quiz' and sp.locator('#ctrl').is_visible() and sp.inner_text('#show')=='단계별 설명',f'설명 닫기 {w}');sp.click('#show');sp.click('[data-ui=reset]');ok(sp.evaluate('App.mode==="quiz"&&JSON.stringify(labTest.S)===JSON.stringify(LESSON.base)'),'설명에서 초기화');ok(not sp.err,f'단계별 설명 {sp.err}');sp.close()
+    Z=pg.evaluate('LESSON.quiz.flatMap(q=>[{...LESSON.base,...q.from},{...LESSON.base,...q.from,...q.set}])');ok(not [z for z in Z if (z['view']==1 and z['p'] in (60,30)) or (z['view']==2 and z['a']==80 and z['q'] in (2,5))],'단계별 설명과 겹치는 문제 조건')
+    pg.set_viewport_size({'width':1440,'height':900})
     # 3장 하숙방: 강의안의 표를 원 단위로 다시 적고, 네 곳의 총비용을 하나씩 더해 비교한다
     pg.set_viewport_size({'width':1366,'height':768});pg.goto(BASE+'optimization.html');n=0;import re as rx3
     HOUSE=[('매우 인근',5,540000),('인근',10,460000),('외곽',15,400000),('매우 외곽',20,370000)]
@@ -415,7 +489,7 @@ with sync_playwright() as p:
                     pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or (slug=='optimization' and not __import__('re').search(r'(?<![0-9])천원',pt)) or ('달러' not in pt and '천원' not in pt),f'{slug} 문제{q+1} 단위 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
                     ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
-            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2]}.get(slug,[0])):
+            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2],'demand-sum':[1,2,3]}.get(slug,[0])):
                 if v:pg.click(f'[data-view="{v}"]')
                 before=pg.evaluate('JSON.stringify(labTest.S)');k=pg.evaluate('sliders()[0].k');el=pg.locator(f'#n-{k}');el.fill(str(pg.evaluate('sliders()[0].min')));el.press('Tab')
                 ok(pg.evaluate('JSON.stringify(labTest.S)')==before,f'{slug} 예측 전 그래프가 움직임');ok(pg.input_value(f'#r-{k}')==str(pg.evaluate('sliders()[0].min')),f'{slug} 숫자–슬라이더 연동')
@@ -423,7 +497,7 @@ with sync_playwright() as p:
                 for j in range(pg.locator('#pred .seg').count()):pg.locator(f'[data-j="{j}"]').first.click()
                 pg.click('#chk');look(f'own{v}b');ok(pg.evaluate('JSON.stringify(labTest.S)')!=before,f'{slug} 확인 후 그래프가 그대로');pg.click('#pred [data-draw]');look(f'own{v}c')
             pg.click('.modes [data-mode="free"]')
-            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2]}.get(slug,[0])):
+            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2],'demand-sum':[1,2,3]}.get(slug,[0])):
                 if v:pg.click(f'[data-view="{v}"]')
                 ks=pg.evaluate('sliders().map(c=>[c.k,c.min/(c.m||1),c.max/(c.m||1)])')
                 for i,combo in enumerate(itertools.product(*[(a,b) for _,a,b in ks])):
