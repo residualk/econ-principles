@@ -241,7 +241,7 @@ def model_elasticity(pg):
         pg.set_viewport_size({'width':1366,'height':768})
         if i<n-1:pg.keyboard.press('PageDown') if i%2 else pg.click('[data-step="1"]')
     # 5장 단계별 설명: 움직임의 첫 순간처럼 값이 범위를 벗어나면 처음(끝)의 그림과 같아야 한다
-    pic=lambda i,k:pg.evaluate("([i,k])=>{Steps.i=i;const x=LESSON.steps[i].s;Object.assign(S,{...LESSON.base,...x});if(x.view===2)S.r=x.r*k;else S.p1=x.p0+(x.p1-x.p0)*k;LESSON.draw(S);return document.querySelector('.two').innerHTML+document.querySelector('#cmp').innerHTML;}",[i,k])
+    pic=lambda i,k:pg.evaluate("([i,k])=>{Steps.i=i;const x=LESSON.steps[i].s;Object.assign(S,{...LESSON.base,...x});if(x.view===2)S.r=x.r*k;else S.p1=x.p0+(x.p1-x.p0)*k;buildControls();render();return(document.querySelector('.two').innerHTML+document.querySelector('#cmp').innerHTML).replace(/clip-path=\"[^\"]*\"|clipPath id=\"[^\"]*\"/g,'');}",[i,k])
     for i in (0,1,4,5,6):
         a,z=pic(i,0),pic(i,1);ok(a!=z and pic(i,.4) not in (a,z) and all(pic(i,k)==a for k in (-3,-.5,-.05)) and pic(i,1.2)==z,f'5장 단계 {i+1} 움직임이 범위를 벗어남')
     pg.evaluate('Steps.go(6)')
