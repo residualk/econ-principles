@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- src/build_posts.py가 만든 파일이다. src/posts.py를 고친다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>코즈 정리와 협상 · 조작 매뉴얼</title><style>
+@page { size: A4; margin: 0; }
+* { box-sizing:border-box; } html { background:#eaf0f0; color:#183b44; }
+body { margin:0; font:10.6pt/1.50 "Malgun Gothic","Noto Sans CJK KR",sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+.sheet { width:210mm; min-height:297mm; margin:12px auto; background:white; padding:12mm 15mm 10mm; display:flex; flex-direction:column; }
+header,footer { display:flex; justify-content:space-between; gap:8px; color:#547079; font-size:9pt; }
+header { padding-bottom:3mm; border-bottom:1px solid #bdd4d1; }
+footer { border-top:1px solid #bdd4d1; padding-top:3mm; margin-top:auto; }
+h1 { font-size:19.5pt; line-height:1.25; margin:5mm 0 2mm; letter-spacing:-.6pt; }
+h2 { font-size:13pt; margin:4mm 0 1.5mm; color:#086c70; }
+h3 { font-size:11.5pt; margin:0 0 1mm; }
+p { margin:0 0 1.2mm; }
+.lead { color:#47626b; margin-bottom:2mm; }
+.link { font-size:9.5pt; margin-bottom:2mm; } a { color:#08777b; font-weight:700; } 
+.controls { padding-left:5mm; margin:0; } .controls li { margin-bottom:1.2mm; }
+article { border-left:2px solid #16877e; padding:1mm 0 1mm 3mm; margin-top:2mm; break-inside:avoid; }
+.purpose { color:#52666d; }
+.start,.result { background:#eaf6f3; border-radius:3px; padding:1.8mm 2.5mm; }
+.result { margin-top:1.5mm; margin-bottom:0; }
+@media print { html { background:white; } .sheet { margin:0; height:297mm; min-height:297mm; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .sheet:last-child {break-after:auto;} }
+@media screen and (max-width:800px) { .sheet {width:100%;min-height:0;margin:0;padding:20px;} footer {margin-top:18px;} }
+</style></head><body>
+<section class="sheet"><header><span>경제학원론 · 제9장 외부효과와 공공재</span><span>조작 매뉴얼</span></header><h1>코즈 정리와 협상</h1><p class="lead">강의에서 본 전기시장과 저감장치를 바탕으로, 권리를 가진 쪽과 거래비용에 따라 협상의 결과와 주고받는 금액이 어떻게 달라지는지 비교한다.</p><p class="link"><a href="https://residualk.github.io/econ-principles/coase-bargaining.html">시뮬레이터 열기</a>　<span>residualk.github.io/econ-principles/coase-bargaining.html</span></p><h2>화면 조작 방법</h2><ul class="controls"><li>활동 선택: ‘강의 문제’는 정해진 조건의 결과를, ‘내 조건으로 예측’은 직접 정한 조건의 결과를 먼저 고르고 확인한다. ‘자유 조정’은 예측 없이 그래프를 바로 움직인다.</li><li>단계별 설명: 위쪽의 ‘단계별 설명’을 누르고 권리를 가진 쪽을 고르면, 제안과 반응을 한 단계씩 보고 마지막에 두 경우를 비교한다. 단추나 방향키로 넘긴다.</li><li>사례와 권리 선택: ‘전기시장’에서는 1kWh를 바꾸는 협상을, ‘저감장치’에서는 거래비용이 있는 협상을 본다. 그 아래 단추로 권리를 가진 쪽을 바꾼다.</li><li>그래프 읽기: 전기시장의 초록색은 주고받을 수 있는 금액의 범위, 보라색 음영은 사중손실, 금색 점은 사회적 최적이다. 저감장치의 막대는 협상의 이득과 거래비용을 같은 눈금으로 비교한다.</li><li>결과 제출: 강의 문제를 모두 확인한 뒤 ‘결과 제출’을 누르고 학번과 이름을 넣으면 결과 파일(.md)이 저장된다. 이 파일을 과제 제출란에 올린다. ‘초기화’를 누르면 예측 기록이 지워지므로 먼저 저장한다.</li><li>메뉴: ‘상세 보기’는 계산 방법과 가정을 펼친다. ‘초기화’는 조건과 예측 기록을 모두 지우고 처음으로 돌아간다. ‘큰 글자’와 ‘전체 화면’도 쓸 수 있다.</li></ul><h2>강의 예제 다시 보기</h2><p class="start"><b>시작 조건</b>　‘자유 조정’의 전기시장에서 ‘어부에게 권리’, 외부비용 100원, 지금 생산량 0으로 시작한다.</p><article><h3>강의 예제: 어부에게 권리</h3><p class="purpose">생산자가 어부에게 얼마를 제안할 수 있는지 다시 본다.</p><p><b>조작</b>　지금 생산량을 100, 300, 350으로 바꾼다.</p><p><b>관찰</b>　낼 수 있는 최대 금액과 받아야 할 최소 금액을 비교한다.</p><p class="result"><b>확인</b>　100억 kWh에서는 100~300원 사이에서 협상이 된다. 300억 kWh에서 두 금액이 100원으로 같아져 협상이 끝나고, 350억 kWh에서는 어부가 거절한다.</p></article><article><h3>반대쪽에 권리: 생산자에게 권리</h3><p class="purpose">권리가 바뀌면 무엇이 같고 무엇이 다른지 비교한다.</p><p><b>조작</b>　‘생산자에게 권리’를 누르고 ‘협상이 끝날 때까지’를 누른다.</p><p><b>관찰</b>　협상 뒤 생산량, 사회적 잉여, 어부의 순이득을 앞의 결과와 비교한다.</p><p class="result"><b>확인</b>　생산량 300억 kWh와 사회적 잉여 4.5조원은 같다. 이번에는 어부가 0.5조~1조원을 내므로 어부의 순이득은 줄어든다.</p></article><footer><span>코즈 정리와 협상 · 기본 조작과 강의 예제</span><span>1 / 2</span></footer></section>
+<section class="sheet"><header><span>경제학원론 · 제9장 외부효과와 공공재</span><span>조작 매뉴얼</span></header><h1>더 살펴보기</h1><p class="lead">관심 있는 사례만 선택해서 확인한다.</p><article><h3>외부비용의 크기</h3><p class="purpose">피해가 커지거나 없어지면 협상이 어디에서 끝나는지 본다.</p><p><b>조작</b>　전기시장에서 외부비용을 0, 50, 200으로 바꾼다.</p><p><b>관찰</b>　권리를 바꾸어도 협상이 끝나는 생산량이 같은지 확인한다.</p><p class="result"><b>확인</b>　협상은 400억, 350억, 200억 kWh에서 끝난다. 외부비용이 0이면 어느 쪽에 권리가 있든 협상할 것이 없는 400억 kWh가 결과이다.</p></article><article><h3>거래비용과 협상</h3><p class="purpose">거래비용이 얼마일 때 협상이 멈추는지 찾는다.</p><p><b>조작</b>　‘저감장치’에서 ‘공장에게 권리’를 고르고 거래비용을 0에서 5억원씩 올린다.</p><p><b>관찰</b>　협상의 이득 막대와 거래비용 막대의 길이를 비교한다.</p><p class="result"><b>확인</b>　15억원까지는 협상하고, 이득과 같은 20억원부터는 협상하지 않는다. 저감장치가 설치되지 않아 사회 전체의 비용이 70억원으로 남는다.</p></article><article><h3>거래비용이 클 때 권리의 배정</h3><p class="purpose">권리를 누구에게 주는지가 효율성을 바꾸는 경우를 본다.</p><p><b>조작</b>　거래비용을 30억원으로 두고 ‘공장에게 권리’와 ‘어부에게 권리’를 번갈아 누른다.</p><p><b>관찰</b>　저감장치와 사회적 손실을 비교한다.</p><p class="result"><b>확인</b>　공장에게 권리가 있으면 20억원의 손실이 생긴다. 어부에게 권리가 있으면 공장이 스스로 설치하므로 손실이 없다.</p></article><h2>자유 탐색</h2><p class="start">설치비용을 피해액보다 크게 바꾼 다음, 거래비용이 클 때 사회적 손실이 생기지 않으려면 권리를 누구에게 주어야 하는지 찾아본다.</p><footer><span>코즈 정리와 협상 · 추가 실험</span><span>2 / 2</span></footer></section>
+</body></html>
