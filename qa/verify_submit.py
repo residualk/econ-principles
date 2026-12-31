@@ -34,7 +34,7 @@ with sync_playwright() as p:
     for slug,ch in CH.items():
         for w,h in ((1366,768),(390,844)):
             pg=page(w,h);pg.goto(f'{B}/{slug}.html');pg.click('[data-submit]');ok(pg.locator('#sf').count()==0 and '아직 확인하지 않은' in pg.inner_text('#pred'),f'{slug} 미완료 안내')
-            wrong={(0,0),(1,1)};solve(pg,wrong);pg.click('[data-submit]')
+            wrong={(0,0),(1,min(1,pg.evaluate('LESSON.quiz[1].ask.length')-1))};solve(pg,wrong);pg.click('[data-submit]')
             pg.fill('#sid','12');pg.fill('#snm','홍길동');pg.click('#sf .main');ok(pg.locator('#serr').is_visible(),f'{slug} 학번 검사');pg.click('[data-back]')
             f=submit(pg,pg,'2027010001','홍길동');t=f.read_text(encoding='utf-8');o=json.loads(re.search(r'\{"v":1.*\}',t)[0]);n=pg.evaluate('LESSON.quiz.reduce((s,q)=>s+q.ask.length,0)');nq=pg.evaluate('LESSON.quiz.length')
             ok(f.name==f'경제학원론_{ch}_2027010001_홍길동.md',f'파일 이름 {f.name}');ok(f'첫 예측 일치: {n-2}/{n}' in t and f'{nq}/{nq} 완료' in t,f'{slug} 첫 예측 기록');ok([r['n'] for r in o['r']]==[2,2]+[1]*(nq-2),f'{slug} 시도 횟수');ok(o['ch']==ch and o['e']>=o['s'],f'{slug} 자료')
