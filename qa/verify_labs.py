@@ -240,6 +240,11 @@ def model_elasticity(pg):
             if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/elasticity-show{i+1}-{w}.png',full_page=w<1100)
         pg.set_viewport_size({'width':1366,'height':768})
         if i<n-1:pg.keyboard.press('PageDown') if i%2 else pg.click('[data-step="1"]')
+    # 5장 단계별 설명: 움직임의 첫 순간처럼 값이 범위를 벗어나면 처음(끝)의 그림과 같아야 한다
+    pic=lambda i,k:pg.evaluate("([i,k])=>{Steps.i=i;const x=LESSON.steps[i].s;Object.assign(S,{...LESSON.base,...x});if(x.view===2)S.r=x.r*k;else S.p1=x.p0+(x.p1-x.p0)*k;LESSON.draw(S);return document.querySelector('.two').innerHTML+document.querySelector('#cmp').innerHTML;}",[i,k])
+    for i in (0,1,4,5,6):
+        a,z=pic(i,0),pic(i,1);ok(a!=z and pic(i,.4) not in (a,z) and all(pic(i,k)==a for k in (-3,-.5,-.05)) and pic(i,1.2)==z,f'5장 단계 {i+1} 움직임이 범위를 벗어남')
+    pg.evaluate('Steps.go(6)')
     pg.click('#pred .main');ok(pg.evaluate('App.mode+App.q+App.done.size')=='quiz00' and pg.locator('#res').is_hidden() and pg.inner_text('#show')=='단계별 설명','단계별 설명에서 강의 문제로')
     pg.click('#show');pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowLeft');pg.keyboard.press('ArrowLeft');ok('1 / 7' in pg.inner_text('.stn'),'방향키');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.locator('#show[aria-pressed=false]').count()==1,'단계별 설명에서 초기화');ok(not pg.err,f'5장 {pg.err}')
     ok(all(('const Steps=' in (ROOT/f'{s}.html').read_text(encoding='utf-8'))==(s=='elasticity') for s in LABS),'src/steps.js는 탄력성에만')

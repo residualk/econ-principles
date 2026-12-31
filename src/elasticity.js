@@ -101,7 +101,8 @@ const LESSON={
   g.dot(b.q,b.p,'#153b45',5.5,true);if(k>.02)g.dot(cq,cp,'#153b45',6);
   if(!big||!end){g.text(b.q,b.p,'처음','#40545b','start',9,-7);if(end)g.text(b.Q,b.P,'변화 후','#153b45','start',9,-7);}else{g.text(b.q,b.p,'처음','#40545b','start',9,14);g.text(b.Q,b.P,'변화 후','#153b45','start',9,-9);}
   g.done(`${o.name}. 가격 ${kw(b.p)}에서 ${kw(b.P)}, ${big?'판매량':'수요량'} ${tr(b.q)}에서 ${tr(b.Q)}`+(o.rev?`, 총수입 ${M(b.R0)}에서 ${M(b.R1)}`:''));},
- show(st){const x=st.s,big=x.view===2,k=big?S.r/x.r:x.p0===x.p1?1:(S.p1-x.p0)/(x.p1-x.p0),M=big?ww:mw,kk=c=>(st.move||'').includes(c)?k:1;
+ /* 공통 엔진은 움직임의 첫 순간에 값이 반대로 나갈 수 있으므로 0과 1 사이로 자른다 */
+ show(st){const x=st.s,big=x.view===2,k=Math.min(1,Math.max(0,big?S.r/x.r:(S.p1-x.p0)/(x.p1-x.p0))),M=big?ww:mw,kk=c=>(st.move||'').includes(c)?k:1;
   const A=big?mug(2,10):jean(x.p0,x.p1),B=big?mug(.5,10):jean(x.p1,x.p0),st0=b=>Math.abs(b.Q-b.q)/b.q/(Math.abs(b.P-b.p)/b.p),off=st.n<2;
   $('c0').textContent=big?'같은 점을 지나는 두 수요곡선에서 가격을 10% 올릴 때':'같은 두 점 사이에서 가격을 올릴 때와 내릴 때';
   $('key').hidden=false;$('key').innerHTML=st.rev?KEY:'<b style="color:#a5480f">가격</b>과 <b style="color:#2f6b2f">수요량</b>의 바뀐 폭(화살표)을 색을 채운 값으로 나누면 변화율이다.';
