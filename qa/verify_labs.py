@@ -2,7 +2,7 @@
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
-ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['equilibrium','optimization','market-shift','consumer-choice','elasticity','price-and-firm','tax-incidence','externality','invisible-hand','comparative-advantage','world-price']
+ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['equilibrium','optimization','market-shift','consumer-choice','elasticity','price-and-firm','tax-incidence','externality','coase-bargaining','invisible-hand','comparative-advantage','world-price']
 ap=argparse.ArgumentParser();ap.add_argument('--shots');ap.add_argument('--wide',action='store_true',help='글자 폭이 넓은 글꼴을 흉내 낸다');A=ap.parse_args();fail=[];note=[]
 def ok(c,m):
     if not c:fail.append(m);print('FAIL',m)
@@ -257,7 +257,7 @@ with sync_playwright() as p:
         if i<n-1:pg.keyboard.press('PageDown') if i%2 else pg.click('[data-step="1"]')
     pg.click('#pred .main');ok(pg.evaluate('App.mode+App.q+App.done.size')=='quiz00' and pg.locator('#res').is_hidden() and pg.inner_text('#show')=='단계별 설명','단계별 설명에서 강의 문제로')
     pg.click('#show');pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowLeft');pg.keyboard.press('ArrowLeft');ok('1 / 7' in pg.inner_text('.stn'),'방향키');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.locator('#show[aria-pressed=false]').count()==1,'단계별 설명에서 초기화');ok(not pg.err,f'5장 {pg.err}')
-    ok(all(('id="show"' in (ROOT/f'{s}.html').read_text(encoding='utf-8'))==(s=='elasticity') for s in SLUGS),'단계별 설명은 탄력성에만')
+    ok(all(('const Steps=' in (ROOT/f'{s}.html').read_text(encoding='utf-8'))==(s=='elasticity') for s in SLUGS),'src/steps.js는 탄력성에만')
     pg.set_viewport_size({'width':1440,'height':900})
     # 10장: 세금 쐐기를 이분법으로 풀고 잉여를 직접 적분해, 화면의 공식과 비교한다
     pg.goto(BASE+'tax-incidence.html');n=0;dem=lambda p,e:4*(1-e*(p-2)/2);sup=lambda p,e:4*(1+e*(p-2)/2);simp=lambda f,a,b:(b-a)/6*(f(a)+4*f((a+b)/2)+f(b))
@@ -314,6 +314,84 @@ with sync_playwright() as p:
         ok(r[0]==1 and abs(r[2]-abs(r[3]))<150 and r[1]==('#0a6e70' if r[3]>0 else '#a3245c'),f'9장 음영 {v},{x},{t},{pol}: {r}')
     print('9장 수입·지출 음영',n)
     ok(not bad,f'9장 곡선 이름 겹침 {len(bad)}: {bad[:40]}')
+    # 9장 코즈 협상, 전기시장: 1억 kWh씩 협상시켜 두 쪽이 더는 합의하지 않는 곳까지 간다. 각 단위에서 받을 최소와 낼 최대를 더한다
+    pg.set_viewport_size({'width':1366,'height':768});pg.goto(BASE+'coase-bargaining.html');n=0;rx9=__import__('re');BAD9=rx9.compile(r'NaN|undefined|Infinity|어부은|어부이 ')
+    def walk9(who,x):
+        q=s=0 if who=='F' else 400;lo=hi=0.
+        while True:
+            m=q+.5 if who=='F' else q-.5;gain=(450-.5*m)-(50+.5*m);mx,mn=(gain,x) if who=='F' else (x,gain)
+            if mx<=mn or not 0<=m<=400:break
+            lo+=mn;hi+=mx;q+=1 if who=='F' else -1
+        joy=sum((450-.5*(i+.5))-(50+.5*(i+.5)) for i in range(q));hurt=x*q;sg=1 if who=='F' else -1   # 돈은 어부가 받거나(+) 낸다(−)
+        f=sorted((-hurt+sg*lo,-hurt+sg*hi));p=sorted((joy-sg*lo,joy-sg*hi));return q,s,[lo,hi],f,p,joy-hurt
+    near=lambda a,b:all(abs(u-w)<1e-6 for u,w in zip(a,b))
+    W9={(w,x):walk9(w,x) for w in 'FP' for x in range(0,201,10)}
+    ok(W9['F',100][0]==W9['P',100][0]==300 and W9['F',100][2]==[30000,75000] and W9['P',100][2]==[5000,10000],'강의안 9장 25번의 협상')
+    for (who,x),(Q,s,pay,f,pr,wel) in W9.items():
+        r=pg.evaluate('([w,x])=>{const e=labTest.elec(w,x);return[[e.Q,e.s,e.W],e.pay,e.fish,e.prod]}',[who,x]);ok(near(r[0],(Q,s,wel)) and near(r[1],pay) and near(r[2],f) and near(r[3],pr),f'9장 협상 {who},{x}: {r} {W9[who,x]}')
+        if x:ok(W9['F',x][3][0]>W9['P',x][3][1],f'9장 {x} 어부의 순이득은 어부에게 권리가 있을 때 언제나 크다')
+        ok(abs((x*Q if who=='F' else x*(400-Q))-(x*Q if who=='F' else x*x))<1e-9,'세금·보조금과 비교')
+        for q in range(0,401,10):
+            gain=(450-.5*q)-(50+.5*q);mx,mn=(gain,x) if who=='F' else (x,gain);n+=1
+            r=pg.evaluate('([w,x,q])=>{const o=labTest.offer(w,x,q),a=LESSON.own({who:w,x,q},1);return[o.max,o.min,a.map(z=>z.a),a.flatMap(z=>Object.values(z.fb)).join(" ")]}',[who,x,q])
+            ok(near(r[:2],(mx,mn)) and r[2]==['생산자' if who=='F' else '어부','된다' if mx>mn else '안 된다','늘어난다' if Q>q else '그대로이다' if Q==q else '줄어든다'],f'9장 협상 정답 {who},{x},{q}: {r[:3]}');ok(not BAD9.search(r[3]),f'9장 협상 설명 {r[3][:80]}')
+    print('9장 코즈 협상 전기시장 조합',n)
+    # 화면의 표와 음영: 사중손실의 넓이는 지금 생산량과 최적 사이를 1단위씩 더한 값, 아래 그래프의 초록색은 협상의 이득과 같다
+    AREA9="""sel=>{const e=document.querySelector(sel),c=e.querySelector('clipPath rect'),W=+c.getAttribute('width'),H=+c.getAttribute('height')-2;return[...e.querySelectorAll('path[fill-opacity]')].map(x=>{const P=x.getAttribute('d').slice(1,-1).split('L').map(z=>z.split(' ').map(Number));let A=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];});return[x.getAttribute('fill'),+x.getAttribute('fill-opacity'),Math.abs(A/2)/W/H];})}"""
+    num9=lambda t:[float(z.replace(',','').replace('−','-')) for z in t.split('~')];pg.click('.modes [data-mode="free"]')
+    for (who,x),(Q,s,pay,f,pr,wel) in W9.items():
+        for q in (0,130,300,400):
+            pg.evaluate('o=>labTest.setFree(o)',dict(view=1,who=who,x=x,q=q));a=pg.evaluate(AREA9,'#c1');loss=sum(abs(400-(i+.5)-x) for i in range(min(q,Q),max(q,Q)));got=sum(z[2] for z in a)*350000;ok(abs(got-loss)<260,f'9장 협상 사중손실 {who},{x},{q}: {got} {loss}')
+            b=[z[2]*160000 for z in pg.evaluate(AREA9,'#c2') if z[1]==.12];ok(len(b)==1 and abs(b[0]-(pay[1]-pay[0]))<260,f'9장 협상 이득의 넓이 {who},{x}: {b} {pay}')
+            td=[t.split('~') and num9(t) for t in pg.evaluate("[...document.querySelectorAll('#rt tr')].map(r=>r.cells[2].textContent)")];w=lambda v:[v[0]/1e4] if abs(v[1]-v[0])<1e-9 else [z/1e4 for z in v]
+            ok(td[0]==[Q] and near(td[1],[wel/1e4]) and all(len(a)==len(b) and near(a,b) for a,b in zip(td[2:],(w(pay),w(f),w(pr)))),f'9장 협상 표 {who},{x}: {td}');ok(not BAD9.search(pg.inner_text('main')),'9장 협상 글')
+    # 저감장치: 줄 수 있는 금액과 거래비용의 분담을 모두 늘어놓아, 두 쪽 다 손해가 없고 합쳐서 이득인 합의가 있는지 찾는다
+    n=0;pg.click('[data-view="2"]')
+    for who,D9,A9,c in itertools.product('FP',range(0,101,10),range(0,101,10),range(0,41,5)):
+        P9=who=='P';base=(-D9,0) if P9 else (0,-A9);other=(0,-A9) if P9 else (-D9,0);deals=[]   # (어부, 공장)
+        for t in range(0,141,5):
+            for cs in range(0,c+1,5):
+                fi=other[0]+(-t if P9 else t)-cs-base[0];fa=other[1]+(t if P9 else -t)-(c-cs)-base[1]
+                if fi>=0 and fa>=0 and fi+fa>0:deals.append((fi,fa))
+        deal=bool(deals);inst=deal if P9 else not deal;tot=(A9 if inst else D9)+(c if deal else 0);best=min(A9,D9);rng=lambda k:[base[k]+(min(d[k] for d in deals) if deals else 0),base[k]+(max(d[k] for d in deals) if deals else 0)];n+=1
+        r=pg.evaluate('([w,D,A,c])=>{const r=labTest.dev(w,D,A,c),a=LESSON.own({who:w,D,A,c},2);return[r.deal,r.inst,r.tot,r.loss,r.fish,r.fac,a.map(z=>z.a),a.flatMap(z=>Object.values(z.fb)).join(" ")]}',[who,D9,A9,c])
+        ok(r[0]==deal and r[1]==inst and near(r[2:4],(tot,tot-best)) and near(r[4],rng(0)) and near(r[5],rng(1)),f'9장 저감장치 {who},{D9},{A9},{c}: {r[:6]} {deal,inst,tot,rng(0),rng(1)}')
+        ok(r[6]==['된다' if deal else '안 된다','설치한다' if inst else '설치하지 않는다','있다' if tot>best else '없다'],f'9장 저감장치 정답 {who},{D9},{A9},{c}: {r[6]}');ok(not BAD9.search(r[7]) and not rx9.search(r'원(로|와|가|는|를)(?![가-힣])',r[7]),f'9장 저감장치 설명 {r[7][:90]}')
+        if not c%20 and not D9%20:
+            pg.evaluate('o=>labTest.setFree(o)',dict(view=2,who=who,D=D9,A=A9,c=c));t=pg.inner_text('main');ok(not BAD9.search(t) and (f'{tot}억원' if tot else '0원') in pg.inner_text('#bars'),f'9장 저감장치 화면 {who},{D9},{A9},{c}')
+    print('9장 코즈 협상 저감장치 조합',n)
+    # 강의 문제의 정답을 처음 조건과 바뀐 조건의 계산에서 다시 구한다
+    way9=lambda a,b:'eq' if abs(a-b)<1e-9 else 'up' if b>a else 'dn';q9=pg.evaluate('LESSON.quiz.map(q=>[{...LESSON.base,...q.from},{...LESSON.base,...q.from,...q.set},q.ask.map(a=>a.a)])');a,b=W9['F',50],W9['P',50]
+    ok([z[2] for z in q9[:3]]==[['된다','50~150원'],[way9(a[0],b[0]),way9(a[5],b[5]),'dn' if b[3][1]<a[3][0] else '?'],[way9(W9['P',100][1],W9['P',150][1]),way9(100,150),way9(W9['P',100][0],W9['P',150][0])]] and (a[0],b[0],W9['P',150][0])==(350,350,250) and (450-.5*250,50+.5*250)==(325,175),f'9장 협상 문제 1~3 {q9[:3]}')
+    ok(q9[3][2]==['안 된다','설치하지 않는다','up'] and q9[4][2]==['설치한다','dn'] and q9[5][2]==['설치하지 않는다','70억~90억원'] and [(z[1]['who'],z[1]['D'],z[1]['A'],z[1]['c']) for z in q9[3:]]==[('P',70,50,30),('F',70,50,30),('F',70,90,0)],f'9장 협상 문제 4~6 {q9[3:]}')
+    # 이름의 잘림과 겹침
+    for w in (1366,390):
+        pg.set_viewport_size({'width':w,'height':768 if w>999 else 900})
+        bad=pg.evaluate("""()=>{const R=[],out=[];for(const who of 'FP'){for(let x=0;x<=200;x+=20)for(let q=0;q<=400;q+=20)R.push({view:1,who,x,q});for(let D=0;D<=100;D+=20)for(let A=0;A<=100;A+=20)for(let c=0;c<=40;c+=10)R.push({view:2,who,D,A,c});}
+          for(const o of R){if(S.view!==o.view){S.view=o.view;buildControls();}labTest.setFree(o);for(const g of document.querySelectorAll('#c1 svg,#c2 svg')){const B=g.getBoundingClientRect();if(!B.width)continue;const L=[...g.querySelectorAll('text:not(.tick):not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
+           L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+2)out.push([JSON.stringify(o),n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([JSON.stringify(o),n,m]);});});}}return out;}""")
+        ok(not bad,f'9장 협상 {w} 이름 겹침·잘림 {len(bad)}: {bad[:16]}')
+    # 단계별 설명: 두 갈래의 순서, 문장의 숫자, 강의 문제와 겹치지 않는 조건, 화면
+    pg.set_viewport_size({'width':1366,'height':768});used={(z['who'],z['x'],z['q']) for y in q9[:3] for z in y[1:2]};LEC={'F':[(100,300,'받아들인다'),(300,100,'끝난다'),(350,50,'거절한다')],'P':[(400,0,'받아들인다'),(300,100,'끝난다'),(200,200,'거절한다')]}
+    for order,first in (('FP',None),('PF','PF')):
+        pg.goto(BASE+'coase-bargaining.html?mode=show');ok('1 / 8' in pg.inner_text('.stn') and pg.locator('#c2').is_hidden() and pg.locator('#res').is_hidden(),'9장 단계 1');path=[None]+[(w,)+t for w in order for t in LEC[w]]+[None]
+        for i,z in enumerate(path):
+            if i:pg.click(f'[data-br="{first}"]') if i==1 and first else pg.keyboard.press('PageDown') if i%2 else pg.click('[data-step="1"]')
+            pg.wait_for_timeout(50);t=pg.inner_text('.stt');s=pg.evaluate('labTest.S');ok(f'{i+1} / 8' in pg.inner_text('.stn'),f'9장 단계 {i+1} 번호')
+            if z:
+                who,q,gain,word=z;ok((s['who'],s['q'],s['x'],s['view'])==(who,q,100,1) and (450-.5*q)-(50+.5*q)==gain and f'{q}억' in t and f'{gain}원' in t and '100원' in t and word in t,f'9장 단계 {order} {i+1} {s} {t}')
+                ok({'받아들인다':'협상이 된다','끝난다':'협상이 끝난다','거절한다':'거절한다'}[word] in pg.inner_text('#chips') and (who,100,q) not in used and pg.locator('#res').is_hidden() and pg.locator('#r-x').is_disabled(),f'9장 단계 {i+1} 반응')
+            if i==7:ok(pg.locator('#res').is_visible() and pg.inner_text('#rt').count('같다')==2 and '3~7.5' in pg.inner_text('#rt') and '0.5~1' in pg.inner_text('#rt'),'9장 비교 단계')
+            for w,h in ((1366,768),(1080,1760),(760,850),(390,844)) if order=='FP' else ():
+                pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(60);o=pg.evaluate(OVER);ok(o['x']<=2 and not o['bad'] and not o['txt'] and not o['nan'] and (w!=1366 or max(o['side'],o['ctrl'],o['y'])<=2),f'9장 단계 {i+1} {w} 화면 {o}')
+                if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/coase-bargaining-show{i+1}-{w}.png',full_page=w<1000)
+            pg.set_viewport_size({'width':1366,'height':768})
+        pg.keyboard.press('ArrowRight');ok('8 / 8' in pg.inner_text('.stn'),'마지막 단계');pg.keyboard.press('ArrowLeft');ok('7 / 8' in pg.inner_text('.stn') and pg.locator('#res').is_hidden(),'이전 단계');pg.keyboard.press('ArrowRight')
+        pg.click('#pred .main');ok(pg.evaluate('App.mode+App.q+App.done.size')=='quiz00' and pg.locator('#res').is_hidden() and '예측을 고르고' in pg.inner_text('#wait'),'9장 단계별 설명에서 강의 문제로')
+    pg.click('#show');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.locator('#show[aria-pressed=false]').count()==1 and not pg.err,f'9장 단계별 설명에서 초기화 {pg.err}')
+    # 예측 전에는 금액의 범위와 사중손실이 보이지 않는다. 권리를 바꾸어도 그래프는 그대로이다
+    ok(pg.locator('#c2').is_hidden() and '원' not in pg.inner_text('#chips') and not pg.evaluate(AREA9,'#c1'),'9장 협상 예측 전에 답이 보임');pg.click('.modes [data-mode="own"]');before=pg.evaluate('JSON.stringify(labTest.S)');pg.click('[data-who="F"]');ok(pg.evaluate('labTest.T.who')=='F' and pg.evaluate('JSON.stringify(labTest.S)')==before and '어부에게 권리' in pg.inner_text('.sit'),'9장 협상 권리 선택')
+    pg.set_viewport_size({'width':1440,'height':900})
     # 3장 하숙방: 강의안의 표를 원 단위로 다시 적고, 네 곳의 총비용을 하나씩 더해 비교한다
     pg.set_viewport_size({'width':1366,'height':768});pg.goto(BASE+'optimization.html');n=0;import re as rx3
     HOUSE=[('매우 인근',5,540000),('인근',10,460000),('외곽',15,400000),('매우 외곽',20,370000)]
@@ -498,7 +576,7 @@ with sync_playwright() as p:
                     pg.click('#chk');pg.wait_for_timeout(40);t=pg.inner_text('.why');pt=pg.inner_text('main');ok(slug=='market-shift' or (slug=='optimization' and not __import__('re').search(r'(?<![0-9])천원',pt)) or ('달러' not in pt and '천원' not in pt),f'{slug} 문제{q+1} 단위 표기');ok(not __import__('re').search(r'원(로|와|가|는|를)(?![가-힣])',pt),f'{slug} 문제{q+1} 조사');want=f'예측 {len(asks)}개 중 {0 if wrong else len(asks)}개'
                     ok(want in t,f'{slug} 문제{q+1} {t[:30]}');names=pg.evaluate('q=>LESSON.quiz[q].ask.map(a=>a.n||a.q)',q);got=[x for t in pg.locator('.fb b').all_inner_texts() for x in t.rstrip(':').split(', ')];ok(sorted(got)==(sorted(names) if wrong else []),f'{slug} 문제{q+1} 설명 항목 {got}');look(f'q{q+1}{"x" if wrong else "o"}')
             pg.click('.modes [data-mode="own"]')
-            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2],'elasticity':[1,2]}.get(slug,[0])):
+            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2],'coase-bargaining':[1,2],'elasticity':[1,2]}.get(slug,[0])):
                 if v:pg.click(f'[data-view="{v}"]')
                 before=pg.evaluate('JSON.stringify(labTest.S)');k=pg.evaluate('sliders()[0].k');el=pg.locator(f'#n-{k}');el.fill(str(pg.evaluate('sliders()[0].min')));el.press('Tab')
                 ok(pg.evaluate('JSON.stringify(labTest.S)')==before,f'{slug} 예측 전 그래프가 움직임');ok(pg.input_value(f'#r-{k}')==str(pg.evaluate('sliders()[0].min')),f'{slug} 숫자–슬라이더 연동')
@@ -506,14 +584,14 @@ with sync_playwright() as p:
                 for j in range(pg.locator('#pred .seg').count()):pg.locator(f'[data-j="{j}"]').first.click()
                 pg.click('#chk');look(f'own{v}b');ok(pg.evaluate('JSON.stringify(labTest.S)')!=before,f'{slug} 확인 후 그래프가 그대로');pg.click('#pred [data-draw]');look(f'own{v}c')
             pg.click('.modes [data-mode="free"]')
-            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2],'elasticity':[1,2]}.get(slug,[0])):
+            for v in ({'price-and-firm':[1,2],'externality':[1,2],'equilibrium':[1,2,3],'invisible-hand':[1,2,3],'optimization':[1,2],'coase-bargaining':[1,2],'elasticity':[1,2]}.get(slug,[0])):
                 if v:pg.click(f'[data-view="{v}"]')
                 ks=pg.evaluate('sliders().map(c=>[c.k,c.min/(c.m||1),c.max/(c.m||1)])')
                 for i,combo in enumerate(itertools.product(*[(a,b) for _,a,b in ks])):
                     pg.evaluate('o=>labTest.setFree(o)',dict(zip([k[0] for k in ks],combo)));look(f'free{v}{i}')
             for u in ['large','detail']:pg.click(f'[data-ui={u}]');pg.wait_for_timeout(80);ok(pg.evaluate(OVER)['x']<=2,f'{slug} {w} {u} 가로 넘침')
             if A.shots:pg.screenshot(path=f'{A.shots}/{slug}-{w}-detail.png',full_page=True)
-            ok(pg.locator('#explain').is_visible(),f'{slug} 상세 설명');pg.click('[data-ui=reset]');ok(pg.evaluate('labTest.log.length===0&&labTest.App.mode==="quiz"&&JSON.stringify(labTest.S)===JSON.stringify(LESSON.base)'),f'{slug} 초기화')
+            ok(pg.locator('#explain').is_visible(),f'{slug} 상세 설명');pg.click('[data-ui=reset]');ok(pg.evaluate('labTest.log.length===0&&labTest.App.mode==="quiz"&&JSON.stringify(labTest.S)===JSON.stringify({...LESSON.base,...LESSON.quiz[0].from})'),f'{slug} 초기화')
             ok(not pg.err,f'{slug} {w} {pg.err}');pg.close()
         # 3. iframe 높이 전달과 ping 응답
         for w in (760,390,1100):
