@@ -1,5 +1,6 @@
 """예측–확인 실습 검수. 사용: python qa/verify_labs.py [--shots 폴더]
 화면이 실제로 쓰는 계산 함수(labTest)의 결과를, 여기서 따로 구현한 모형과 비교한다."""
+from fractions import Fraction
 import argparse,bisect as B,http.server,itertools,json,math,pathlib,threading,functools
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1];SLUGS=['equilibrium','optimization','market-shift','consumer-choice','price-and-firm','tax-incidence','externality','demand-sum','coase-bargaining','invisible-hand','comparative-advantage','world-price']
@@ -520,6 +521,29 @@ with sync_playwright() as p:
         if w<32 and r>=1 and z:ok(abs(e[0]-(240+240/r)/16)<1e-9,f'강의 노트 방식과 경상의 노동일수 {w},{r}')
         ok(not __import__('re').search(r'NaN|undefined',g[2]),f'8장 설명 {w},{r}')
     print('8장 능력·교역조건 조합',n)
+    # 8장 단계별 설명: 두 사람의 시간을 나누는 모든 방법을 늘어놓아 같은 웹사이트 수에서 프로그램이 가장 많은 조합과 비교한다
+    ways=lambda v:[(2*j+Fraction(k*v,8),(8-j)+2*(8-k)) for j in [Fraction(x,2) for x in range(17)] for k in [Fraction(x,2) for x in range(17)]]
+    for v in (8,24):
+        W=ways(v)
+        for h2 in range(33):
+            x,y=pg.evaluate('([h,v])=>labTest.Show.path(h,v)',[h2/2,v]);best=max(b for a,b in W if a>=x-1e-9);ok(abs(best-y)<1e-9,f'8장 설명의 선 {v} {h2/2}: {x},{y} {best}')
+    lose=lambda n,v:(Fraction(n*8,v)*2,Fraction(n,2));ok(lose(2,8)==(4,1) and lose(6,24)==(4,3) and lose(1,8)==(2,Fraction(1,2)),'8장 설명 기회비용');ok((24-2*8,24-4)==(8,20) and (8,8) in ways(8) and (8,20) in ways(8),'8장 설명 순서를 바꾼 경우')
+    b=bargain(8,1);ok(b[:4]==(30,30,45,45) and 16*30==480,'8장 설명 교환');ok(Fraction(480,16)==30 and 240/16+240/24==25,'8장 설명 거절');ok((Fraction(16,8),Fraction(24,16))==(2,Fraction(3,2)),'8장 설명 두 기울기')
+    SAY=[('24개','누구에게'),('프로그램 4개','1개를 포기','3개 더'),('2개 늘','1개씩'),('8시간을 모두',),('0.5개에서 2개로','T에서 꺾인다'),('20개가 아니라 8개',),('480개씩','240개씩','45일','30일'),('8개에서 24개','프로그램 4개','3개','T는 그대로'),('25일','30일','2개','1.5개','교역조건의 범위')]
+    CELL=['웹사이트 0개, 프로그램 24개','웹사이트 2개, 프로그램 23개','웹사이트 16개, 프로그램 16개','웹사이트 16개, 프로그램 16개','웹사이트 24개, 프로그램 0개','웹사이트 8개, 프로그램 8개','웹사이트 16개, 프로그램 16개','웹사이트 6개, 프로그램 21개','']
+    SHLAP="""()=>{const out=[];for(const g of document.querySelectorAll('#c1 svg,#tl svg')){if(!g.getClientRects().length)continue;const B=g.getBoundingClientRect(),L=[...g.querySelectorAll('text:not(.tick):not(.ax)')].map(e=>[e.textContent,e.getBoundingClientRect()]);L.forEach(([n,r],i)=>{if(r.right>B.right+2||r.left<B.left-2||r.top<B.top-2||r.bottom>B.bottom+2)out.push([n,'잘림']);L.slice(i+1).forEach(([m,q])=>{const a=Math.min(r.right,q.right)-Math.max(r.left,q.left),b=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(a>3&&b>5)out.push([n,m]);});});}return out;}"""
+    for w,h in ((1366,768),(1300,760),(1080,1760),(760,850),(390,844),(320,700)):
+        pg.set_viewport_size({'width':w,'height':h});pg.goto(BASE+'comparative-advantage.html?mode=show');pg.wait_for_timeout(120);ok(pg.evaluate('App.mode')=='show' and pg.locator('#ctrl').is_hidden() and pg.locator('#res').is_hidden() and pg.is_disabled('#pred .row button >> nth=0'),f'8장 설명 열기 {w}')
+        for i in range(9):
+            if i:pg.keyboard.press('PageDown') if i%2 else pg.click('#pred .row button >> nth=1')
+            pg.wait_for_timeout(60);t=pg.inner_text('.stt');ok(pg.inner_text('.stn')==f'단계 {i+1} / 9' and all(z in t for z in SAY[i]),f'8장 설명 {i+1} {t}');ok(not CELL[i] or CELL[i] in pg.inner_text('#cells'),f'8장 설명 시간 {i+1} {pg.inner_text("#cells")}')
+            ok([pg.locator(z).is_visible() for z in('#cellp','#barp','#tlp')]==[i!=8,i==6,i==8],f'8장 설명 {i+1} 보이는 패널');o=pg.evaluate(OVER);bad=pg.evaluate(SHLAP);ok(o['x']<=2 and not o['bad'] and not o['txt'] and not o['nan'] and not bad and (w not in (1366,1300) or max(o['side'],o['y'])<=2),f'8장 설명 {i+1} {w} 화면 {o} {bad}')
+            if A.shots:pathlib.Path(A.shots).mkdir(parents=True,exist_ok=True);pg.screenshot(path=f'{A.shots}/comparative-advantage-show{i+1}-{w}.png',full_page=w<1000)
+        pg.keyboard.press('ArrowRight');ok(pg.inner_text('.stn')=='단계 9 / 9','8장 설명 마지막');pg.keyboard.press('ArrowLeft');pg.keyboard.press('PageUp');ok(pg.inner_text('.stn')=='단계 7 / 9' and '−15.0일' in pg.inner_text('#bars'),'8장 설명 뒤로');pg.click('[data-go="7"]');ok(pg.inner_text('.stn')=='단계 8 / 9','8장 설명 부분 고르기')
+    for k,(a,word) in enumerate((('경상이에게','더 많이 잃는다'),('진주에게','맞다'))):pg.click('[data-go="0"] >> nth=0');pg.click(f'[data-pick] >> nth={k}');ok(pg.inner_text('.stn')=='단계 2 / 9' and word in pg.inner_text('.stt'),f'8장 설명 답 {a}')
+    for k,word in enumerate(('진주가 만들 때의 값','맞다')):pg.evaluate('labTest.Show.go(3)');pg.click(f'[data-pick] >> nth={k}');ok(pg.inner_text('.stn')=='단계 5 / 9' and word in pg.inner_text('.stt'),f'8장 설명 답 {k}')
+    pg.evaluate('labTest.Show.go(8)');pg.click('#pred .main');ok(pg.evaluate('App.mode+App.q+App.done.size')=='quiz00' and pg.locator('#res').is_hidden() and pg.locator('#cellp').is_hidden() and pg.locator('#barp').is_visible() and pg.locator('#key').is_visible(),'8장 설명에서 강의 문제로');pg.click('#show');pg.click('[data-ui=reset]');ok(pg.evaluate('App.mode')=='quiz' and pg.inner_text('#show')=='단계별 설명' and not pg.err,f'8장 설명에서 초기화 {pg.err}')
+    Z=pg.evaluate('LESSON.quiz.map(q=>({...LESSON.base,...q.from,...q.set}))');ok(not [z for z in Z if (z['w'],z['r']) in ((8,1),(24,1))],f'8장 설명과 겹치는 문제 조건 {Z}')
     # 8장 국제가격: 국내 균형은 이분법, 잉여는 적분으로 구한다
     pg.goto(BASE+'world-price.html');n=0
     integ=lambda f,a,b,k=2000:0 if b<=a else sum(f(a+(b-a)*(i+.5)/k) for i in range(k))*(b-a)/k*100
